@@ -23,11 +23,15 @@ source $RC_DIR/config/config.sh
 
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_GENERIC_BASH" = true ] ; then
-    source $RC_DIR/.custom_bashrc_generic
+  source $RC_DIR/.custom_bashrc_generic
+  else
+  function sbash() {
+    source ~/.bashrc
+  }
 fi
 
 if [ "$LOAD_NTNX_BASH" = true ] ; then
-    source $RC_DIR/.custom_bashrc_ntnx
+  source $RC_DIR/.custom_bashrc_ntnx
 fi
 
 

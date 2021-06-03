@@ -79,11 +79,6 @@ Screenshots: -
 " | xclip -selection clipboard
 }
 
-function hsoni-repo-clone() {
-  wget hsoni-dev.inosdesigns.com/repo/$1
-}
-#END
-
 function sendfiler() {
   echo "Arg[0]:<file> Arg[1]:folder in filer"
   sudo scp $1 $DEV_VM_USER@$DEV_VM_IP:/mnt/Users/himanshu-soni/$2

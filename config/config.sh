@@ -29,12 +29,16 @@ LOAD_GENERIC_BASH=true
 # =======================================================================
 NUTANIX_REACT_WORKDIR="/nutanix/workdir-react"
 NUTANIX_MAIN_WORKDIR="/nutanix/workdir-main"
+
+NUTANIX_REACT_CLONEDIR="/nutanix/react-cloned"
+NUTANIX_MAIN_CLONEDIR="/nutanix/main-cloned"
+
 # Repo Names
 NUTANIX_BACKBONE_REPO_NAME="prismui"
 NUTANIX_REACT_REPO_NAME="prism-ui-ntnx-react-ui-app"
  # - Path: clones of the repo
-NUTANIX_CLONED_REACT_DIR="/nutanix/react-cloned/$NUTANIX_REACT_REPO_NAME"
-NUTANIX_CLONED_MAIN_DIR="/nutanix/main-cloned/$NUTANIX_BACKBONE_REPO_NAME"
+NUTANIX_CLONED_REACT_DIR="$NUTANIX_REACT_CLONEDIR/$NUTANIX_REACT_REPO_NAME"
+NUTANIX_CLONED_MAIN_DIR="$NUTANIX_MAIN_CLONEDIR/$NUTANIX_BACKBONE_REPO_NAME"
 
 # User Credentials
 # =======================================================================
