@@ -18,11 +18,13 @@ RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 # Source for fetching constants
 source $RC_DIR/config/config.sh
 
+# Source custom bash as per flags in config.sh
+if [ "$LOAD_GENERIC_BASH" = true ] ; then
+    source $RC_DIR/.custom_bashrc_generic
+fi
+
 if [ "$LOAD_NTNX_BASH" = true ] ; then
     source $RC_DIR/.custom_bashrc_ntnx
 fi
 
-if [ "$LOAD_GENERIC_BASH" = true ] ; then
-    source $RC_DIR/.custom_bashrc_ntnx
-fi
 
