@@ -6,7 +6,10 @@ mv custom-bash /home/$USER/
 source ~/.bashrc
 
 echo "
-# Include this in ~/.bashrc in the end
+# Include this custom source in ~/.bashrc
+# ====================================
+# 
+# 
 # Custom bahrc functions by Himanshu Soni
 # ----------
 RC_DIR="\$HOME/custom-bash"

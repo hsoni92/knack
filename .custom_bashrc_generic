@@ -1,13 +1,4 @@
 #!/bin/bash
-# Include this in ~/.bashrc in the end
-# Custom bahrc functions by Himanshu Soni
-# ----------
-# RC_DIR="/home/$USER/custom-bash"
-# Sourcing from: $RC_DIR
-# if [ -f $HOME/$RC_DIR/.custom_bashrc_functions ]; then
-#   . $HOME/$RC_DIR/.custom_bashrc_functions
-# fi
-# ----------
 
 # Bash dependencies:
 # None
@@ -20,9 +11,9 @@ source $RC_DIR/config/config.sh
 
 #  Add Git Status to bash prompt
 # ------------------------------
-parse_git_branch() {
-     git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/ (\1)/'
-}
+# parse_git_branch() {
+#      git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/ (\1)/'
+# }
 # export PS1="\033[1m\033[32m\u@\h\033[00m\033[1m:\[\033[34m\]\w\[\033[33m\]\$(parse_git_branch)\[\033[00m\]$ "
 
 
@@ -52,6 +43,23 @@ function echo-red() {
 }
 #END
 
+function ebash() {
+  code -n
+  code $RC_DIR/.custom_bashrc_generic
+  code $RC_DIR/.custom_bashrc_ntnx
+}
+#END
+
+function cbash() {
+  code $RC_DIR/config/config.sh
+}
+#END
+
+function sbash() {
+  source ~/.bashrc
+}
+#END
+
 function hbash() {
   if [ -z "$1" ]
   then
@@ -60,13 +68,19 @@ function hbash() {
     return 1 2>/dev/null
     exit 1
   fi
-  cat $RC_DIR/.custom_bashrc_functions | perl -lne "print if /function $1/ .. /#END/"
+  cat $RC_DIR/.custom_bashrc_generic | perl -lne "print if /function $1/ .. /#END/"
+  if [ "$LOAD_NTNX_BASH" = true ] ; then
+    cat $RC_DIR/.custom_bashrc_ntnx | perl -lne "print if /function $1/ .. /#END/"
+  fi
 }
 #END
 
 function lbash() {
   echo-blue "Custom BashRC Functions:"
-  cat $RC_DIR/.custom_bashrc_functions | grep '() {' | awk '{print $2}' | grep '()'
+  cat $RC_DIR/.custom_bashrc_generic | grep '() {' | awk '{print $2}' | grep '()'
+  if [ "$LOAD_NTNX_BASH" = true ] ; then
+    cat $RC_DIR/.custom_bashrc_ntnx | grep '() {' | awk '{print $2}' | grep '()'
+  fi
 }
 #END
 
@@ -205,16 +219,6 @@ function ssh-util-pub() {
 
 function rping() {
   fping -s -g $1 $2 -r 1
-}
-#END
-
-function ebash() {
-  code $RC_DIR/.custom_bashrc_functions
-}
-#END
-
-function sbash() {
-  source ~/.bashrc
 }
 #END
 

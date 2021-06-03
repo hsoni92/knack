@@ -1,11 +1,14 @@
 #!/bin/bash
-# Include this in ~/.bashrc in the end
+# Include this custom source in ~/.bashrc
+# ====================================
+# 
+# 
 # Custom bahrc functions by Himanshu Soni
 # ----------
-# RC_DIR="/home/$USER/custom-bash"
-# Sourcing from: $RC_DIR
-# if [ -f $HOME/$RC_DIR/.custom_bashrc_functions ]; then
-#   . $HOME/$RC_DIR/.custom_bashrc_functions
+# RC_DIR="\$HOME/custom-bash"
+# Sourcing from: \$RC_DIR
+# if [ -f \$RC_DIR/.custom_bashrc_loader ]; then
+#   . \$RC_DIR/.custom_bashrc_loader
 # fi
 # ----------
 
