@@ -67,6 +67,7 @@ function ubash() {
   cd $RC_DIR
   git pull
   cd $CURRENT_PWD
+  sbash
 }
 #END
 
