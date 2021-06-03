@@ -20,6 +20,11 @@ YELLOW='\033[1;33m' #YELLOW Color
 BLUE='\033[1;34m' #BLUE Color
 NC='\033[0m' # No Color
 
+# Switches:
+# =======================================================================
+LOAD_NTNX_BASH=false
+LOAD_GENERIC_BASH=true
+
 # Path Variables here:
 # =======================================================================
 NUTANIX_REACT_WORKDIR="/nutanix/workdir-react"
@@ -34,8 +39,8 @@ NUTANIX_CLONED_MAIN_DIR="/nutanix/main-cloned/$NUTANIX_BACKBONE_REPO_NAME"
 # User Credentials
 # =======================================================================
 # Dev VM
-DEV_VM_IP=""
+DEV_VM_IP="121313"
 DEV_VM_USER=""
 # Gerrit
-GERRIT_PASSWORD=""
-GERRIT_USERNAME=""
+GERRIT_PASSWORD="himanshu"
+GERRIT_USERNAME="wdadawdda"

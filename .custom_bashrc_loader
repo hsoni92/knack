@@ -1,0 +1,28 @@
+#!/bin/bash
+# Include this in ~/.bashrc in the end
+# Custom bahrc functions by Himanshu Soni
+# ----------
+# RC_DIR="/home/$USER/custom-bash"
+# Sourcing from: $RC_DIR
+# if [ -f $HOME/$RC_DIR/.custom_bashrc_functions ]; then
+#   . $HOME/$RC_DIR/.custom_bashrc_functions
+# fi
+# ----------
+
+# Bash dependencies:
+# None
+
+# THIS RC Directory Location
+RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+
+# Source for fetching constants
+source $RC_DIR/config/config.sh
+
+if [ "$LOAD_NTNX_BASH" = true ] ; then
+    source $RC_DIR/.custom_bashrc_ntnx
+fi
+
+if [ "$LOAD_GENERIC_BASH" = true ] ; then
+    source $RC_DIR/.custom_bashrc_ntnx
+fi
+
