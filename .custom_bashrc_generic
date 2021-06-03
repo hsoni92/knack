@@ -19,10 +19,11 @@ source $RC_DIR/config/config.sh
 
 # ------------------------------
 # Custom Functions start here:
-# Params:
+
+
 # @param {String} Text
-# Returns: None
-# Desc: Print echo in green
+# @returns: None
+# @description: Print echo in green
 function echo-green() {
   echo -e "${GREEN}$1${NC}"
 }
@@ -50,8 +51,22 @@ function ebash() {
 }
 #END
 
+# @params: None
+# @returns: None
+# @description: Configures Bash
 function cbash() {
   code $RC_DIR/config/config.sh
+}
+#END
+
+# @params: None
+# @returns: None
+# @description: Configures Bash
+function ubash() {
+  CURRENT_PWD=$(pwd)
+  cd $RC_DIR
+  git pull
+  cd $CURRENT_PWD
 }
 #END
 
