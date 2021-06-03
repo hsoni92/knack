@@ -1,1 +1,3 @@
 code_backups/*
+config/config.sh
+nvpn_util/nvpn-config.json
