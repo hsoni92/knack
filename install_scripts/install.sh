@@ -5,7 +5,7 @@ git clone https://${TOKEN}:x-oauth-basic@github.com/hsoni92/custom-bash.git
 rm -rf $HOME/custom-bash
 mv custom-bash $HOME/
 cp $HOME/custom-bash/file_storage/nvpn-config.json $HOME/custom-bash/nvpn_util/
-cp $HOME/custom-bash/file_storage/config.sh $HOME/custom-bash/nvpn_util/
+cp $HOME/custom-bash/file_storage/config.sh $HOME/custom-bash/config/
 source $HOME/.bashrc
 
 echo "
