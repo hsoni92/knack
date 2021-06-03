@@ -204,6 +204,14 @@ function backup-list() {
 }
 #END
 
+function gpa() {
+  dt=$(date '+%d/%m/%Y %H:%M:%S');
+  git add .
+  git commit -m "$HOSTNAME-$dt"
+  git push
+}
+#END
+
 function gp() {
   git cherry-pick $1
 }
