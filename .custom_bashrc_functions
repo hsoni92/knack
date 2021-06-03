@@ -1,0 +1,1581 @@
+#!/bin/bash
+# Include this in ~/.bashrc in the end
+# Custom bahrc functions by Himanshu Soni
+# ----------
+# RC_DIR="Dropbox/custom_bashrc_functions"
+# Sourcing from: $RC_DIR
+# if [ -f $HOME/$RC_DIR/.custom_bashrc_functions ]; then
+#   . $HOME/$RC_DIR/.custom_bashrc_functions
+# fi
+# ----------
+
+# Bash dependencies:
+# None
+
+# THIS RC Directory Location
+RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+
+# Source for fetching constants
+source $RC_DIR/config/config.sh
+
+#  Add Git Status to bash prompt
+# ------------------------------
+parse_git_branch() {
+     git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/ (\1)/'
+}
+# export PS1="\033[1m\033[32m\u@\h\033[00m\033[1m:\[\033[34m\]\w\[\033[33m\]\$(parse_git_branch)\[\033[00m\]$ "
+# ------------------------------
+
+
+# Custom Autocomplete Setup:
+# ------------------------------
+  _main_workdir_array=( $( cd $HOME$NUTANIX_MAIN_WORKDIR && ls . ) );
+  _main_workdir_options="${_main_workdir_array[@]}";
+  _main_workdir_options=${_main_workdir_options// /" "}
+  complete -W "${_main_workdir_options}" 'ticket'
+  complete -W "${_main_workdir_options}" 'ticket-run'
+  complete -W "${_main_workdir_options}" 'ticket-delete'
+  complete -W "${_main_workdir_options}" 'ticket-code'
+
+# ------------------------------
+# Custom Functions start here:
+# Params:
+# @param {String} Text
+# Returns: None
+# Desc: Print echo in green
+function echo-green() {
+  echo -e "${GREEN}$1${NC}"
+}
+#END
+
+function echo-blue() {
+  echo -e "${BLUE}$1${NC}"
+}
+#END
+
+function echo-yellow() {
+  echo -e "${YELLOW}$1${NC}"
+}
+#END
+
+function echo-red() {
+  echo -e "${RED}$1${NC}"
+}
+#END
+
+function hbash() {
+  if [ -z "$1" ]
+  then
+    echo-yellow "Enter a function to check its definition"
+    echo-blue "If you need the list of functions: 'lbash'"
+    return 1 2>/dev/null
+    exit 1
+  fi
+  cat $RC_DIR/.custom_bashrc_functions | perl -lne "print if /function $1/ .. /#END/"
+}
+#END
+
+function lbash() {
+  echo-blue "Custom BashRC Functions:"
+  cat $RC_DIR/.custom_bashrc_functions | grep '() {' | awk '{print $2}' | grep '()'
+}
+#END
+
+function cpstat() {
+  tar cf - "$1" | pv | (cd "$2";tar xf -)
+}
+#END
+
+function rxterm() {
+  xterm -xrm 'XTerm.vt100.allowTitleOps: false' -T $1 -e "$1" &
+}
+#END
+
+function take-note() {
+  echo "Opened Notes: $RC_DIR/data_record/my-notes.txt"
+  code $RC_DIR/data_record/my-notes.txt
+}
+#END
+
+function take-data() {
+  echo "Opened Spreadsheet: $RC_DIR/data_record/my-sheet.ods"
+  nohup libreoffice --calc $RC_DIR/data_record/my-sheet.ods &>/dev/null &
+}
+#END
+
+function imeld() {
+  OCCURANCES=$(find | grep $1 | wc -l)
+  if [ "$OCCURANCES" == "1" ]
+  then
+    MYPWD=$(pwd)
+    OTHER_DIR_PATH=$(cat $RC_DIR/config/imeld_path)
+    echo "Using Other Path: $OTHER_DIR_PATH"
+    cd $OTHER_DIR_PATH
+    OTHER_DIR_FILEPATH=$(find $(pwd) -type f -not -path '*/\.*' | sort | grep $1)
+    cd $MYPWD
+    CURRENT_DIR_FILEPATH=$(find $(pwd) -type f -not -path '*/\.*' | sort | grep $1)
+    meld $CURRENT_DIR_FILEPATH $OTHER_DIR_FILEPATH
+  else
+    echo "Multiple Files matched:"
+    find | grep $1
+  fi
+}
+#END
+
+function continue-if-dir-exists() {
+  if [ ! -d "$1" ]
+  then
+    echo "Directory: $1 does not exist."
+    return 1 2>/dev/null
+    exit 1
+  fi
+}
+#END
+
+function imeld-path() {
+  echo "Path for imeld:"
+  echo-green $(cat $RC_DIR/config/imeld_path)
+}
+#END
+
+function imeld-set() {
+  echo "$1" > $RC_DIR/config/imeld_path
+  echo "Path Added for imeld:"
+  echo-green $(cat $RC_DIR/config/imeld_path)
+}
+#END
+
+function icode() {
+  OCCURANCES=$(find | grep $1 | wc -l)
+  if [ "$OCCURANCES" == "1" ]
+  then
+    CURRENT_DIR_FILEPATH=$(find $(pwd) -type f -not -path '*/\.*' | sort | grep $1)
+    code $CURRENT_DIR_FILEPATH
+  else
+    echo "Multiple Files matched: $OCCURANCES"
+    find | grep $1
+  fi
+}
+#END
+
+
+function wait_internet() {
+  echo 'Waiting for Internet: 0s'
+  start=0
+  while ! timeout 0.2 ping -c 1 -n 8.8.8.8 &> /dev/null
+  do
+    start=$(($start+1))
+    echo -e "\e[1A\e[KWaiting for Internet: $start""s elapsed"
+    sleep 2
+  done
+  echo -e "\e[1A\e[KWaiting for Internet: $start""s Connected"
+  printf "\n"
+}
+#END
+
+function nvpn() {
+  if [ -z "$1" ]
+  then
+    echo ""
+    echo-blue "Connecting to Nutanix VPN"
+    echo ""
+    echo-blue "Reset resolv.conf:"
+    sudo chmod 777 /etc/resolv.conf
+    sudo echo "nameserver 8.8.8.8" > /etc/resolv.conf
+    echo "etc/resolv.conf has:"
+    cat /etc/resolv.conf
+    echo ""
+    echo-blue "Internet Connectivity:"
+    wait_internet
+    echo-blue "Openconnect Init:"
+    python $RC_DIR/nvpn_util/nvpn_auto.py
+  else
+    if [ "$1" = "--edit" ]
+    then
+      code $RC_DIR/nvpn_util/nvpn-config.json
+    else
+      echo "Unkown flag: $1"
+    fi
+  fi
+}
+#END
+
+function backup() {
+  #Create Backups in Dropbox Dir
+  COPY_PATH="$1"
+
+  # continue-if-file-exists $COPY_PATH
+  if [ ! -f "$COPY_PATH" ]
+  then
+    echo-red "File: '$COPY_PATH' does not exist."
+    return 1 2>/dev/null
+    exit 1
+  fi
+
+  # extract only filename from path
+  FILENAME="${COPY_PATH##*/}"
+
+  NOW=$(date "+%d-%m-%Y-%H-%M-%S")
+  cp "$COPY_PATH" "$RC_DIR/code_backups/$NOW-$FILENAME"
+  echo-yellow "Backup successful."
+  echo-green "Saved: $FILENAME at: $RC_DIR/code_backups/$NOW-$FILENAME"
+  printf "\n"
+}
+#END
+
+function backup-list() {
+  find $RC_DIR/code_backups -maxdepth 1 -type f -not -path '*/\.*' | sort
+}
+#END
+
+function gp() {
+  git cherry-pick $1
+}
+#END
+
+function gpc() {
+  git cherry-pick --continue
+}
+#END
+
+function floc() {
+  find $(pwd) -type f -not -path '*/\.*' | sort | grep $1
+}
+#END
+
+function ssh-util-gen() {
+  ssh-keygen
+}
+#END
+
+function ssh-util-pub() {
+  echo-blue "Copied Public Key to Clipboard:"
+  GENKEY=$(cat /home/$USER/.ssh/id_rsa.pub)
+  echo "KEY: |$GENKEY|"
+  xclip -sel clip /home/$USER/.ssh/id_rsa.pub
+}
+#END
+
+function gerrit-msg-format() {
+echo "Tickets Resolved:
+Changes:
+Screenshots: -
+" | xclip -selection clipboard
+}
+
+function rping() {
+  fping -s -g $1 $2 -r 1
+}
+#END
+
+function ebash() {
+  code $RC_DIR/.custom_bashrc_functions
+}
+#END
+
+function sbash() {
+  source ~/.bashrc
+}
+#END
+
+function hsoni-repo-clone() {
+  wget hsoni-dev.inosdesigns.com/repo/$1
+}
+#END
+
+function encrypt() {
+  wget -q hsoni-dev.inosdesigns.com/repo/encryptorFerret.py
+  python encryptorFerret.py -e $1
+  rm encryptorFerret.py
+}
+#END
+
+function decrypt() {
+  wget -q hsoni-dev.inosdesigns.com/repo/encryptorFerret.py
+  python encryptorFerret.py -d $1
+  rm encryptorFerret.py
+}
+#END
+
+function sendfiler() {
+  echo "Arg[0]:<file> Arg[1]:folder in filer"
+  sudo scp $1 $DEV_VM_USER@$DEV_VM_IP:/mnt/Users/himanshu-soni/$2
+  echo "http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/$2/"
+}
+#END
+
+
+function filergerrit() {
+  echo "Arg[0]:<file> Arg[1]:folder in filer"
+  ssh $DEV_VM_USER@$DEV_VM_IP "mkdir -p /mnt/Users/himanshu-soni/gerrit-review/$1"
+  sudo scp $2 $DEV_VM_USER@$DEV_VM_IP:/mnt/Users/himanshu-soni/gerrit-review/$1
+  echo "http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/gerrit-review/$1"
+}
+#END
+
+function send-hdev() {
+  sudo scp $1 $DEV_VM_USER@$DEV_VM_IP:/home/$DEV_VM_USER/received_files/$1
+  echo "Sent to HDEV:/home/$DEV_VM_USER/received_files"
+}
+#END
+
+function postman-launch() {
+  cd $HOME/Downloads/Postman && ./Postman
+}
+#END
+
+# # # #
+# # main repo functions
+# # # #
+
+function main-rePrism2-server-add() {
+	main-nav
+	cd prism/front_end_development/rePRISM
+	cp -r $HOME/Downloads/server/server/ server2/
+	main-rePrism2-server-run
+}
+#END
+
+function main-rePrism2-server-remove() {
+	main-nav
+	rm -rf prism/front_end_development/rePRISM/server2/
+}
+#END
+
+function main-rePrism2-server-run() {
+	main-nav
+	cd prism/front_end_development/rePRISM/server2 && node app.js
+}
+#END
+
+function main-rePrism1-server-run() {
+	main-nav
+	cd prism/front_end_development/rePRISM/server && node app.js
+}
+#END
+
+function main-refresh-repo() {
+	xterm -hold -e "cd $HOME$NUTANIX_CLONED_MAIN_DIR && git pull && cat ./prism/aphrodite/package.json | grep ntnx-react-ui-app" &
+}
+#END
+
+function main-coverage-check() {
+	main-nav
+  cd prism/aphrodite
+  npm run codeCoverageCheck
+  # node scripts/coverage/coverage-latest-changes.js "--devCheck=true"
+}
+#END
+
+function main-test-pc() {
+  # node --max_old_space_size=3072 node_modules/.bin/karma start anteros/projects/ssp/karma.ci.pc.js --collectCoverage --coverageLatestChanges
+	main-nav
+  cd prism/aphrodite
+  if [ -z "$1" ]
+  then
+    npm run testPC
+  else
+    npm run testPC  -- --grep="$*"
+  fi
+}
+#END
+
+function main-test-pe() {
+	main-nav
+  cd prism/aphrodite
+  if [ -z "$1" ]
+  then
+    npm run testPE
+  else
+    npm run testPE  -- --grep="$*"
+  fi
+}
+#END
+
+function main-test-kera() {
+  # Example Command
+  # npm run testKeraPC -- --grep="Global Page Routes Xi should browse valid Xi networking page routes" --inspect-brk
+  # npm run testKeraDbgPC -- --grep="Global Page Routes Xi should browse valid Xi networking page routes" --keraMaxWait=3600000
+	main-nav
+  cd prism/aphrodite
+  if [ -z "$1" ]
+  then
+    systemd-run --scope -p MemoryLimit=2000M npm run testKeraPC
+  else
+    systemd-run --scope -p MemoryLimit=2000M npm run testKeraPC -- --grep="$*"
+  fi
+}
+#END
+
+function refresh-all-subroutine() {
+  MYPWD=$(pwd)
+  cd $HOME$NUTANIX_CLONED_MAIN_DIR
+  git pull > /dev/null &
+  cd $HOME$NUTANIX_CLONED_REACT_DIR
+  git pull > /dev/null &
+  wait
+  VERSION=$(cat $HOME$NUTANIX_CLONED_MAIN_DIR/prism/aphrodite/package.json | grep ntnx-react-ui-app)
+  cd $MYPWD
+  zen-alert "Refeshed all local repositories" "Pulled $NUTANIX_REACT_REPO_NAME and $NUTANIX_BACKBONE_REPO_NAME to latest.\n\nReact Build: $VERSION"
+}
+
+function refresh-all() {
+  echo-blue "Refreshing $NUTANIX_REACT_REPO_NAME and $NUTANIX_BACKBONE_REPO_NAME repositories in background. Please wait..."
+  (refresh-all-subroutine &)
+}
+#END
+
+function main-deploy-xi() {
+  # $1 -- IP Address of PC
+	main-nav
+	SOURCE_ROOT=$(pwd)
+	echo "$SOURCE_ROOT"
+	cd prism/front_end_development/scripts
+    ./deploy_ui_to_cluster.sh $1 xi $SOURCE_ROOT
+    main-nav
+}
+#END
+
+
+function main-build-deploy-xi() {
+  # $1 -- IP Address of PC
+	main-nav
+	cd prism/aphrodite/
+	npm run buildPC
+	main-deploy-xi $1
+}
+#END
+
+function main-deploy-pc() {
+  # $1 -- IP Address of PC
+	main-nav
+	SOURCE_ROOT=$(pwd)
+	echo "$SOURCE_ROOT"
+	cd prism/front_end_development/scripts
+    ./deploy_ui_to_cluster.sh $1 pc $SOURCE_ROOT
+    main-nav
+}
+#END
+
+function main-build-deploy-pc() {
+  # $1 -- IP Address of PC
+	main-nav
+	cd prism/aphrodite/
+	npm run buildPC
+	main-deploy-pc $1
+}
+#END
+
+
+function rntnx-refresh-repo() {
+  xterm -hold -e "cd $HOME$NUTANIX_CLONED_REACT_DIR && git pull" &
+}
+#END
+
+function rntnx-build-test() {
+  mv build build_backup
+  npm run build
+  mv build_backup build
+}
+#END
+
+function rntnx-jest() {
+  if [ -z "$1" ]
+  then
+    rntnx-test | tee results.txt
+  else
+    rntnx-test | tee results.txt | grep $1
+  fi
+}
+#END
+
+function mlimit-run() {
+  systemd-run --scope -p MemoryLimit=2500M "$@"
+}
+#END
+
+function resource-stat() {
+  ps -eo pid,ppid,cmd,%mem,%cpu --sort=-%mem | head
+}
+#END
+
+function rntnx-test() {
+  systemd-run --scope -p MemoryLimit=2000M npm test -- -u
+}
+#END
+
+function rntnx-test-file() {
+  systemd-run --scope -p MemoryLimit=2000M npm test -- -u $1
+}
+#END
+
+function rntnx-coverage-report() {
+  google-chrome coverage/lcov-report/index.html
+}
+#END
+
+# ticket create using jira ID
+
+#START
+# Params:
+# @param {String} Ticket-Name
+# Returns: None
+# Desc: Creates, Configures and Starts Backbone and React Directories
+function ticket-create-linked-repo() {
+  if [ -z "$1" ]
+  then
+    echo-red "ticket-linked-repo command needs JIRA Ticket ID"
+  else
+    echo-yellow "Creating JIRA Ticket: $1, React and Main Repo Directory"
+    # main-refresh-repo
+    cd $HOME$NUTANIX_CLONED_MAIN_DIR
+    git pull
+    # rntnx-refresh-repo
+    cd $HOME$NUTANIX_CLONED_REACT_DIR
+    git pull
+    cd $HOME
+    # Creating DIR
+    mkdir $HOME$NUTANIX_MAIN_WORKDIR/$1
+    echo "Created Directory (Main): $HOME$NUTANIX_MAIN_WORKDIR/$1"
+    mkdir $HOME$NUTANIX_REACT_WORKDIR/$1
+    echo "Created Directory (React): $HOME$NUTANIX_REACT_WORKDIR/$1"
+    # Setting up
+    # Go to Main Repo directory now:
+    cd $HOME$NUTANIX_MAIN_WORKDIR/$1
+    # main-fresh-setup steps manual
+    echo "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
+    cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
+    cd $NUTANIX_BACKBONE_REPO_NAME
+    git checkout prismui-master
+    main-npm-setup
+    main-pc-config
+    THIS_MAIN_DIR=$PWD
+    # Go to React Repo directory now:
+    cd $HOME$NUTANIX_REACT_WORKDIR/$1
+    cp -r $HOME$NUTANIX_CLONED_REACT_DIR .
+    cd $NUTANIX_REACT_REPO_NAME/services
+    THIS_REACT_DIR=$PWD
+    rntnx-link-main-repo
+    npm install
+    xterm -xrm 'XTerm.vt100.allowTitleOps: false' -T $THIS_REACT_DIR -e "cd $THIS_REACT_DIR && npm run dev" &
+    cd $THIS_MAIN_DIR
+    main-run-pc
+  fi
+}
+#END
+
+function ticket-create-main-repo() {
+  if [ -z "$1" ]
+  then
+    echo-red "ticket-main-repo command needs JIRA Ticket ID"
+  else
+    echo-yellow "Creating JIRA Ticket: $1, Main Repo Directory"
+    # Creating DIR
+    mkdir $HOME$NUTANIX_MAIN_WORKDIR/$1
+    echo-yellow "Created Directory $HOME$NUTANIX_MAIN_WORKDIR/$1"
+    # Setting up
+    cd $HOME$NUTANIX_MAIN_WORKDIR/$1
+    # main-fresh-setup steps manual
+    echo-yellow "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
+    cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
+    cd $NUTANIX_BACKBONE_REPO_NAME
+    git checkout prismui-master
+    main-npm-setup
+    main-pc-config
+    main-run-pc
+  fi
+}
+#END
+
+function ticket-create-react-repo() {
+  if [ -z "$1" ]
+  then
+    echo "ticket-main-repo command needs JIRA Ticket ID"
+  else
+    echo "Creating JIRA Ticket: $1, React Repo Directory"
+    # Creating DIR
+    mkdir $HOME$NUTANIX_REACT_WORKDIR/$1
+    echo "Created Directory $HOME$NUTANIX_REACT_WORKDIR/$1"
+    # Setting up
+    cd $HOME$NUTANIX_REACT_WORKDIR/$1
+    rntnx-fresh-setup
+  fi
+}
+#END
+
+function ticket-delete-subroutine() {
+  LOG_ARRAY=()
+  for dir in "$@"
+  do
+    if [ -z $dir ]
+    then
+      LOG_ARRAY+=("WARNING: Deleting $HOME$NUTANIX_MAIN_WORKDIR/ not permitted. Skip.")
+    else
+      printf "\n"
+      LOG_ARRAY+=("Deleting DIR: $dir")
+      if [ -d "$HOME$NUTANIX_MAIN_WORKDIR/$dir" ]
+      then
+        rm -rf $HOME$NUTANIX_MAIN_WORKDIR/$dir > /dev/null &
+        LOG_ARRAY+=("Deleted (Main) $HOME$NUTANIX_MAIN_WORKDIR/$dir")
+      else
+        LOG_ARRAY+=("$HOME$NUTANIX_MAIN_WORKDIR/$dir does not exist. Skip.")
+      fi
+      if [ -d "$HOME$NUTANIX_REACT_WORKDIR/$dir" ]
+      then
+        rm -rf $HOME$NUTANIX_REACT_WORKDIR/$dir > /dev/null &
+        LOG_ARRAY+=("Deleted (React) $HOME$NUTANIX_REACT_WORKDIR/$dir")
+      else
+        LOG_ARRAY+=("$HOME$NUTANIX_REACT_WORKDIR/$dir does not exist. Skip.")
+      fi
+    fi
+  done
+  wait
+  output=$(printf "\n %s" "${LOG_ARRAY[@]}")
+  output=${output:1}
+  zen-alert "Ticket-Delete operation finished" "Deletion Logs:\n\n$output"
+}
+#END
+
+function ticket-delete() {
+  if [ -z "$@" ]
+  then
+    echo-red "ticket-delete command needs atleast 1 directory from: $NUTANIX_MAIN_WORKDIR"
+  else
+    echo-blue "Executing Ticket deletions for:"
+    ITER=1
+    for I in $@
+    do
+      echo-yellow "${ITER}. ${I}"
+      ITER=$(expr $ITER + 1)
+    done
+    echo-blue "\nYou'll receive an alert when finished."
+    (ticket-delete-subroutine $@ &)
+  fi
+}
+
+function ticket() {
+  if [ -z "$1" ]
+  then
+    echo "ticket command needs JIRA Ticket Name. Use ticket-list for reference."
+    return
+  fi
+  cd $HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME
+}
+#END
+
+function ticket-list() {
+  echo-yellow "Ticket Directories:"
+  python $RC_DIR/ticket_util/ticket_list.py $HOME$NUTANIX_MAIN_WORKDIR $HOME$NUTANIX_REACT_WORKDIR
+  printf "\n\n"
+}
+#END
+
+function ticket-refresh() {
+  if [ -z "$1" ]
+  then
+    echo "ticket-refresh command needs JIRA Ticket Name. Use ticket-list for reference."
+    return
+  fi
+  ticket $1
+  # Reset main
+  main-reset
+  cd prism/aphrodite
+  npm run cleaninstall
+  # Reset React
+  main-go-react-app
+  cp my-local-dev.js /tmp/
+  rntnx-reset
+  cd services
+  cp /tmp/my-local-dev.js .
+  npm run cleaninstall
+  rntnx-go-main-repo
+}
+#END
+
+function main-npm-setup() {
+	main-nav
+	cd prism/aphrodite/
+	npm run firstTimeSetup
+}
+#END
+
+function main-clone() {
+  echo "cloning $NUTANIX_BACKBONE_REPO_NAME.git repo"
+  # SSH Auth
+  git clone ssh://$GERRIT_USERNAME@gerrit.eng.nutanix.com:29418/prismui
+  # HTTPS Auth
+  # git clone https://$GERRIT_USERNAME@gerrit.eng.nutanix.com/a/prismui
+  cd $NUTANIX_BACKBONE_REPO_NAME
+  git checkout prismui-master
+}
+#END
+
+function main-reset() {
+  # Get Branch Name:
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
+
+  echo-yellow "Reseting main repo to: $branch_name"
+  main-nav
+  git fetch origin
+  git reset --hard origin/$branch_name
+}
+#END
+
+function rntnx-clone() {
+  git clone git@github.com:nutanix-core/prism-ui-ntnx-react-ui-app.git
+}
+#END
+
+function rntnx-reset() {
+  # Get Branch Name:
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
+
+  echo-yellow "Reseting $NUTANIX_REACT_REPO_NAME repo to: $branch_name"
+  rntnx-nav
+  cd services
+  cp my-local-dev.js /tmp/
+
+  git fetch origin
+  git reset --hard origin/$branch_name
+
+  cp /tmp/my-local-dev.js .
+
+  echo-green "Reseting $NUTANIX_REACT_REPO_NAME repo to: $branch_name, successful!"
+  rntnx-which-main-repo
+}
+#END
+
+function main-copy-here() {
+  echo-yellow "Copying: $NUTANIX_BACKBONE_REPO_NAME repo from: $HOME$NUTANIX_CLONED_MAIN_DIR"
+  cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
+}
+#END
+
+function main-complete-setup() {
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
+
+  echo-yellow "Checking out main repo to: $branch_name"
+  git checkout $branch_name
+  main-npm-setup
+  main-pc-config
+  main-run-pc
+}
+#END
+
+function main-info() {
+  main-nav
+  echo-yellow "PC/Xi Proxy IP:"
+  cat prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js | grep proxyHost
+  echo-yellow "NTNX SubApp Version:"
+  cat ./prism/aphrodite/package.json | grep ntnx-react-ui-app
+}
+#END
+
+function main-pc-config() {
+  main-nav
+  config_text="
+  'use strict';
+  
+  // Local Config
+  //-------------
+  var env = {
+    app: {
+      // Thomas' Setup
+      //proxyHost: '10.15.27.149',
+      // Shared vpn setup
+      //proxyHost: '10.15.20.71',
+      // Mythili's Xi Setup
+      //proxyHost: '10.15.18.142',
+      // Anshul's Setup
+      //proxyHost: '10.15.18.62',
+      // My OnPrem PC
+      //proxyHost: '10.15.20.93',
+      // My Xi PC
+      proxyHost: '10.15.18.106',
+      userName: 'admin',
+      userPass: 'Nutanix.123'
+    }
+  };
+  
+  module.exports = env;"
+  echo "$config_text" > prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
+}
+#END
+
+function main-pe-config(){
+  main-nav
+  config_text="
+'use strict';
+// Local Config
+//-------------
+var env = {
+  app: {
+    proxyHost: 'stark-c3',
+    userName: 'admin',
+    userPass: 'Nutanix.123'
+  }
+};
+module.exports = env;"
+  echo "$config_text" > prism/front_end_development/dev_server/my_local_config.js
+}
+#END
+
+function main-edit-pc-config() {
+  main-nav
+  code prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
+}
+#END
+
+function main-pe-config() {
+  main-nav
+  code  prism/front_end_development/dev_server/my_local_config.js
+}
+#END
+
+function main-run-pc() {
+  main-nav
+  if [ -z "$1" ]
+  then
+    echo-yellow "No input provided. Using current config:"
+    cat prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
+    cd prism/aphrodite/
+    npm run devPC
+  else
+    # Check first if direct IP Input is provided
+    INPUT=$1
+    if valid_ip $INPUT
+    then
+      echo-yellow "Direct IP provided as input: $INPUT"
+            config_text="
+      'use strict';
+      
+      // Local Config
+      //-------------
+      var env = {
+        app: {
+          proxyHost: '$INPUT',
+          userName: 'admin',
+          userPass: 'Nutanix.123'
+        }
+      };
+      
+      module.exports = env;"
+      echo "$config_text" > prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
+      echo "Using Config:"
+      cat prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
+    else
+      cluster get_ip_warn $1
+      IP=$(cluster get_ip $1)
+      if [ -z "$IP" ]
+      then
+        echo "No IP retrieved. Abort generating config"
+        return
+      else
+        config_text="
+        'use strict';
+        
+        // Local Config
+        //-------------
+        var env = {
+          app: {
+            proxyHost: '$IP',
+            userName: 'admin',
+            userPass: 'Nutanix.123'
+          }
+        };
+        
+        module.exports = env;"
+        echo "$config_text" > prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
+        echo "Using Config:"
+        cat prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
+      fi
+    fi
+    cd prism/aphrodite/
+    npm run devPC
+  fi
+}
+#END
+
+function main-run-pe() {
+  main-nav
+  if [ -z "$1" ]
+  then
+    echo "No input provided. Using current config:"
+    cat prism/front_end_development/dev_server/my_local_config.js
+    cd prism/aphrodite/
+    npm run devPE
+  else
+    cluster get_ip_warn $1
+    IP=$(cluster get_ip $1)
+    if [ -z "$IP" ]
+    then
+      echo "No IP retrieved. Abort generating config"
+      return
+    else
+      config_text="
+      'use strict';
+      
+      // Local Config
+      //-------------
+      var env = {
+        app: {
+          proxyHost: '$IP',
+          userName: 'admin',
+          userPass: 'Nutanix.123'
+        }
+      };
+      
+      module.exports = env;"
+      echo "$config_text" > prism/front_end_development/dev_server/my_local_config.js
+      echo "Using Config:"
+      cat prism/front_end_development/dev_server/my_local_config.js
+    fi
+    cd prism/aphrodite/
+    npm run devPE
+  fi
+}
+#END
+
+function ticket-code() {
+  if [ -z "$1" ]
+  then
+    echo "ticket-code command needs JIRA Ticket Name. Use ticket-list for reference."
+    return
+  fi
+  CURRENT_DIR=$(pwd)
+  ticket $1
+  BB_DIR=$(pwd)
+  main-go-react-app
+  REACT_DIR=$(pwd)
+  code; code -a "$BB_DIR/prism/aphrodite"; code -a "$REACT_DIR"
+  cd $CURRENT_DIR
+}
+#END
+
+function ticket-run() {
+  if [ -z "$1" ]
+  then
+    echo "ticket-run command needs JIRA Ticket Name. Use ticket-list for reference."
+    return
+  fi
+  ticket $1
+  main-go-react-app
+  xterm -xrm 'XTerm.vt100.allowTitleOps: false' -T $PWD -e "npm run dev" &
+  rntnx-go-main-repo
+  main-run-pc
+}
+#END
+
+function ticket-run-this() {
+  main-nav
+  cd ..
+  TICKET_NAME=${PWD##*/}
+  ticket-run $TICKET_NAME
+}
+#END
+
+function main-get-patch() {
+  if [ "$#" -ne 1 ]
+  then
+    echo "Usage: Input URL to patch"
+  fi
+
+  if [ "$#" -eq 1 ]
+  then
+    echo-yellow "Copying pre-cloned: $NUTANIX_BACKBONE_REPO_NAME repo from: $HOME$NUTANIX_CLONED_MAIN_DIR"
+    cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
+    cd $NUTANIX_BACKBONE_REPO_NAME
+    git checkout prismui-master
+    echo "Use Password: $GERRIT_PASSWORD"
+    # Patch pull command below as args -- copied from gerrit/download
+    $1
+    git pull --rebase
+    echo "Patch downloaded and rebased from: $1"
+  fi
+}
+#END
+
+function main-get-patch-branch() {
+  if [ "$#" -ne 2 ]
+  then
+    echo "Usage: <Input URL to patch> <Branch>"
+  fi
+  if [ "$#" -eq 2 ]
+  then
+    echo "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
+    cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
+    cd $NUTANIX_BACKBONE_REPO_NAME
+    git checkout $2
+    echo "Use Password: $GERRIT_PASSWORD"
+    # Patch pull command below as args -- copied from gerrit/download
+    $1
+    git pull --rebase
+    echo "Patch downloaded and rebased from: $1"
+  fi
+}
+#END
+
+function gerrit-password() {
+  echo "Gerrit Password: $GERRIT_PASSWORD"
+}
+#END
+
+function rntnx-link-main-repo() {
+  rntnx-nav
+  if [ -z "$1" ]
+  then
+    cd ..
+    TICKET_NAME=${PWD##*/}
+    cd $NUTANIX_REACT_REPO_NAME
+    MAIN_TICKET_ROOT_DIR=$HOME$NUTANIX_MAIN_WORKDIR/$TICKET_NAME/$NUTANIX_BACKBONE_REPO_NAME
+    # continue-if-dir-exists $REACT_TICKET_BUILD_DIR
+    if [ ! -d "$MAIN_TICKET_ROOT_DIR" ]
+    then
+      echo "Directory: $MAIN_TICKET_ROOT_DIR does not exist."
+      return 1 2>/dev/null
+      exit 1
+    fi
+    #New Build Webpack Path
+    cd services
+  config_text="
+module.exports = {
+   // This is your root absolute path to Prism Aphrodite.
+   aphroditeMain: '$MAIN_TICKET_ROOT_DIR',
+   // Set to true if environment is Linux.
+   isLinux: true
+};"
+  echo "$config_text" > my-local-dev.js
+    echo "Check Main-Repo-Link below:"
+    rntnx-which-main-repo
+  else
+    #New Build Webpack Path
+    cd services
+  config_text="
+module.exports = {
+   // This is your root absolute path to Prism Aphrodite.
+   aphroditeMain: '$1',
+   // Set to true if environment is Linux.
+   isLinux: true
+};"
+  echo "$config_text" > my-local-dev.js
+    echo "Check Main-Repo-Link below:"
+    rntnx-which-main-repo
+  fi
+}
+#END
+
+function gerrit-push() {
+  if [ -z "$1" ]
+  then
+    echo-red "gerrit-push command needs changeID to push"
+  else
+    echo-yellow "Pushing gerrit change to ref: $1"
+    git commit --amend --no-edit
+    echo-yellow "git push origin HEAD:refs/changes/$1"
+    git push origin HEAD:refs/changes/$1
+  fi
+}
+#END
+
+function git-new-push() {
+  if [ -z "$1" ]
+  then
+    echo-red "gerrit-push command needs a <Branch Name> with no whitespace."
+  else
+    echo-yellow "Pushing gerrit change to ref: $1"
+    git add .
+    git checkout -b $1
+    git commit -m "$1"
+    git push --set-upstream origin $1
+  fi
+}
+#END
+
+function gerrit-new-push() {
+  gerrit-msg-format
+  git add .
+  git commit
+  # Get Branch Name:
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
+
+  echo-yellow "Gerrit New CR with base branch: $branch_name"
+  gitdir=$(git rev-parse --git-dir); scp -p -P 29418 $GERRIT_USERNAME@gerrit.eng.nutanix.com:hooks/commit-msg ${gitdir}/hooks/
+  git commit --amend --no-edit
+  git push origin HEAD:refs/for/$branch_name
+}
+#END
+
+function gerrit-patch() {
+  if [ -z "$1" ]
+  then
+    echo-red "gerrit-patch command needs changeID to push"
+  else
+    git add .
+    git commit --amend --no-edit
+    gerrit-push $1
+  fi
+}
+#END
+
+function gerrit-new-push-x() {
+  # Get Branch Name:
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
+
+  echo-yellow "Gerrit New CR with base branch: $branch_name"
+  gitdir=$(git rev-parse --git-dir); scp -p -P 29418 $GERRIT_USERNAME@gerrit.eng.nutanix.com:hooks/commit-msg ${gitdir}/hooks/
+  git commit
+  git push origin HEAD:refs/for/$branch_name
+}
+#END
+
+function gerrit-try-change() {
+  <git fetch link> -b gerrit-try
+}
+#END
+
+
+function main-fresh-setup() {
+  echo "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
+  cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
+  cd $NUTANIX_BACKBONE_REPO_NAME
+  git checkout prismui-master
+  main-npm-setup
+  main-pc-config
+  main-run-pc
+}
+#END
+
+function rntnx-fresh-setup() {
+  echo "Copying fresh repo from : $HOME$NUTANIX_CLONED_REACT_DIR"
+  cp -r $HOME$NUTANIX_CLONED_REACT_DIR .
+  cd $NUTANIX_REACT_REPO_NAME/services
+  npm install
+  npm run watch
+}
+#END
+
+function gt-rebase-master() {
+  git checkout master
+  git pull origin master
+  git checkout $1
+  git merge origin master
+}
+#END
+
+function ticket-switch() {
+  MYPWD=$(pwd)
+  if [[ $MYPWD == *"$NUTANIX_REACT_WORKDIR"* ]]
+  then
+    main-go-react-app
+    echo-yellow "Switched to linked React Repo"
+  elif [[ $MYPWD == *"$NUTANIX_MAIN_WORKDIR"* ]]
+  then
+    rntnx-go-main-repo
+    echo-yellow "Switched to PrismUI Repo"
+  else
+    echo-red "ticket-switch requires to be run within a ticket directory."
+  fi
+}
+
+function rntnx-which-main-repo() {
+  rntnx-nav
+  cd services
+  cat my-local-dev.js | grep aphroditeMain
+}
+#END
+
+function main-go-react-app() {
+  main-nav
+  cd ..
+  CURRENT=`pwd`
+  TICKET_NAME=`basename "$CURRENT"`
+  # TICKET_NAME=${PWD##*/}
+  cd $NUTANIX_BACKBONE_REPO_NAME
+  REACT_TICKET_SERVICE_DIR="$HOME$NUTANIX_REACT_WORKDIR/$TICKET_NAME/$NUTANIX_REACT_REPO_NAME/services"
+  # continue-if-dir-exists $REACT_TICKET_BUILD_DIR
+  if [ ! -d "$REACT_TICKET_SERVICE_DIR" ]
+  then
+    echo "Directory: $REACT_TICKET_SERVICE_DIR does not exist."
+    return 1 2>/dev/null
+    exit 1
+  else
+    cd $REACT_TICKET_SERVICE_DIR
+  fi
+}
+#END
+
+function rntnx-go-main-repo() {
+  rntnx-nav
+  cd ..
+  TICKET_NAME=${PWD##*/}
+  cd $NUTANIX_REACT_REPO_NAME
+  MAIN_TICKET_SERVICE_DIR=$HOME$NUTANIX_MAIN_WORKDIR/$TICKET_NAME/$NUTANIX_BACKBONE_REPO_NAME
+  # continue-if-dir-exists $REACT_TICKET_BUILD_DIR
+  if [ ! -d "$MAIN_TICKET_SERVICE_DIR" ]
+  then
+    echo "Directory: $MAIN_TICKET_SERVICE_DIR does not exist."
+    return 1 2>/dev/null
+    exit 1
+  else
+    cd $MAIN_TICKET_SERVICE_DIR
+  fi
+}
+#END
+
+function main-build-test() {
+  main-nav
+  cd prism/aphrodite/
+  npm run buildPC
+  npm run devCheckPC
+  main-nav
+}
+#END
+
+alias nssh='ssh -i $HOME/Dropbox/nutanix -l nutanix -o UserKnownHostsFile=/dev/null -o CheckHostIp=no -o StrictHostKeyChecking=no'
+
+function anc-login() {
+  nssh core@10.15.28.197
+}
+#END
+
+function memory-cleaner() {
+while true
+do
+  #!/bin/bash
+  # Note, we are using "echo 3", but it is not recommended in production instead use "echo 1"
+  # echo "echo 3 > /proc/sys/vm/drop_caches"
+  sh ~/clearcache.sh
+  echo "Memory Cleanup Done."
+done
+}
+#END
+
+function main-nav() {
+a=($( pwd | tr '/' "\n"))
+## loop through the above dir path in reverse
+for (( idx=${#a[@]}-1 ; idx>=0 ; idx-- )) ; do
+    if [ "${a[idx]}" = "$NUTANIX_BACKBONE_REPO_NAME" ]
+    then
+      echo-yellow "Backtracked >> $NUTANIX_BACKBONE_REPO_NAME"
+      break
+    else
+      # echo "CD .. : ${a[idx]}"
+      cd ..
+    fi
+done
+}
+#END
+
+function rntnx-nav() {
+a=($( pwd | tr '/' "\n"))
+## loop through the above dir path in reverse
+for (( idx=${#a[@]}-1 ; idx>=0 ; idx-- )) ; do
+    if [ "${a[idx]}" = "$NUTANIX_REACT_REPO_NAME" ]
+    then
+      echo-yellow "Backtracked >> $NUTANIX_REACT_REPO_NAME"
+      break
+    else
+      # echo "CD .. : ${a[idx]}"
+      cd ..
+    fi
+done
+}
+#END
+
+function zen-notify() {
+  zenity --notification --text "$1"
+}
+#END
+
+function zen-alert() {
+  zenity --info --title "$1" --text "$2" --width=500 --height=70 --timeout=0
+}
+#END
+
+function cluster() {
+  if [ $1 = "add" ]
+  then
+    inputStr=$(zenity --forms --title="Cluster" --text="Add new cluster" --add-entry="IP Address" --add-entry="Owner"   --add-combo "Cluster Type" --combo-values "PC|Xi|PE|DevVM|VM" --add-entry="Tag" 2> /dev/null)
+    echo $inputStr
+    if [ -z "$inputStr" ]
+      then
+        echo "Cluster add operation canceled."
+      else
+        python $RC_DIR/cluster_util/init.py "add" $inputStr
+      fi
+  else
+    python $RC_DIR/cluster_util/init.py "$@"
+  fi
+}
+#END
+
+function cluster-find() {
+  cluster all |  grep $1
+}
+#END
+
+function cluster-edit() {
+  # sudo add-apt-repository ppa:linuxgndu/sqlitebrowser-testing
+  # sudo apt-get update && sudo apt-get install sqlitebrowser
+  sqlitebrowser $RC_DIR/cluster_util/clusters.db
+}
+#END
+
+function valid_ip()
+{
+    local  ip=$1
+    local  stat=1
+
+    if [[ $ip =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]; then
+        OIFS=$IFS
+        IFS='.'
+        ip=($ip)
+        IFS=$OIFS
+        [[ ${ip[0]} -le 255 && ${ip[1]} -le 255 \
+            && ${ip[2]} -le 255 && ${ip[3]} -le 255 ]]
+        stat=$?
+    fi
+    return $stat
+}
+#END
+
+function nlogin() {
+  if [ -z "$1" ]
+  then
+    echo-red "nlogin needs either <Cluster Tag> or <IP Address> as input"
+  else
+    INPUT=$1
+    if valid_ip $INPUT
+    then
+      echo-yellow "Logging in to: $INPUT:: ssh nutanix@$INPUT"
+      ssh-keyscan -H $INPUT >> ~/.ssh/known_hosts 2> /dev/null
+      sshpass -p nutanix/4u ssh nutanix@$INPUT
+    else
+      cluster get_ip_warn $INPUT
+      IP=$(cluster get_ip $INPUT)
+      if [ -z "$IP" ]
+      then
+        echo "No IP retrieved with TAG: '$INPUT'. Cant Login."
+        return
+      else
+        IP=$(cluster get_ip $INPUT)
+        echo-yellow "Logging in to: $IP:: ssh nutanix@$IP"
+        ssh-keyscan -H $IP >> ~/.ssh/known_hosts 2> /dev/null
+        sshpass -p nutanix/4u ssh nutanix@$IP
+      fi
+    fi
+  fi
+}
+#END
+
+# Zenity Utils
+# https://www.tecmint.com/zenity-creates-graphical-gtk-dialog-boxes-in-command-line-and-shell-scripts/#:~:text=Zenity%20is%20an%20open%20source,from%20shell%20in%20Graphical%20Boxes.
+
+# function form-sample() {
+#   zenity --forms --title="Create user" --text="Add new user" \
+#    --add-entry="First Name" \
+#    --add-entry="Last Name" \
+#    --add-entry="Username" \
+#    --add-password="Password" \
+#    --add-password="Confirm Password" \
+#    --add-calendar="Expires"
+# }
+
+# Docker Utils
+function docker-ssh() {
+  echo "Exit using: Ctrl+p, Ctrl+q"
+  docker exec -it $1 bash
+}
+#END
+
+function docker-list() {
+  docker ps
+}
+#END
+
+function docker-delete() {
+  docker container stop $1
+  docker container rm $1
+}
+#END
+
+# DEV VM commands
+# ----------------------------------------------------------
+
+function hdev() {
+  echo "$DEV_VM_USER@$DEV_VM_IP"
+  ssh $DEV_VM_USER@$DEV_VM_IP
+}
+#END
+
+function hdev-setkey() {
+  # Setup key for passwordless login
+  ssh-copy-id $DEV_VM_USER@$DEV_VM_IP
+  # ssh-copy-id -i ~/.ssh/id_rsa.pub $DEV_VM_USER@$DEV_VM_IP
+}
+#END
+
+function hdev-mount() {
+  # Update nutest workdir if you want to point to someother nutest dir
+  # NUTEST_WORKDIR="onprem-vpn-upgrade"
+  NUTEST_WORKDIR="adv-net"
+  # generating .pem file from remote machine
+  # openssl rsa -in /home/$USER/.ssh/id_rsa -outform pem > /home/$USER/hdev-mount-key.pem
+
+  declare -a arrMountPaths=(
+    "/mnt/devvm"
+    "/mnt/nutest"
+    "/mnt/onpremui"
+    "/mnt/vpn"
+    "/mnt/gateway_upgrade"
+    "/mnt/ui"
+    "/mnt/settings"
+    # "/mnt/testcases"
+    # "/mnt/workflows"
+  )
+  declare -a arrRemotePaths=(
+    "/home/$DEV_VM_USER/"
+    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/"
+    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/testcases/xi_networking/onprem_ui/"
+    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/testcases/xi_networking/onprem_ui/vpn/"
+    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/testcases/xi_networking/vpn/gateway_upgrade/"
+    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/workflows/xi_networking/ui/"
+    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/workflows/manageability/ui/pe/settings/"
+    # "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/testcases/"
+    # "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/workflows/"
+  )
+
+  COUNT=${#arrMountPaths[@]}
+  for ((i=0; i<$COUNT; i++))
+  do
+    LOCAL_MOUNT_PATH=${arrMountPaths[i]}
+    REMOTE_MOUNT_PATH=${arrRemotePaths[i]}
+
+    # Create mount point if not exists
+    if [ ! -d "$LOCAL_MOUNT_PATH" ]
+    then
+      echo "Local Mount: $LOCAL_MOUNT_PATH does not exist. Creating ..."
+      sudo mkdir -p $LOCAL_MOUNT_PATH
+      sudo chmod 777 $LOCAL_MOUNT_PATH
+    fi
+
+    echo-yellow "Mounting: $LOCAL_MOUNT_PATH"
+    if grep -qs $LOCAL_MOUNT_PATH /proc/mounts; then
+
+      # # Use for Force Unmount and Mount
+      sudo umount -f $LOCAL_MOUNT_PATH
+      sshfs -o IdentityFile=~/.ssh/hdev-mount-key.pem $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH
+
+      # # Use for skip Force Unmount and Mount
+      # echo-red "Already mounted. -- Skipped"
+    else
+      sshfs -o IdentityFile=~/.ssh/hdev-mount-key.pem $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH
+    fi
+  done
+
+  hdev-list
+}
+#END
+
+function hdev-unmount() {
+  MYPWD=$(pwd)
+  cd /mnt
+  arrMountPaths=( $( ls . ) );
+
+  COUNT=${#arrMountPaths[@]}
+  for ((i=0; i<$COUNT; i++))
+  do
+    LOCAL_MOUNT_PATH="/mnt/${arrMountPaths[i]}"
+    # # Use for Force Unmount and Mount
+    sudo umount -f -l $LOCAL_MOUNT_PATH >/dev/null 2>/dev/null
+    if is_mounted $LOCAL_MOUNT_PATH; then
+      # sudo umount -f $LOCAL_MOUNT_PATH
+      # fusermount -u $LOCAL_MOUNT_PATH
+      echo "Unmounted: $LOCAL_MOUNT_PATH"
+    fi
+  done
+  cd $MYPWD
+
+  hdev-mounted-dirs
+}
+#END
+
+function hdev-code() {
+  code /mnt
+}
+#END
+
+function hdev-list() {
+  echo-blue "hdev mount list:"
+  df -h | grep $DEV_VM_USER@$DEV_VM_IP
+}
+#END
+
+hdev-mounted-dirs() {
+  ARRAY_MOUNTED=()
+  cd /mnt
+  arrMountPaths=( $( ls . ) );
+
+  COUNT=${#arrMountPaths[@]}
+  for ((i=0; i<$COUNT; i++))
+  do
+    LOCAL_MOUNT_PATH="/mnt/${arrMountPaths[i]}"
+    if is_mounted $LOCAL_MOUNT_PATH; then
+      ARRAY_MOUNTED+=($LOCAL_MOUNT_PATH)
+    fi
+  done
+  if [ ${#ARRAY_MOUNTED[@]} -eq 0 ]; then
+    echo-yellow "No directories mounted at /mnt"
+  else
+    echo-yellow "Directories mounted at /mnt :"
+    COUNTM=${#ARRAY_MOUNTED[@]}
+    for ((i=0; i<$COUNTM; i++))
+    do
+      echo ${ARRAY_MOUNTED[i]}
+    done
+  fi
+}
+
+is_mounted() {
+  mountpoint -q "$1"
+}
+
+function nutest-clone() {
+  git clone ssh://himanshu.soni@gerrit.eng.nutanix.com:29418/nutest
+}
+#END
+
+function nutest-get-patch() {
+  if [ "$#" -ne 1 ]
+  then
+    echo "Usage: Input URL to patch"
+  fi
+
+  if [ "$#" -eq 1 ]
+  then
+    echo "Cloning fresh nutest repo"
+    nutest-clone
+    cd nutest
+    git checkout master
+    # Patch pull command below as args -- copied from gerrit/download
+    $1
+    git pull --rebase
+    echo "Patch downloaded and rebased from: $1"
+  fi
+}
+#END
+
+function bye() {
+  systemctl poweroff -i
+  #END
+}
