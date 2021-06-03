@@ -1,6 +1,7 @@
 #!/bin/bash -i
 rm -rf custom-bash
-git clone https://hsoni92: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@github.com/hsoni92/custom-bash.git
+TOKEN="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"
+git clone https://${TOKEN}:x-oauth-basic@github.com/hsoni92/custom-bash.git
 rm -rf $HOME/custom-bash
 mv custom-bash $HOME/
 source $HOME/.bashrc
