@@ -24,6 +24,7 @@ NC='\033[0m' # No Color
 # =======================================================================
 LOAD_NTNX_BASH=false
 LOAD_GENERIC_BASH=true
+GITHUB_REPO_PREFIX=false
 
 # Path Variables here:
 # =======================================================================
