@@ -192,9 +192,9 @@ function main-test-kera() {
 function refresh-all-subroutine() {
   MYPWD=$(pwd)
   cd $HOME$NUTANIX_CLONED_MAIN_DIR
-  git pull > /dev/null &
+  git pull > /dev/null 2>&1 &
   cd $HOME$NUTANIX_CLONED_REACT_DIR
-  git pull > /dev/null &
+  git pull > /dev/null 2>&1 &
   wait
   VERSION=$(cat $HOME$NUTANIX_CLONED_MAIN_DIR/prism/aphrodite/package.json | grep ntnx-react-ui-app)
   cd $MYPWD
