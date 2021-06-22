@@ -262,6 +262,7 @@ function rntnx-build-test() {
 #END
 
 function rntnx-test-log() {
+  clear
   rntnx-test | tee results.txt
 }
 #END
@@ -277,6 +278,7 @@ function resource-stat() {
 #END
 
 function rntnx-test() {
+  clear
   if [ -z "$1" ]
   then
     systemd-run --scope -p MemoryLimit=2000M npm test -- -u
