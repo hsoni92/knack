@@ -261,13 +261,8 @@ function rntnx-build-test() {
 }
 #END
 
-function rntnx-jest() {
-  if [ -z "$1" ]
-  then
-    rntnx-test | tee results.txt
-  else
-    rntnx-test | tee results.txt | grep $1
-  fi
+function rntnx-test-log() {
+  rntnx-test | tee results.txt
 }
 #END
 
@@ -282,12 +277,12 @@ function resource-stat() {
 #END
 
 function rntnx-test() {
-  systemd-run --scope -p MemoryLimit=2000M npm test -- -u
-}
-#END
-
-function rntnx-test-file() {
-  systemd-run --scope -p MemoryLimit=2000M npm test -- -u $1
+  if [ -z "$1" ]
+  then
+    systemd-run --scope -p MemoryLimit=2000M npm test -- -u
+  else
+    systemd-run --scope -p MemoryLimit=2000M npm test -- -u $1
+  fi
 }
 #END
 
@@ -502,6 +497,25 @@ function main-reset() {
   main-nav
   git fetch origin
   git reset --hard origin/$branch_name
+}
+#END
+
+function main-reset-patch() {
+  if [ "$#" -ne 1 ]
+  then
+    echo "Usage: Input URL to patch"
+  fi
+
+  if [ "$#" -eq 1 ]
+  then
+    main-reset
+    $1
+    git pull --rebase
+    main-nav
+    cd prism/aphrodite
+    npm run cleaninstall
+    echo "Patch downloaded and rebased from: $1"
+  fi
 }
 #END
 
