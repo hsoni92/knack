@@ -779,7 +779,8 @@ function ticket-run-this() {
 #END
 
 function main-conflict-resolver() {
-  if [ "$#" -ne 0 ]
+  NO_ARGS=0
+  if [ $# -eq "$NO_ARGS" ];
   then
     echo-red "Usage: <Input URL to patch> <Branch (optional)>"
     return
@@ -805,6 +806,7 @@ function main-conflict-resolver() {
     rm -rf * &
     cd $WORKING_PATH
     main-get-patch "$1"
+    return
   fi
 
   if [ "$#" -eq 2 ]
@@ -827,6 +829,7 @@ function main-conflict-resolver() {
     rm -rf * &
     cd $WORKING_PATH
     main-get-patch-branch "$1" "$2"
+    return
   fi
 }
 #END
