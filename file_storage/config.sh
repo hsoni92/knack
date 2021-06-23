@@ -28,6 +28,8 @@ GITHUB_REPO_PREFIX=false
 
 # Path Variables here:
 # =======================================================================
+NUTANIX_COMMIT_DIR="/nutanix/commitdir"
+
 NUTANIX_REACT_WORKDIR="/nutanix/workdir-react"
 NUTANIX_MAIN_WORKDIR="/nutanix/workdir-main"
 

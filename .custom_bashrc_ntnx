@@ -778,6 +778,58 @@ function ticket-run-this() {
 }
 #END
 
+function main-conflict-resolver() {
+  if [ "$#" -ne 2 ]
+  then
+    echo-red "Usage: <Input URL to patch> <Branch (optional)>"
+  fi
+
+  if [ "$#" -eq 1 ]
+  then
+    echo-yellow "Only <Patch URL: $1> has been provided. Rebasing with prismui-master."
+    # Refresh both clones
+    MYPWD=$(pwd)
+    cd $HOME$NUTANIX_CLONED_MAIN_DIR
+    git pull
+    cd $HOME$NUTANIX_CLONED_REACT_DIR
+    git pull
+    cd $MYPWD
+
+    # create dirs for rebasing patch 
+    RANDOM_STR=$(openssl rand -hex 12)
+    WORKING_BASE_PATH="$HOME$NUTANIX_COMMIT_DIR"
+    WORKING_PATH="$HOME$NUTANIX_COMMIT_DIR/$RANDOM_STR"
+    mkdir -p $WORKING_PATH
+    cd $WORKING_BASE_PATH
+    rm -rf * &
+    cd $WORKING_PATH
+    main-get-patch $1
+  fi
+
+  if [ "$#" -eq 2 ]
+  then
+    echo-green "<Patch URL: $1> <Branch: $2>. Rebasing..."
+    # Refresh both clones
+    MYPWD=$(pwd)
+    cd $HOME$NUTANIX_CLONED_MAIN_DIR
+    git pull
+    cd $HOME$NUTANIX_CLONED_REACT_DIR
+    git pull
+    cd $MYPWD
+
+    # create dirs for rebasing patch 
+    RANDOM_STR=$(openssl rand -hex 12)
+    WORKING_BASE_PATH="$HOME$NUTANIX_COMMIT_DIR"
+    WORKING_PATH="$HOME$NUTANIX_COMMIT_DIR/$RANDOM_STR"
+    mkdir -p $WORKING_PATH
+    cd $WORKING_BASE_PATH
+    rm -rf * &
+    cd $WORKING_PATH
+    main-get-patch-branch $1 $2
+  fi
+}
+#END
+
 function main-get-patch() {
   if [ "$#" -ne 1 ]
   then
