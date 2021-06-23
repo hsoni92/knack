@@ -801,9 +801,17 @@ function main-conflict-resolver() {
     RANDOM_STR=$(openssl rand -hex 12)
     WORKING_BASE_PATH="$HOME$NUTANIX_COMMIT_DIR"
     WORKING_PATH="$HOME$NUTANIX_COMMIT_DIR/$RANDOM_STR"
-    mkdir -p $WORKING_PATH
     cd $WORKING_BASE_PATH
-    rm -rf * &
+
+    arrDirs=( $( ls . ) );
+    COUNT=${#arrDirs[@]}
+    for ((i=0; i<$COUNT; i++))
+    do
+      echo "rm ${arrDirs[i]}"
+      # rm -rf "${arrDirs[i]}" &
+    done
+
+    mkdir -p $WORKING_PATH
     cd $WORKING_PATH
     main-get-patch "$1"
     return
