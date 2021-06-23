@@ -807,8 +807,8 @@ function main-conflict-resolver() {
     COUNT=${#arrDirs[@]}
     for ((i=0; i<$COUNT; i++))
     do
-      echo "rm ${arrDirs[i]}"
-      # rm -rf "${arrDirs[i]}" &
+      echo "Deleting: $WORKING_BASE_PATH/${arrDirs[i]}"
+      rm -rf "${arrDirs[i]}" &
     done
 
     mkdir -p $WORKING_PATH
