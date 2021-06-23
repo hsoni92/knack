@@ -782,6 +782,7 @@ function main-conflict-resolver() {
   if [ "$#" -ne 0 ]
   then
     echo-red "Usage: <Input URL to patch> <Branch (optional)>"
+    exit 1
   fi
 
   if [ "$#" -eq 1 ]
@@ -825,7 +826,7 @@ function main-conflict-resolver() {
     cd $WORKING_BASE_PATH
     rm -rf * &
     cd $WORKING_PATH
-    main-get-patch-branch "$1" $2
+    main-get-patch-branch "$1" "$2"
   fi
 }
 #END
