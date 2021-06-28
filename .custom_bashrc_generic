@@ -208,9 +208,9 @@ function backup-list() {
 #END
 
 function gpa() {
-  dt=$(date '+%d/%m/%Y %H:%M:%S');
+  dt=$(date '+%d-%m-%Y %H:%M:%S');
   git add .
-  git commit -m "$HOSTNAME-$dt"
+  git commit -m "$USERNAME-$dt"
   git push
 }
 #END
