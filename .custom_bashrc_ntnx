@@ -854,7 +854,7 @@ function main-get-patch() {
     git checkout prismui-master
     echo "Use Password: $GERRIT_PASSWORD"
     # Patch pull command below as args -- copied from gerrit/download
-    pullcommand=`sed -e 's/^"//' -e 's/"$//' <<<"$1"`
+    pullcommand=$(sed s/\"//g "$1")
     echo "Remote URL:"
     echo "=============================="
     echo $pullcommand
