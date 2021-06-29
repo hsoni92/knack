@@ -6,5 +6,5 @@ sudo apt-get install subl -y
 sudo apt-get install xclip -y
 sudo apt-get install pip -y
 sudo apt-get install snap -y
-snap install jq
+sudo apt-get install jg -y
 pip install tabulate
