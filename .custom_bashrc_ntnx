@@ -803,8 +803,13 @@ function main-conflict-resolver() {
   COUNT=${#arrDirs[@]}
   for ((i=0; i<$COUNT; i++))
   do
-    echo "Deleting: $WORKING_BASE_PATH/${arrDirs[i]}"
-    rm -rf "${arrDirs[i]}" &
+    DELETE_DIR_ITEM="$WORKING_BASE_PATH/${arrDirs[i]}"
+    if [[ $DELETE_DIR_ITEM == *"nutanix/commitdirhh"* ]]; then
+      echo-yellow "Deleting: $WORKING_BASE_PATH/${arrDirs[i]}"
+      rm -rf "${arrDirs[i]}" &
+      else
+      echo-red "Illegal delete path"
+    fi
   done
 
   mkdir -p $WORKING_PATH
@@ -813,7 +818,11 @@ function main-conflict-resolver() {
   # If URL only rebase with master 
   if [ "$#" -eq 1 ]
   then
-    echo-yellow "Only <Patch URL: $1> has been provided. Rebasing with prismui-master."
+    echo ""
+    echo-green "Basic Conflic Resolver:"
+    echo-yellow "Patch URL: $1"
+    echo-yellow "Branch: prismui-master (default)"
+    echo ""
     main-get-patch "$1"
     return
   fi
@@ -821,7 +830,11 @@ function main-conflict-resolver() {
   # If URL and branch rebase url with branch 
   if [ "$#" -eq 2 ]
   then
-    echo-blue "<Patch URL: $1> <Branch: $2>. Rebasing..."
+    echo ""
+    echo-green "Basic Conflic Resolver:"
+    echo-yellow "Patch URL: $1"
+    echo-yellow "Branch: $2"
+    echo ""
     main-get-patch-branch "$1" "$2"
     return
   fi
