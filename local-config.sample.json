@@ -1,0 +1,15 @@
+{
+  "nvpn": {
+    "username": "",
+    "password": "",
+    "gateway_index": 10,
+    "openconnect_path": "/home/himanshu/openconnect",
+    "isAuthAppOkta": false
+  },
+  "gerrit": {
+    "devvm_ip":"",
+    "devvm_user":"",
+    "gerrit_username":"",
+    "gerrit_password":""
+  }
+}

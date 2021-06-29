@@ -5,4 +5,6 @@ sudo apt-get install xterm -y
 sudo apt-get install subl -y
 sudo apt-get install xclip -y
 sudo apt-get install pip -y
+sudo apt-get install snap -y
+snap install jq
 pip install tabulate

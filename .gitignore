@@ -3,3 +3,4 @@ config/config.sh
 config/imeld_path
 nvpn_util/nvpn-config.json
 data_record/*
+local-config.json
