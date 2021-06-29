@@ -72,28 +72,6 @@ function nvpn() {
 }
 #END
 
-function ntnx-one-time-setup {
-  # Gerrit HTTP Setup:
-  git config --global http.sslverify false
-  touch ~/.git-credentials
-  chmod 600 ~/.git-credentials
-  echo "https://$GERRIT_USERNAME:$GERRIT_URI_ENCODED_PASSWORD@fetch-gerrit.dyn.nutanix.com
-https://$GERRIT_USERNAME:$GERRIT_URI_ENCODED_PASSWORD@gerrit.eng.nutanix.com" > ~/.git-credentials
-echo "
-
-~/.git-credentials Content:"
-  cat ~/.git-credentials
-  git config --global credential.helper store
-  # Setup fresh clones
-  cd $HOME$NUTANIX_MAIN_CLONEDIR
-  rm -rf $NUTANIX_BACKBONE_REPO_NAME
-  main-clone
-  cd $HOME$NUTANIX_REACT_CLONEDIR
-  rm -rf $NUTANIX_REACT_REPO_NAME
-  rntnx-clone
-}
-#END
-
 function gerrit-msg-format() {
 echo "Tickets Resolved:
 Changes:

@@ -4,6 +4,17 @@ TOKEN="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"
 git clone https://${TOKEN}:x-oauth-basic@github.com/hsoni92/custom-bash.git
 rm -rf $HOME/custom-bash
 mv custom-bash $HOME/
+
+sudo apt-get install python -y
+sudo apt-get install xterm -y
+sudo apt-get install subl -y
+sudo apt-get install xclip -y
+sudo apt-get install pip -y
+sudo apt-get install snap -y
+sudo apt-get install jg -y
+sudo apt-get install meld -y
+pip install tabulate
+
 source $HOME/.bashrc
 
 echo "

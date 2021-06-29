@@ -15,6 +15,9 @@
 # Bash dependencies:
 # None
 
+# Source for fetching constants
+source $RC_DIR/config/config.sh
+
 # Config JSON 
 CONFIG_JSON="$HOME/custom-bash/local-config.json"
 CONFIG_JSON_SAMPLE="$HOME/custom-bash/local-config.sample.json"
@@ -43,17 +46,119 @@ function ubash() {
   sbash
 }
 
-# Source for fetching constants
-source $RC_DIR/config/config.sh
+function gbash() {
+echo "
+Custom Bash Setup Guide
+=======================
+Author: Himanshu soni
+
+You can reopen this guide using: gbash"
+
+
+echo -e "
+
+${BLUE}I. Copy below ssh key to your Github Account:
+======================================================${NC} 
+"
+ssh-util-pub
+
+echo -e "
+${BLUE}II. Generate HTTPS password in gerrit > Settings
+======================================================${NC}
+We will need it in Step III 
+"
+
+echo -e "
+${BLUE}III. Setup User Accounts locally for gerrit and github
+======================================================${NC}
+1. Fix these empty values using: cbash
+"
+cat $CONFIG_JSON
+
+echo "
+2. Fix these using(If Incorrect):
+git config --global user.name <github ntnx username>
+git config --global user.email <github ntnx email>
+"
+git config --list | grep user.name
+git config --list | grep user.email
+
+echo -e "
+${BLUE}IV. Finish all above configurations:
+======================================================${NC}
+  Run:
+  1. sbash
+  2. ots
+
+
+"
+}
+
+function ots() {
+  if [ "$LOAD_NTNX_BASH" = true ] ; then
+    ntnx-one-time-setup
+    else
+    echo -e "${BLUE}NTNX Bash is not enabled nothing to setup.${NC}"
+    echo -e "${YELLOW}If this is a mistake -- Enable the NTNX bash using: cbash.${NC}"
+  fi
+  
+}
+
+function ntnx-one-time-setup() {
+  # Gerrit HTTP Setup:
+  git config --global http.sslverify false
+  touch ~/.git-credentials
+  chmod 600 ~/.git-credentials
+  echo "https://$GERRIT_USERNAME:$GERRIT_URI_ENCODED_PASSWORD@fetch-gerrit.dyn.nutanix.com
+https://$GERRIT_USERNAME:$GERRIT_URI_ENCODED_PASSWORD@gerrit.eng.nutanix.com" > ~/.git-credentials
+  echo "
+
+Git Credentials Store: ~/.git-credentials Content:"
+  cat ~/.git-credentials
+  git config --global credential.helper store
+
+
+  # Create all workdirs
+  declare -a arrNTNXPaths=(
+    "$HOME$NUTANIX_TEMP_DIR"
+    "$HOME$NUTANIX_COMMIT_DIR"
+    "$HOME$NUTANIX_MAIN_WORKDIR"
+    "$HOME$NUTANIX_REACT_WORKDIR"
+    "$HOME$NUTANIX_MAIN_CLONEDIR"
+    "$HOME$NUTANIX_REACT_CLONEDIR"
+  )
+
+  COUNT=${#arrNTNXPaths[@]}
+  for ((i=0; i<$COUNT; i++))
+  do
+    if [[ ! -d "${arrNTNXPaths[i]}" ]]
+    then
+      mkdir -p ${arrNTNXPaths[i]}
+    fi
+  
+    if [[ -d "${arrNTNXPaths[i]}" ]]
+    then
+      echo "NTNX Dir: ${arrNTNXPaths[i]} created successfully"
+    else
+      echo "NTNX Dir: ${arrNTNXPaths[i]} creation failed"
+    fi
+  done
+
+  # Setup fresh clones
+  cd $HOME$NUTANIX_MAIN_CLONEDIR
+  rm -rf $NUTANIX_BACKBONE_REPO_NAME
+  main-clone
+  cd $HOME$NUTANIX_REACT_CLONEDIR
+  rm -rf $NUTANIX_REACT_REPO_NAME
+  rntnx-clone
+}
 
 # Sanity test local-config.json
 if [ "$ALL_REQUIRED_CONSTANTS_SET" = false ] ; then
-  echo "
-  
-Warning: local-config.json doesn't have all the fields required"
-  echo "Set all the fields using: cbash
-
-"
+  printf "\n\n"
+  echo -e "${YELLOW}Warning: local-config.json doesn't have all the fields required. This is likely a first time setup.${NC}"
+  printf "\n\n"
+  gbash
   return 1 2>/dev/null
 fi
 
