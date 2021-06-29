@@ -39,6 +39,13 @@ if [ "$ALL_REQUIRED_CONSTANTS_SET" = false ] ; then
   function cbash() {
     code $CONFIG_JSON
   }
+  function ubash() {
+    CURRENT_PWD=$(pwd)
+    cd $RC_DIR
+    git pull
+    cd $CURRENT_PWD
+    sbash
+  }
   return 1 2>/dev/null
 fi
 
