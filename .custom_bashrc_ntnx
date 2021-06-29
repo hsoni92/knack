@@ -856,6 +856,7 @@ function main-get-patch() {
     # Patch pull command below as args -- copied from gerrit/download
     echo "=============================="
     echo $1
+    $($1)
     echo "=============================="
     git pull --rebase
     echo "Patch downloaded and rebased from: $1"
