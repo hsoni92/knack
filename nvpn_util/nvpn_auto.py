@@ -37,7 +37,7 @@ gateways = [
   'Bengaluru PTP']
 
 file_path = os.path.realpath(__file__)
-config_path = file_path.replace('nvpn_auto.py', 'nvpn-config.json')
+config_path = file_path.replace('nvpn_util/nvpn_auto.py', 'local-config.json')
 # print config_path
 
 isfile = os.path.isfile(config_path)
@@ -47,6 +47,7 @@ if not isfile:
 
 with open(config_path) as f:
   config_data = json.load(f)
+  config_data = config_data['nvpn']
 
 # print(config_data)
 
