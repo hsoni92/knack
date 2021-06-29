@@ -857,9 +857,9 @@ function main-get-patch() {
     git remote -v
     echo "Remote URL:"
     echo "=============================="
-    echo $@
+    echo $1
     echo "=============================="
-    `$@`
+    eval $1
     git rebase prismui-master
     echo "Patch downloaded and rebased from: $1"
   fi
