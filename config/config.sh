@@ -20,11 +20,16 @@ YELLOW='\033[1;33m' #YELLOW Color
 BLUE='\033[1;34m' #BLUE Color
 NC='\033[0m' # No Color
 
+CONFIG_JSON="$HOME/custom-bash/local-config.json"
+
 # Switches:
 # =======================================================================
-LOAD_NTNX_BASH=false
-LOAD_GENERIC_BASH=true
-GITHUB_REPO_PREFIX=false
+value=($(jq -r '.switches.load_ntnx_bash' $CONFIG_JSON))
+LOAD_NTNX_BASH=${value[@]}
+value=($(jq -r '.switches.load_generic_bash' $CONFIG_JSON))
+LOAD_GENERIC_BASH=${value[@]}
+value=($(jq -r '.switches.github_repo_prefix' $CONFIG_JSON))
+GITHUB_REPO_PREFIX=${value[@]}
 
 # Path Variables here:
 # =======================================================================
@@ -46,8 +51,24 @@ NUTANIX_CLONED_MAIN_DIR="$NUTANIX_MAIN_CLONEDIR/$NUTANIX_BACKBONE_REPO_NAME"
 # User Credentials
 # =======================================================================
 # Dev VM
-DEV_VM_IP=""
-DEV_VM_USER=""
+value=($(jq -r '.devvm.ip' $CONFIG_JSON))
+DEV_VM_IP=${value[@]}
+value=($(jq -r '.devvm.username' $CONFIG_JSON))
+DEV_VM_USER=${value[@]}
 # Gerrit
-GERRIT_PASSWORD="($(jq -r '.gerrit.password' $HOME/custom-bash/local-config.json))""
-GERRIT_USERNAME=""
+value=($(jq -r '.gerrit.password' $CONFIG_JSON))
+GERRIT_PASSWORD=${value[@]}
+value=($(jq -r '.gerrit.username' $CONFIG_JSON))
+GERRIT_USERNAME=${value[@]}
+
+check_vars()
+{
+    var_names=("$@")
+    for var_name in "${var_names[@]}"; do
+        [ -z "${!var_name}" ] && echo "$var_name is unset." && var_unset=true
+    done
+    [ -n "$var_unset" ] && exit 1
+    return 0
+}
+
+ALL_REQUIRED_CONSTANTS_SET=$(check_vars $GERRIT_PASSWORD $GERRIT_USERNAME $LOAD_NTNX_BASH $LOAD_GENERIC_BASH $GITHUB_REPO_PREFIX)

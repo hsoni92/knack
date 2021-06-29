@@ -6,10 +6,17 @@
     "openconnect_path": "/home/himanshu/openconnect",
     "isAuthAppOkta": false
   },
+  "devvm": {
+    "ip":"",
+    "username":""
+  },
   "gerrit": {
-    "devvm_ip":"",
-    "devvm_user":"",
     "username":"",
-    "password":"from json"
+    "password":""
+  },
+  "switches": {
+    "load_ntnx_bash":"false",
+    "load_generic_bash":"true",
+    "github_repo_prefix":"false"
   }
 }
