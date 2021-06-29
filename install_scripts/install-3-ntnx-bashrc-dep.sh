@@ -11,6 +11,8 @@ Setting up NTNX Bash Dependencies
 "
 
 declare -a arrNTNXPaths=(
+  "$HOME$NUTANIX_TEMP_DIR"
+  "$HOME$NUTANIX_COMMIT_DIR"
   "$HOME$NUTANIX_MAIN_WORKDIR"
   "$HOME$NUTANIX_REACT_WORKDIR"
   "$HOME$NUTANIX_MAIN_CLONEDIR"
@@ -35,20 +37,24 @@ done
 
 echo "
 
-I. Copy below ssh key to your github and gerrit SSH Keys:
+I. Copy below ssh key to your github:
 ====================================================== 
 "
 ssh-util-pub
 
 echo "
-II. Setup User Accounts locally for gerrit and github
+II. Generate HTTPS password in gerrit > Settings
+======================================================
+We will need it in Step III 
+"
+
+echo "
+III. Setup User Accounts locally for gerrit and github
 ===================================
 1. Fix these using: cbash
 "
-cat ../config/config.sh | grep GERRIT_PASSWORD
-cat ../config/config.sh | grep GERRIT_USERNAME
-cat ../config/config.sh | grep DEV_VM_IP
-cat ../config/config.sh | grep DEV_VM_USER
+cat $CONFIG_JSON
+
 echo "
 2. Fix these using(If Incorrect):
 git config --global user.name <github ntnx username>
@@ -58,20 +64,9 @@ git config --list | grep user.name
 git config --list | grep user.email
 
 echo "
-After adding SSH Key to github and gerrit,
-III. Setup codebase with following steps:
+IV. Finish all above configurations:
 ===================================
-
-1. cd $HOME$NUTANIX_MAIN_CLONEDIR
-2. main-clone
-3. cd $HOME$NUTANIX_REACT_CLONEDIR
-4. rntnx-clone
-"
-
-echo "
-IV. Create your first ticket using:
-===================================
- ticket-create-linked-repo <ticket-id>
+  Run: sbash
 "
 
 echo "

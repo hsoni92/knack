@@ -31,8 +31,10 @@ source $RC_DIR/config/config.sh
 
 # Sanity test local-config.json
 if [ "$ALL_REQUIRED_CONSTANTS_SET" = false ] ; then
-  echo "local-config.json doesn't have all the fields required"
-  echo "Set all the fields using: cbash command"
+  echo "
+  
+  Warning: local-config.json doesn't have all the fields required"
+  echo "Set all the fields using: cbash"
   function sbash() {
     source ~/.bashrc
   }

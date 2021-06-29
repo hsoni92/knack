@@ -27,14 +27,17 @@ CONFIG_JSON="$HOME/custom-bash/local-config.json"
 # =======================================================================
 value=($(jq -r '.switches.load_ntnx_bash' $CONFIG_JSON))
 LOAD_NTNX_BASH=${value[@]}
+
 value=($(jq -r '.switches.load_generic_bash' $CONFIG_JSON))
 LOAD_GENERIC_BASH=${value[@]}
+
 value=($(jq -r '.switches.github_repo_prefix' $CONFIG_JSON))
 GITHUB_REPO_PREFIX=${value[@]}
 
 # Path Variables here:
 # =======================================================================
 NUTANIX_COMMIT_DIR="/nutanix/commitdir"
+NUTANIX_TEMP_DIR="/nutanix/tempdir"
 
 NUTANIX_REACT_WORKDIR="/nutanix/workdir-react"
 NUTANIX_MAIN_WORKDIR="/nutanix/workdir-main"
@@ -54,11 +57,15 @@ NUTANIX_CLONED_MAIN_DIR="$NUTANIX_MAIN_CLONEDIR/$NUTANIX_BACKBONE_REPO_NAME"
 # Dev VM
 value=($(jq -r '.devvm.ip' $CONFIG_JSON))
 DEV_VM_IP=${value[@]}
+
 value=($(jq -r '.devvm.username' $CONFIG_JSON))
 DEV_VM_USER=${value[@]}
+
 # Gerrit
 value=($(jq -r '.gerrit.password' $CONFIG_JSON))
 GERRIT_PASSWORD=${value[@]}
+GERRIT_URI_ENCODED_PASSWORD=$(echo -n "$GERRIT_PASSWORD" | jq -sRr @uri)
+
 value=($(jq -r '.gerrit.username' $CONFIG_JSON))
 GERRIT_USERNAME=${value[@]}
 
