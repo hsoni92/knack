@@ -856,9 +856,9 @@ function main-get-patch() {
     # Patch pull command below as args -- copied from gerrit/download
     echo "Remote URL:"
     echo "=============================="
-    echo $1
+    echo $@
     echo "=============================="
-    `$1`
+    `$@`
     git rebase prismui-master
     echo "Patch downloaded and rebased from: $1"
   fi
