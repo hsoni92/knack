@@ -7,11 +7,12 @@ mv custom-bash $HOME/
 source $HOME/.bashrc
 
 echo "
-# Include this custom source in ~/.bashrc
-# ====================================
-# 
-# 
-# Custom bahrc functions by Himanshu Soni
+I. Include(Copy) this custom source in ~/.bashrc
+==========================================
+
+ 
+# Custom bahrc functions lib
+# Author: Himanshu Soni
 # ----------
 RC_DIR="\$HOME/custom-bash"
 # Sourcing from: \$RC_DIR
@@ -19,4 +20,9 @@ if [ -f \$RC_DIR/.custom_bashrc_loader ]; then
   . \$RC_DIR/.custom_bashrc_loader
 fi
 # ----------
+
+
+II. Source the bashrc after changes
+===================================
+Run: source ~/.bashrc
 "
