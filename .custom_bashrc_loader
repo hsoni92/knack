@@ -77,7 +77,7 @@ ${YELLOW}1. Fix these empty values using: cbash${NC}
 "
 cat $CONFIG_JSON
 
-echo "
+echo -e "
 
 
 
