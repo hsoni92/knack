@@ -74,6 +74,7 @@ function nvpn() {
 
 function ntnx-one-time-setup {
   # Gerrit HTTP Setup:
+  git config --global http.sslverify false
   touch ~/.git-credentials
   chmod 600 ~/.git-credentials
   echo "https://$GERRIT_USERNAME:$GERRIT_URI_ENCODED_PASSWORD@fetch-gerrit.dyn.nutanix.com
