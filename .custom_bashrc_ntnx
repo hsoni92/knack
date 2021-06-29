@@ -811,7 +811,7 @@ function main-conflict-resolver() {
 
     mkdir -p $WORKING_PATH
     cd $WORKING_PATH
-    main-get-patch "$@"
+    main-get-patch "$1"
     return
   fi
 
@@ -834,7 +834,7 @@ function main-conflict-resolver() {
     cd $WORKING_BASE_PATH
     rm -rf * &
     cd $WORKING_PATH
-    main-get-patch-branch "$@"
+    main-get-patch-branch "$1" "$2"
     return
   fi
 }
@@ -858,9 +858,8 @@ function main-get-patch() {
     echo "=============================="
     echo $1
     echo "=============================="
-    $1
-    git rebase --continue
-    # git pull --rebase
+    $($1)
+    git rebase prismui-master
     echo "Patch downloaded and rebased from: $1"
   fi
 }
