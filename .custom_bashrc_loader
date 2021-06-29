@@ -26,6 +26,23 @@ if [ ! -f "$CONFIG_JSON" ]; then
   cp $CONFIG_JSON_SAMPLE $CONFIG_JSON
 fi
 
+# Basic Functions
+function sbash() {
+  source ~/.bashrc
+}
+
+function cbash() {
+  code $CONFIG_JSON
+}
+
+function ubash() {
+  CURRENT_PWD=$(pwd)
+  cd $RC_DIR
+  git pull
+  cd $CURRENT_PWD
+  sbash
+}
+
 # Source for fetching constants
 source $RC_DIR/config/config.sh
 
@@ -33,34 +50,16 @@ source $RC_DIR/config/config.sh
 if [ "$ALL_REQUIRED_CONSTANTS_SET" = false ] ; then
   echo "
   
-  Warning: local-config.json doesn't have all the fields required"
-  echo "Set all the fields using: cbash"
-  function sbash() {
-    source ~/.bashrc
-  }
-  function cbash() {
-    code $CONFIG_JSON
-  }
-  function ubash() {
-    CURRENT_PWD=$(pwd)
-    cd $RC_DIR
-    git pull
-    cd $CURRENT_PWD
-    sbash
-  }
+Warning: local-config.json doesn't have all the fields required"
+  echo "Set all the fields using: cbash
+
+"
   return 1 2>/dev/null
 fi
 
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_GENERIC_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_generic
-  else
-  function sbash() {
-    source ~/.bashrc
-  }
-  function cbash() {
-    code $CONFIG_JSON
-  }
 fi
 
 if [ "$LOAD_NTNX_BASH" = true ] ; then

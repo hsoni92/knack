@@ -53,31 +53,6 @@ function ebash() {
 }
 #END
 
-# @params: None
-# @returns: None
-# @description: Configures Bash
-function cbash() {
-  code $CONFIG_JSON
-}
-#END
-
-# @params: None
-# @returns: None
-# @description: Configures Bash
-function ubash() {
-  CURRENT_PWD=$(pwd)
-  cd $RC_DIR
-  git pull
-  cd $CURRENT_PWD
-  sbash
-}
-#END
-
-function sbash() {
-  source ~/.bashrc
-}
-#END
-
 function hbash() {
   if [ -z "$1" ]
   then
