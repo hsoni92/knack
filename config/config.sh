@@ -61,14 +61,13 @@ GERRIT_PASSWORD=${value[@]}
 value=($(jq -r '.gerrit.username' $CONFIG_JSON))
 GERRIT_USERNAME=${value[@]}
 
-check_vars()
-{
-    var_names=("$@")
-    for var_name in "${var_names[@]}"; do
-        [ -z "${!var_name}" ] && echo "$var_name is unset." && var_unset=true
-    done
-    [ -n "$var_unset" ] && exit 1
-    return 0
+function check_vars() {
+  var_names=("$@")
+  for var_name in "${var_names[@]}"; do
+      [ -z "${!var_name}" ] && echo "$var_name is unset." && var_unset=true
+  done
+  [ -n "$var_unset" ] && return 1
+  return 0
 }
 
 ALL_REQUIRED_CONSTANTS_SET=$(check_vars $GERRIT_PASSWORD $GERRIT_USERNAME $LOAD_NTNX_BASH $LOAD_GENERIC_BASH $GITHUB_REPO_PREFIX)
