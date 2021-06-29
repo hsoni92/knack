@@ -820,9 +820,8 @@ function main-conflict-resolver() {
   if [ "$#" -eq 1 ]
   then
     echo ""
-    echo-green "Basic Conflic Resolver:"
+    echo-green "Basic Conflict Resolver: prismui-master(default branch)"
     echo-yellow "Patch URL: $1"
-    echo-yellow "Branch: prismui-master (default)"
     echo ""
     main-get-patch "$1"
     return
@@ -832,7 +831,7 @@ function main-conflict-resolver() {
   if [ "$#" -eq 2 ]
   then
     echo ""
-    echo-green "Basic Conflic Resolver:"
+    echo-green "Advanced Conflict Resolver:"
     echo-yellow "Patch URL: $1"
     echo-yellow "Branch: $2"
     echo ""
