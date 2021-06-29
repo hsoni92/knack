@@ -1,10 +1,6 @@
 #!/bin/bash -i
-rm -rf custom-bash
-TOKEN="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"
-git clone https://${TOKEN}:x-oauth-basic@github.com/hsoni92/custom-bash.git
-rm -rf $HOME/custom-bash
-mv custom-bash $HOME/
 
+# Dependencies
 sudo apt-get install python -y
 sudo apt-get install xterm -y
 sudo apt-get install subl -y
@@ -15,7 +11,15 @@ sudo apt-get install jg -y
 sudo apt-get install meld -y
 pip install tabulate
 
-source $HOME/.bashrc
+
+MYPWD=$(pwd)
+rm -rf custom-bash-downloaded
+TOKEN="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"
+git clone https://${TOKEN}:x-oauth-basic@github.com/hsoni92/custom-bash.git custom-bash-downloaded/custom-bash
+rm -rf $HOME/custom-bash
+mv custom-bash-downloaded/custom-bash $HOME/
+rm -rf custom-bash-downloaded
+cd $MYPWD
 
 echo "
 I. Include(Copy) this custom source in ~/.bashrc

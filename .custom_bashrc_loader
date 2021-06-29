@@ -57,26 +57,32 @@ You can reopen this guide using: gbash"
 
 echo -e "
 
-${BLUE}I. Copy below ssh key to your Github Account:
+${GREEN}I. Copy below ssh key to your Github Account:
 ======================================================${NC} 
 "
 ssh-util-pub
 
 echo -e "
-${BLUE}II. Generate HTTPS password in gerrit > Settings
+${GREEN}II. Generate HTTPS password in gerrit > Settings
 ======================================================${NC}
 We will need it in Step III 
 "
 
 echo -e "
-${BLUE}III. Setup User Accounts locally for gerrit and github
+${GREEN}III. Setup User Accounts locally for gerrit and github
 ======================================================${NC}
-1. Fix these empty values using: cbash
+
+${YELLOW}1. Fix these empty values using: cbash${NC}
+
 "
 cat $CONFIG_JSON
 
 echo "
-2. Fix these using(If Incorrect):
+
+
+
+${YELLOW}2. Fix these using(If Incorrect):${NC}
+
 git config --global user.name <github ntnx username>
 git config --global user.email <github ntnx email>
 "
@@ -84,7 +90,7 @@ git config --list | grep user.name
 git config --list | grep user.email
 
 echo -e "
-${BLUE}IV. Finish all above configurations:
+${GREEN}IV. Finish all above configurations:
 ======================================================${NC}
   Run:
   1. sbash
