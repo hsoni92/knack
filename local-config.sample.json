@@ -9,7 +9,7 @@
   "gerrit": {
     "devvm_ip":"",
     "devvm_user":"",
-    "gerrit_username":"",
-    "gerrit_password":""
+    "username":"",
+    "password":"from json"
   }
 }
