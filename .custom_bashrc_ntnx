@@ -879,8 +879,13 @@ function main-get-patch-branch() {
     git checkout $2
     echo "Use Password: $GERRIT_PASSWORD"
     # Patch pull command below as args -- copied from gerrit/download
-    $1
-    git pull --rebase
+    git remote -v
+    echo "Remote URL:"
+    echo "=============================="
+    echo $1
+    echo "=============================="
+    eval $1
+    git rebase $2
     echo "Patch downloaded and rebased from: $1"
   fi
 }
