@@ -31,17 +31,26 @@ source $RC_DIR/config/config.sh
 
 # Sanity test local-config.json
 if [ "$ALL_REQUIRED_CONSTANTS_SET" = false ] ; then
-  echo "sanity failed $ALL_REQUIRED_CONSTANTS_SET"
+  echo "local-config.json doesn't have all the fields required"
+  echo "Set all the fields using: `cbash` command"
+  function sbash() {
+    source ~/.bashrc
+  }
+  function cbash() {
+    code $CONFIG_JSON
+  }
   return 1 2>/dev/null
 fi
 
-echo "beyond sanity step $ALL_REQUIRED_CONSTANTS_SET"
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_GENERIC_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_generic
   else
   function sbash() {
     source ~/.bashrc
+  }
+  function cbash() {
+    code $CONFIG_JSON
   }
 fi
 

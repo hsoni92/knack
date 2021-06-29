@@ -57,7 +57,7 @@ function ebash() {
 # @returns: None
 # @description: Configures Bash
 function cbash() {
-  code $RC_DIR/local-config.json
+  code $CONFIG_JSON
 }
 #END
 
