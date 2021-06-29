@@ -811,7 +811,7 @@ function main-conflict-resolver() {
 
     mkdir -p $WORKING_PATH
     cd $WORKING_PATH
-    main-get-patch "$1"
+    main-get-patch $1
     return
   fi
 
@@ -854,10 +854,11 @@ function main-get-patch() {
     git checkout prismui-master
     echo "Use Password: $GERRIT_PASSWORD"
     # Patch pull command below as args -- copied from gerrit/download
+    echo "Remote URL:"
     echo "=============================="
     echo $1
-    git pull "https://himanshu.soni@gerrit.eng.nutanix.com/a/prismui" refs/changes/73/529773/26
     echo "=============================="
+    $1
     git pull --rebase
     echo "Patch downloaded and rebased from: $1"
   fi
