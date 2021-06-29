@@ -30,7 +30,7 @@ fi
 source $RC_DIR/config/config.sh
 
 # Sanity test local-config.json
-if [ "$ALL_REQUIRED_CONSTANTS_SET" = 1 ] ; then
+if [ "$ALL_REQUIRED_CONSTANTS_SET" = false ] ; then
   echo "sanity failed $ALL_REQUIRED_CONSTANTS_SET"
   return 1 2>/dev/null
 fi
