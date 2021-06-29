@@ -858,7 +858,7 @@ function main-get-patch() {
     echo "=============================="
     echo $1
     echo "=============================="
-    $($1)
+    `$1`
     git rebase prismui-master
     echo "Patch downloaded and rebased from: $1"
   fi
