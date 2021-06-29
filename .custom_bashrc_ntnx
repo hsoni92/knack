@@ -811,7 +811,7 @@ function main-conflict-resolver() {
 
     mkdir -p $WORKING_PATH
     cd $WORKING_PATH
-    main-get-patch $1
+    main-get-patch "$@"
     return
   fi
 
@@ -834,7 +834,7 @@ function main-conflict-resolver() {
     cd $WORKING_BASE_PATH
     rm -rf * &
     cd $WORKING_PATH
-    main-get-patch-branch "$1" "$2"
+    main-get-patch-branch "$@"
     return
   fi
 }
