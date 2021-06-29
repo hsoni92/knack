@@ -804,11 +804,12 @@ function main-conflict-resolver() {
   for ((i=0; i<$COUNT; i++))
   do
     DELETE_DIR_ITEM="$WORKING_BASE_PATH/${arrDirs[i]}"
-    if [[ $DELETE_DIR_ITEM == *"nutanix/commitdirhh"* ]]; then
-      echo-yellow "Deleting: $WORKING_BASE_PATH/${arrDirs[i]}"
+    THISDIR=$(pwd)
+    if [[ $THISDIR == *"$NUTANIX_COMMIT_DIR"* ]]; then
+      echo-yellow "Deleting: $DELETE_DIR_ITEM"
       rm -rf "${arrDirs[i]}" &
       else
-      echo-red "Illegal delete path"
+      echo-red "Illegal delete path: "
     fi
   done
 
