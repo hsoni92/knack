@@ -35,7 +35,7 @@ if [ "$ALL_REQUIRED_CONSTANTS_SET" = 1 ] ; then
   return 1 2>/dev/null
 fi
 
-echo "beyond sanity step"
+echo "beyond sanity step $ALL_REQUIRED_CONSTANTS_SET"
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_GENERIC_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_generic
