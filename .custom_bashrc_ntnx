@@ -856,7 +856,7 @@ function main-get-patch() {
     # Patch pull command below as args -- copied from gerrit/download
     echo "=============================="
     echo $1
-    $($1)
+    git pull "https://himanshu.soni@gerrit.eng.nutanix.com/a/prismui" refs/changes/73/529773/26
     echo "=============================="
     git pull --rebase
     echo "Patch downloaded and rebased from: $1"
