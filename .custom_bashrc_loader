@@ -76,12 +76,12 @@ function ubash-rollback() {
   if [ $# -eq "$NO_ARGS" ];
     then
     echo ""
-    echo-blue " Rollback available versions:"
+    echo-blue "  Rollback available versions:"
     echo ""
     git log --pretty=format:"  %h     %ad" -10
     echo ""
     echo ""
-    printf " ${YELLOW}Use:${NC} ubash-rollback <commit-id from above list>\n\n\n"
+    printf "  ${YELLOW}Use:${NC} ubash-rollback <commit-id from above list>\n\n\n"
     cd $CURRENT_PWD
     return
   fi
