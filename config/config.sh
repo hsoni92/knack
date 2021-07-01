@@ -21,7 +21,7 @@ BLUE='\033[1;36m' #BLUE Color
 NC='\033[0m' # No Color
 
 REDBG='\033[0;101m' #RED Color
-GREENBG='\033[1;102m' #GREEN Color
+GREENBG='\033[1;42m' #GREEN Color
 YELLOWBG='\033[1;103m' #YELLOW Color
 BLUEBG='\033[1;104m' #BLUE Color
 
