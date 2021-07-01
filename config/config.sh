@@ -14,10 +14,10 @@
 # NC='\033[0m' # No Color
 # printf "I ${RED}love${NC} Stack Overflow\n"
 
-RED='\033[0;31m' #RED Color
+RED='\033[0;91m' #RED Color
 GREEN='\033[1;92m' #GREEN Color
-YELLOW='\033[1;33m' #YELLOW Color
-BLUE='\033[1;34m' #BLUE Color
+YELLOW='\033[1;93m' #YELLOW Color
+BLUE='\033[1;94m' #BLUE Color
 NC='\033[0m' # No Color
 
 SHELL_NAME="HShell"
