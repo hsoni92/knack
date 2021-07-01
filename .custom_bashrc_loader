@@ -78,7 +78,7 @@ function ubash-rollback() {
     echo ""
     echo-blue "Rollbacks Available:"
     echo ""
-    git log --pretty=oneline -10
+    git log --pretty=format:"  %h     %ad" -10
     echo ""
     echo ""
     printf "${YELLOW}Use:${NC} ubash-rollback <commit-id from above list>\n\n\n"
