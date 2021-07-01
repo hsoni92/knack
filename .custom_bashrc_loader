@@ -70,6 +70,8 @@ function ubash() {
 }
 
 function ubash-rollback() {
+  CURRENT_PWD=$(pwd)
+  cd $RC_DIR
   NO_ARGS=0
   if [ $# -eq "$NO_ARGS" ];
     then
@@ -80,9 +82,11 @@ function ubash-rollback() {
     echo ""
     echo ""
     printf "${YELLOW}Use:${NC} ubash-rollback <commit-id from above list>\n\n\n"
+    cd $CURRENT_PWD
     return
   fi
   git checkout $1
+  cd $CURRENT_PWD
 }
 
 function gbash() {
