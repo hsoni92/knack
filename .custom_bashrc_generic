@@ -53,6 +53,15 @@ function ebash() {
 }
 #END
 
+function _has_subtring() {
+  if [[ $1 == *"$2"* ]]; then
+    return "echo-green "$3""
+    else
+    return "return"
+  fi
+}
+#END
+
 function hbash() {
   if [ -z "$1" ]
   then
