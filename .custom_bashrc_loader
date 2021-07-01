@@ -60,8 +60,8 @@ function ubash() {
   printf " ${GREENBG} Updating to latest $branch_name ${NC}\n\n"
   opfetch=$(git fetch origin)
   opreset=$(git reset --hard origin/$branch_name)
-  echo " $opfetch"
-  echo " $opreset"
+  # echo " $opfetch"
+  echo " $opreset\n\n"
   cd $CURRENT_PWD
   sbash
 }
