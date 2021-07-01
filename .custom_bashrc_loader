@@ -32,15 +32,15 @@ fi
 function render-shellheader() {
   echo ""
   echo ""
-  printf "${GREEN}"
   ISFIGLET_INSTALLED=$(which figlet)
   if [ "$ISFIGLET_INSTALLED" == "" ];then
      echo " $SHELL_NAME"
      else
-     figlet -f small -w 30 -c "$SHELL_NAME"
+     figlet -f small -w 25 -c "$SHELL_NAME"
   fi
-  printf "${NC}"
-  printf " ${GREENBG}    Author: Himanshu Soni   ${NC}\n\n\n"
+  printf " ${GREENBG}                       ${NC}\n"
+  printf " ${GREENBG} Author: Himanshu Soni ${NC}\n"
+  printf " ${GREENBG}                       ${NC}\n\n\n"
 }
 
 # Basic Functions
