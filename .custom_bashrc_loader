@@ -48,7 +48,7 @@ function ubash() {
 
   echo ""
   echo ""
-  printf "${BLUE}"
+  printf "${GREEN}"
   ISFIGLET_INSTALLED=$(which figlet)
   if [ "$ISFIGLET_INSTALLED" == "" ];then
      echo " $SHELL_NAME"
@@ -56,17 +56,10 @@ function ubash() {
      figlet -w 30 -c "$SHELL_NAME"
   fi
   printf "${NC}"
-  printf " Author: Himanshu Soni"
-  echo ""
-  echo ""
-  echo ""
-  echo ""
-  echo-blue "Updating to latest $branch_name"
-  echo ""
+  printf "${YELLOW} Author: Himanshu Soni${NC}\n\n\n\n"
+  printf "${GREENBG} Updating to latest $branch_name${NC}\n\n"
   git fetch origin
   git reset --hard origin/$branch_name
-
-  git pull --quiet
   echo ""
   echo ""
   cd $CURRENT_PWD
