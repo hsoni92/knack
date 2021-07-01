@@ -64,7 +64,10 @@ function ubash() {
   git fetch origin > /dev/null 2>&1
   opreset=$(git reset --hard origin/$branch_name)
   # echo " $opfetch"
-  printf " ${BLUE}Updated to latest $branch_name ${NC}: $opreset\n\n\n\n"
+  # echo " $opreset"
+  buildversion=$(git log --pretty=format:"%h" -1)
+  builddate=$(git log --pretty=format:"%ad" -1)
+  printf " ${BLUE}Updated to latest build ${NC}: $buildversion / $builddate\n\n\n\n"
   cd $CURRENT_PWD
   sbash
 }
@@ -73,10 +76,10 @@ function ubash-version() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR
   render-shellheader
-  git log --pretty=format:" Build Version: %h" -1
-  git log --pretty=format:" Date: %ad" -1
-  echo ""
-  echo ""
+  buildversion=$(git log --pretty=format:"%h" -1)
+  builddate=$(git log --pretty=format:"%ad" -1)
+  printf " ${BLUE}Build Version:${NC} $buildversion"
+  printf " ${BLUE}Date:${NC} $builddate\n\n\n"
   cd $CURRENT_PWD
 }
 
