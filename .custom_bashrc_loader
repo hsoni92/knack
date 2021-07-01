@@ -66,8 +66,12 @@ function ubash() {
 }
 
 function ubash-rollback() {
-  echo-blue "Rollbacks Available"
+  echo ""
+  echo-blue "Rollbacks Available:"
+  echo ""
   git log  --pretty=oneline | head -n 10
+  echo ""
+  echo ""
 }
 
 function gbash() {
