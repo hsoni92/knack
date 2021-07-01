@@ -20,6 +20,8 @@ YELLOW='\033[1;33m' #YELLOW Color
 BLUE='\033[1;34m' #BLUE Color
 NC='\033[0m' # No Color
 
+SHELL_NAME="HShell"
+
 ALL_REQUIRED_CONSTANTS_SET=true
 CONFIG_JSON="$HOME/custom-bash/local-config.json"
 
