@@ -78,8 +78,8 @@ function ubash-version() {
   render-shellheader
   buildversion=$(git log --pretty=format:"%h" -1)
   builddate=$(git log --pretty=format:"%ad" -1)
-  printf " ${BLUE}Build Version:${NC} $buildversion"
-  printf " ${BLUE}Date:${NC} $builddate\n\n\n"
+  printf " ${BLUE}Build Version:${NC} $buildversion\n"
+  printf " ${BLUE}Date:${NC} $builddate\n\n\n\n"
   cd $CURRENT_PWD
 }
 
