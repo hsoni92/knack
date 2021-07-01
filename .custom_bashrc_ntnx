@@ -785,9 +785,9 @@ function main-conflict-resolver() {
   fi
 
   echo ""
-  echo-green "Advanced Conflict Resolver:"
-  echo-yellow "Patch URL: $1"
-  echo-yellow "Branch: $2"
+  echo-blue "Conflict Resolver:"
+  echo "Patch URL: $1"
+  echo "Branch: $2"
   echo ""
   eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
 
@@ -847,6 +847,7 @@ function main-get-patch() {
 
   if [ "$#" -eq 1 ]
   then
+    eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
     echo-yellow "Copying pre-cloned: $NUTANIX_BACKBONE_REPO_NAME repo from: $HOME$NUTANIX_CLONED_MAIN_DIR"
     cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
     cd $NUTANIX_BACKBONE_REPO_NAME
@@ -872,6 +873,7 @@ function main-get-patch-branch() {
   fi
   if [ "$#" -eq 2 ]
   then
+    eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
     echo "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
     cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
     cd $NUTANIX_BACKBONE_REPO_NAME

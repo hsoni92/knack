@@ -173,8 +173,7 @@ function backup() {
   if [ ! -f "$COPY_PATH" ]
   then
     echo-red "File: '$COPY_PATH' does not exist."
-    return 1 2>/dev/null
-    exit 1
+    return
   fi
 
   # extract only filename from path
