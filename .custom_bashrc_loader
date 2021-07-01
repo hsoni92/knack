@@ -41,6 +41,15 @@ function cbash() {
 function ubash() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR
+  
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
+
+  echo-yellow "Reseting custom bash to remote: $branch_name"
+  git fetch origin
+  git reset --hard origin/$branch_name
+
   git pull
   cd $CURRENT_PWD
   sbash
