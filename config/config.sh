@@ -17,7 +17,7 @@
 RED='\033[0;91m' #RED Color
 GREEN='\033[1;92m' #GREEN Color
 YELLOW='\033[1;93m' #YELLOW Color
-BLUE='\033[1;46m' #BLUE Color
+BLUE='\033[1;36m' #BLUE Color
 NC='\033[0m' # No Color
 
 SHELL_NAME="HShell"
