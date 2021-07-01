@@ -37,7 +37,7 @@ function render-shellheader() {
   if [ "$ISFIGLET_INSTALLED" == "" ];then
      echo " $SHELL_NAME"
      else
-     figlet -w 30 -c "$SHELL_NAME"
+     figlet -f small -w 30 -c "$SHELL_NAME"
   fi
   printf "${NC}"
   printf " ${GREENBG}    Author: Himanshu Soni   ${NC}\n\n\n"
