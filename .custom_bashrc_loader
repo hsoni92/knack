@@ -56,7 +56,7 @@ function ubash() {
      figlet -w 30 -c "$SHELL_NAME"
   fi
   printf "${NC}"
-  printf " ${GREENBG}    Author: Himanshu Soni   ${NC}\n\n\n\n"
+  printf " ${GREENBG}    Author: Himanshu Soni   ${NC}\n\n\n"
   git fetch origin > /dev/null 2>&1
   opreset=$(git reset --hard origin/$branch_name)
   # echo " $opfetch"
