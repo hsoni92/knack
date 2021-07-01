@@ -53,7 +53,7 @@ function ubash() {
   if [ "$ISFIGLET_INSTALLED" == "" ];then
      echo " $SHELL_NAME"
      else
-     figlet -w 30  -c HShell
+     figlet -w 30  -c $SHELL_NAME
   fi
   printf "${NC}"
   printf " Author: Himanshu Soni"
