@@ -68,7 +68,7 @@ function _has_subtring_routine() {
   if [[ $1 == *"$2"* ]]; then
     return 0
     else
-    echo-red "$3"
+    echo "$3" >&2
     return 1
   fi
 }
