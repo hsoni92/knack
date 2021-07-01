@@ -69,23 +69,11 @@ function ubash() {
   sbash
 }
 
-function ubash-rollback() {
+function ubash-version() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR
-  NO_ARGS=0
-  if [ $# -eq "$NO_ARGS" ];
-    then
-    echo ""
-    echo-blue "  Rollback available versions:"
-    echo ""
-    git log --pretty=format:"  %h     %ad" -10
-    echo ""
-    echo ""
-    printf "  ${YELLOW}Use:${NC} ubash-rollback <commit-id from above list>\n\n\n"
-    cd $CURRENT_PWD
-    return
-  fi
-  git checkout $1
+  git log --pretty=format:"Build Version: %h" -1
+  git log --pretty=format:"Date: %ad" -1
   cd $CURRENT_PWD
 }
 
@@ -106,6 +94,7 @@ function ubash-rollback() {
     return
   fi
   git checkout $1
+  sbash
   cd $CURRENT_PWD
 }
 
