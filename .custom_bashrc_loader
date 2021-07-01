@@ -52,7 +52,7 @@ function ubash() {
   printf "${NC}"
   echo ""
   echo ""
-  echo-blue "Updating: $branch_name"
+  echo-blue "Updating to latest $branch_name"
   echo ""
   git fetch origin
   git reset --hard origin/$branch_name
