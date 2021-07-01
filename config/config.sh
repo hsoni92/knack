@@ -20,7 +20,12 @@ YELLOW='\033[1;93m' #YELLOW Color
 BLUE='\033[1;36m' #BLUE Color
 NC='\033[0m' # No Color
 
-SHELL_NAME="NAUTILUS"
+REDBG='\033[0;101m' #RED Color
+GREENBG='\033[1;102m' #GREEN Color
+YELLOWBG='\033[1;103m' #YELLOW Color
+BLUEBG='\033[1;104m' #BLUE Color
+
+SHELL_NAME="HShell"
 
 ALL_REQUIRED_CONSTANTS_SET=true
 CONFIG_JSON="$HOME/custom-bash/local-config.json"

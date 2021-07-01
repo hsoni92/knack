@@ -48,7 +48,7 @@ function ubash() {
 
   echo ""
   echo ""
-  printf "${GREEN}"
+  printf "${BLUEBG}"
   ISFIGLET_INSTALLED=$(which figlet)
   if [ "$ISFIGLET_INSTALLED" == "" ];then
      echo " $SHELL_NAME"
