@@ -57,9 +57,10 @@ function ubash() {
   fi
   printf "${NC}"
   printf "${YELLOW} Author: Himanshu Soni${NC}\n\n\n\n"
-  printf "${GREENBG} Updating to latest $branch_name${NC}\n\n"
+  printf " ${GREENBG} Updating to latest $branch_name ${NC}\n\n"
   opfetch=$(git fetch origin)
   opreset=$(git reset --hard origin/$branch_name)
+  echo " $opfetch"
   echo " $opreset"
   cd $CURRENT_PWD
   sbash
