@@ -175,7 +175,7 @@ function backup() {
     NOW=$(date "+%d-%m-%Y-%H-%M-%S")
     cp -r "$COPY_PATH" "$RC_DIR/code_backups/$NOW-$DIRNAME"
     echo-yellow "Backup successful."
-    echo-green "Saved: $DIRNAME at: $RC_DIR/code_backups/$NOW-$DIRNAME"
+    echo-green "Saved: $DIRNAME at: $RC_DIR/code_backups/$NOW__$DIRNAME"
     printf "\n"
     elif [[ -f $COPY_PATH ]]; then
     echo "Backing up file: $COPY_PATH"
@@ -184,7 +184,7 @@ function backup() {
     NOW=$(date "+%d-%m-%Y-%H-%M-%S")
     cp "$COPY_PATH" "$RC_DIR/code_backups/$NOW-$FILENAME"
     echo-yellow "Backup successful."
-    echo-green "Saved: $FILENAME at: $RC_DIR/code_backups/$NOW-$FILENAME"
+    echo-green "Saved: $FILENAME at: $RC_DIR/code_backups/$NOW__$FILENAME"
     printf "\n"
     else
     echo-red "$COPY_PATH is not a valid path"
