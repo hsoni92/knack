@@ -29,6 +29,20 @@ if [ ! -f "$CONFIG_JSON" ]; then
   cp $CONFIG_JSON_SAMPLE $CONFIG_JSON
 fi
 
+function render-shellheader() {
+  echo ""
+  echo ""
+  printf "${GREEN}"
+  ISFIGLET_INSTALLED=$(which figlet)
+  if [ "$ISFIGLET_INSTALLED" == "" ];then
+     echo " $SHELL_NAME"
+     else
+     figlet -w 30 -c "$SHELL_NAME"
+  fi
+  printf "${NC}"
+  printf " ${GREENBG}    Author: Himanshu Soni   ${NC}\n\n\n"
+}
+
 # Basic Functions
 function sbash() {
   source ~/.bashrc
@@ -41,22 +55,12 @@ function cbash() {
 function ubash() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR
-  
   branch_name=$(git symbolic-ref -q HEAD)
   branch_name=${branch_name##refs/heads/}
   branch_name=${branch_name:-HEAD}
 
-  echo ""
-  echo ""
-  printf "${GREEN}"
-  ISFIGLET_INSTALLED=$(which figlet)
-  if [ "$ISFIGLET_INSTALLED" == "" ];then
-     echo " $SHELL_NAME"
-     else
-     figlet -w 30 -c "$SHELL_NAME"
-  fi
-  printf "${NC}"
-  printf " ${GREENBG}    Author: Himanshu Soni   ${NC}\n\n\n"
+  render-shellheader
+
   git fetch origin > /dev/null 2>&1
   opreset=$(git reset --hard origin/$branch_name)
   # echo " $opfetch"
