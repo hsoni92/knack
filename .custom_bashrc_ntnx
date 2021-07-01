@@ -784,6 +784,8 @@ function main-conflict-resolver() {
     return
   fi
 
+  eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
+
   # Refresh both clones
   cd
   cd $HOME$NUTANIX_CLONED_MAIN_DIR
@@ -823,7 +825,6 @@ function main-conflict-resolver() {
     echo-green "Basic Conflict Resolver: prismui-master(default branch)"
     echo-yellow "Patch URL: $1"
     echo ""
-    eval $(_has_subtring $1 "git checkout" "The gerrit download url should be a git checkout")
     main-get-patch "$1"
     return
   fi
