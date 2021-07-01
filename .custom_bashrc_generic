@@ -205,7 +205,7 @@ function backup-list() {
      TITLE="$1"
   fi
   echo ""
-  printf "${BLUE}$TITLE:${NC} $COUNT"
+  printf "${BLUE}$TITLE:${NC} $COUNT\n"
   echo ""
   for ((i=0; i<$COUNT; i++))
   do
