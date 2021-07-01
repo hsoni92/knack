@@ -166,24 +166,30 @@ function icode() {
 #END
 
 function backup() {
-  #Create Backups in Dropbox Dir
   COPY_PATH="$1"
 
-  # continue-if-file-exists $COPY_PATH
-  if [ ! -f "$COPY_PATH" ]
-  then
-    echo-red "File: '$COPY_PATH' does not exist."
+  # Check path type 
+  if [[ -d $COPY_PATH ]]; then
+    echo "Backing up directory: $COPY_PATH"
+    DIRNAME="${COPY_PATH##*/}"
+    NOW=$(date "+%d-%m-%Y-%H-%M-%S")
+    cp "$COPY_PATH" "$RC_DIR/code_backups/$NOW-$DIRNAME"
+    echo-yellow "Backup successful."
+    echo-green "Saved: $DIRNAME at: $RC_DIR/code_backups/$NOW-$DIRNAME"
+    printf "\n"
+    elif [[ -f $COPY_PATH ]]; then
+    echo "Backing up file: $COPY_PATH"
+    # extract only filename from path
+    FILENAME="${COPY_PATH##*/}"
+    NOW=$(date "+%d-%m-%Y-%H-%M-%S")
+    cp "$COPY_PATH" "$RC_DIR/code_backups/$NOW-$FILENAME"
+    echo-yellow "Backup successful."
+    echo-green "Saved: $FILENAME at: $RC_DIR/code_backups/$NOW-$FILENAME"
+    printf "\n"
+    else
+    echo-red "$COPY_PATH is not a valid path"
     return
   fi
-
-  # extract only filename from path
-  FILENAME="${COPY_PATH##*/}"
-
-  NOW=$(date "+%d-%m-%Y-%H-%M-%S")
-  cp "$COPY_PATH" "$RC_DIR/code_backups/$NOW-$FILENAME"
-  echo-yellow "Backup successful."
-  echo-green "Saved: $FILENAME at: $RC_DIR/code_backups/$NOW-$FILENAME"
-  printf "\n"
 }
 #END
 
