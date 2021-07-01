@@ -173,7 +173,7 @@ function backup() {
     echo "Backing up directory: $COPY_PATH"
     DIRNAME="${COPY_PATH##*/}"
     NOW=$(date "+%d-%m-%Y-%H-%M-%S")
-    cp "$COPY_PATH" "$RC_DIR/code_backups/$NOW-$DIRNAME"
+    cp -r "$COPY_PATH" "$RC_DIR/code_backups/$NOW-$DIRNAME"
     echo-yellow "Backup successful."
     echo-green "Saved: $DIRNAME at: $RC_DIR/code_backups/$NOW-$DIRNAME"
     printf "\n"
