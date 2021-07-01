@@ -47,10 +47,13 @@ function ubash() {
   branch_name=${branch_name:-HEAD}
 
   echo ""
+  echo ""
   printf "${GREEN}"
   figlet -w 30  -c HShell
   printf "${NC}"
   printf " Author: Himanshu Soni"
+  echo ""
+  echo ""
   echo ""
   echo ""
   echo-blue "Updating to latest $branch_name"
