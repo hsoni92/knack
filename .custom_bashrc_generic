@@ -194,7 +194,72 @@ function backup() {
 #END
 
 function backup-list() {
-  find $RC_DIR/code_backups -maxdepth 1 -type f -not -path '*/\.*' | sort
+  THISDIR=$(pwd)
+  cd $RC_DIR/code_backups
+  echo ""
+  echo-blue "Backups:"
+  echo ""
+  # list existing dirs here
+  arrDirs=( $( ls . ) );
+  COUNT=${#arrDirs[@]}
+  for ((i=0; i<$COUNT; i++))
+  do
+    echo "$i. ${arrDirs[i]}"
+  done
+  echo ""
+  echo ""
+  cd $THISDIR
+}
+#END
+
+function backup-get() {
+  BACKUP_NAME="$1"
+  echo ""
+  eval $(_has_subtring "$BACKUP_NAME" "---" "Not a valid backup file")
+  SOURCE_PATH="$RC_DIR/code_backups/$BACKUP_NAME"
+  arrNAMEPART=(${BACKUP_NAME//"---"/ })
+  COPY_AS=${arrNAMEPART[1]}
+
+  # check if same file/dir exists locally
+  if [[ -d $COPY_AS ]]; then
+    # If Dir
+    echo ""
+    echo-yellow "Directory: '$COPY_AS' already exists here. use: rm -rf $COPY_AS , to delete it first."
+    printf "\n\n"
+    return
+    elif [[ -f $COPY_AS ]]; then
+    # If File
+    echo ""
+    echo-yellow "File: '$COPY_AS' already exists here. use: rm $COPY_AS , to delete it first."
+    printf "\n\n"
+    return
+    else
+    echo ""
+  fi
+
+  # Check source path type 
+  if [[ -d $SOURCE_PATH ]]; then
+    # If Dir
+    echo ""
+    echo "Getting directory: $SOURCE_PATH"
+    cp -r "$SOURCE_PATH" "$COPY_AS"
+    echo-yellow "Get successful"
+    echo-green "Fetched: $SOURCE_PATH as: $COPY_AS"
+    printf "\n\n"
+    elif [[ -f $SOURCE_PATH ]]; then
+    # If File
+    echo ""
+    echo "Getting file: $SOURCE_PATH"
+    cp "$SOURCE_PATH" "$COPY_AS"
+    echo-yellow "Get successful"
+    echo-green "Fetched: $SOURCE_PATH as: $COPY_AS"
+    printf "\n\n"
+    else
+    echo ""
+    echo-red "$SOURCE_PATH does not exists on backup. Choose from the list below."
+    backup-list
+    return
+  fi
 }
 #END
 
