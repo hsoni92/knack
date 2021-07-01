@@ -46,11 +46,20 @@ function ubash() {
   branch_name=${branch_name##refs/heads/}
   branch_name=${branch_name:-HEAD}
 
-  echo-yellow "Reseting custom bash to remote: $branch_name"
+  echo ""
+  printf "${GREEN}"
+  figlet -w 30  -c HShell
+  printf "${NC}"
+  echo ""
+  echo ""
+  echo-blue "Updating: $branch_name"
+  echo ""
   git fetch origin
   git reset --hard origin/$branch_name
 
   git pull
+  echo ""
+  echo ""
   cd $CURRENT_PWD
   sbash
 }

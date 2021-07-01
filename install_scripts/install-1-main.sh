@@ -9,6 +9,7 @@ sudo apt-get install pip -y
 sudo apt-get install snap -y
 sudo apt-get install jg -y
 sudo apt-get install meld -y
+sudo apt-get install figlet -y
 pip install tabulate
 
 

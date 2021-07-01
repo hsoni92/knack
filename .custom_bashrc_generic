@@ -53,24 +53,14 @@ function ebash() {
 }
 #END
 
-function _has_substring() {
-  returnvalue = _has_subtring_routine "$1" "$2" "$3"
-  if [[ $returnvalue == 0 ]]; then
+function _has_subtring() {
+  if [[ $1 == *"$2"* ]]; then
     local retval=""
     else
+    echo "$3"
     local retval="return"
   fi
   echo "$retval"
-}
-#END
-
-function _has_subtring_routine() {
-  if [[ $1 == *"$2"* ]]; then
-    return 0
-    else
-    echo "$3" >&2
-    return 1
-  fi
 }
 #END
 
