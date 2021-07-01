@@ -55,8 +55,9 @@ function ebash() {
 
 function _has_subtring() {
   if [[ $1 == *"$2"* ]]; then
-    local retval="echo-green $3"
+    local retval=""
     else
+    echo-red "$3"
     local retval="return"
   fi
   echo "$retval"
