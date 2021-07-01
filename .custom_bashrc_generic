@@ -173,18 +173,18 @@ function backup() {
     echo "Backing up directory: $COPY_PATH"
     DIRNAME="${COPY_PATH##*/}"
     NOW=$(date "+%d-%m-%Y-%H-%M-%S")
-    cp -r "$COPY_PATH" "$RC_DIR/code_backups/$NOW-$DIRNAME"
+    cp -r "$COPY_PATH" "$RC_DIR/code_backups/$NOW---$DIRNAME"
     echo-yellow "Backup successful."
-    echo-green "Saved: $DIRNAME at: $RC_DIR/code_backups/$NOW__$DIRNAME"
+    echo-green "Saved: $DIRNAME at: $RC_DIR/code_backups/$NOW---$DIRNAME"
     printf "\n"
     elif [[ -f $COPY_PATH ]]; then
     echo "Backing up file: $COPY_PATH"
     # extract only filename from path
     FILENAME="${COPY_PATH##*/}"
     NOW=$(date "+%d-%m-%Y-%H-%M-%S")
-    cp "$COPY_PATH" "$RC_DIR/code_backups/$NOW-$FILENAME"
+    cp "$COPY_PATH" "$RC_DIR/code_backups/$NOW---$FILENAME"
     echo-yellow "Backup successful."
-    echo-green "Saved: $FILENAME at: $RC_DIR/code_backups/$NOW__$FILENAME"
+    echo-green "Saved: $FILENAME at: $RC_DIR/code_backups/$NOW---$FILENAME"
     printf "\n"
     else
     echo-red "$COPY_PATH is not a valid path"
