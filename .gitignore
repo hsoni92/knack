@@ -1,4 +1,5 @@
 code_backups/*
+!code_backups/.placeholder
 config/imeld_path
 data_record/*
 local-config.json
