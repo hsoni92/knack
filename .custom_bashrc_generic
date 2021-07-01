@@ -209,7 +209,7 @@ function backup-list() {
   echo ""
   for ((i=0; i<$COUNT; i++))
   do
-    index=$($i + 1)
+    index=$(($i+1))
     echo "[ $index ]  ${arrDirs[i]}"
   done
   echo ""
