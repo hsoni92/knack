@@ -199,12 +199,18 @@ function backup-list() {
   # list existing dirs here
   arrDirs=( $( ls . ) );
   COUNT=${#arrDirs[@]}
+
+  TITLE="Backups"
+  if [ ! "$1" == "" ];then
+     TITLE="$1"
+  fi
   echo ""
-  echo-blue "Backups: $COUNT"
+  echo-blue "$TITLE: $COUNT"
   echo ""
   for ((i=0; i<$COUNT; i++))
   do
-    echo "[$i]  ${arrDirs[i]}"
+    index=$($i + 1)
+    echo "[ $index ]  ${arrDirs[i]}"
   done
   echo ""
   echo ""
@@ -213,20 +219,47 @@ function backup-list() {
 #END
 
 function backup-delete() {
+  NO_ARGS=0
+  if [ $# -eq "$NO_ARGS" ];
+  then
+    echo ""
+    echo-red "Usage: <backup enitity>"
+    echo ""
+    backup-list "Select from these backups"
+    return
+  fi
+
+  echo ""
+  echo-blue "Deleting backups:"
+  echo ""
+
+  ALLINPUTS=$@
   THISDIR=$(pwd)
   cd $RC_DIR/code_backups
-  echo ""
-  echo-blue "Backups:"
-  echo ""
+
   # list existing dirs here
   arrDirs=( $( ls . ) );
   COUNT=${#arrDirs[@]}
+  DEL_COUNTER=0
   for ((i=0; i<$COUNT; i++))
   do
-    echo "$i. ${arrDirs[i]}"
+    if [[ $ALLINPUTS == *"${arrDirs[i]}"* ]]; then
+      rm -rf ${arrDirs[i]}
+    fi
+    # Check if deleted
+    if [[ -d ${arrDirs[i]} ]]; then
+      false
+      elif [[ -f ${arrDirs[i]} ]]; then
+      false
+      else
+      echo "Deleted: ${arrDirs[i]}"
+      DEL_COUNTER=$[$DEL_COUNTER +1]
+    fi
   done
   echo ""
+  echo "Backups deleted: $DEL_COUNTER"
   echo ""
+  backup-list "Backups Remaining"
   cd $THISDIR
 }
 #END
