@@ -316,9 +316,9 @@ function backup-get() {
 #END
 
 function gpa() {
-  dt=$(date '+%d-%m-%Y %H:%M:%S');
+  dt=$(date '+%d-%m-%Y-%H:%M:%S');
   git add .
-  git commit -m "$USERNAME | $dt"
+  git commit -m "$USERNAME-$dt"
   git push
 }
 #END

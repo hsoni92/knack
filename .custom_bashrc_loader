@@ -66,12 +66,19 @@ function ubash() {
 }
 
 function ubash-rollback() {
-  echo ""
-  echo-blue "Rollbacks Available:"
-  echo ""
-  git log  --pretty=oneline | head -n 10
-  echo ""
-  echo ""
+  NO_ARGS=0
+  if [ $# -eq "$NO_ARGS" ];
+    then
+    echo ""
+    echo-blue "Rollbacks Available:"
+    echo ""
+    git log  --pretty=oneline | head -n 10
+    echo ""
+    echo ""
+    printf "${YELLOW}Use:${NC} ubash-rollback <commitid>\n\n"
+    return
+  fi
+
 }
 
 function gbash() {
