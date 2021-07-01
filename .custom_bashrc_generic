@@ -205,12 +205,12 @@ function backup-list() {
      TITLE="$1"
   fi
   echo ""
-  echo-blue "$TITLE: $COUNT"
+  printf "${BLUE}$TITLE:${NC} $COUNT"
   echo ""
   for ((i=0; i<$COUNT; i++))
   do
     index=$(($i+1))
-    echo "[ $index ]  ${arrDirs[i]}"
+    echo "[$index]  ${arrDirs[i]}"
   done
   echo ""
   echo ""
