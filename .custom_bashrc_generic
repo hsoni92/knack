@@ -196,6 +196,25 @@ function backup() {
 function backup-list() {
   THISDIR=$(pwd)
   cd $RC_DIR/code_backups
+  # list existing dirs here
+  arrDirs=( $( ls . ) );
+  COUNT=${#arrDirs[@]}
+  echo ""
+  echo-blue "Backups: $COUNT"
+  echo ""
+  for ((i=0; i<$COUNT; i++))
+  do
+    echo "[$i]  ${arrDirs[i]}"
+  done
+  echo ""
+  echo ""
+  cd $THISDIR
+}
+#END
+
+function backup-delete() {
+  THISDIR=$(pwd)
+  cd $RC_DIR/code_backups
   echo ""
   echo-blue "Backups:"
   echo ""
