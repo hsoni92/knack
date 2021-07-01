@@ -784,14 +784,19 @@ function main-conflict-resolver() {
     return
   fi
 
+  echo ""
+  echo-green "Advanced Conflict Resolver:"
+  echo-yellow "Patch URL: $1"
+  echo-yellow "Branch: $2"
+  echo ""
   eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
 
   # Refresh both clones
   cd
   cd $HOME$NUTANIX_CLONED_MAIN_DIR
-  git pull
+  git pull --quiet
   cd $HOME$NUTANIX_CLONED_REACT_DIR
-  git pull
+  git pull --quiet
   cd
 
   # create dirs for rebasing patch 
@@ -821,10 +826,6 @@ function main-conflict-resolver() {
   # If URL only rebase with master 
   if [ "$#" -eq 1 ]
   then
-    echo ""
-    echo-green "Basic Conflict Resolver: prismui-master(default branch)"
-    echo-yellow "Patch URL: $1"
-    echo ""
     main-get-patch "$1"
     return
   fi
@@ -832,11 +833,6 @@ function main-conflict-resolver() {
   # If URL and branch rebase url with branch 
   if [ "$#" -eq 2 ]
   then
-    echo ""
-    echo-green "Advanced Conflict Resolver:"
-    echo-yellow "Patch URL: $1"
-    echo-yellow "Branch: $2"
-    echo ""
     main-get-patch-branch "$1" "$2"
     return
   fi
