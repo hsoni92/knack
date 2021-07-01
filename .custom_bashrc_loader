@@ -56,11 +56,11 @@ function ubash() {
      figlet -w 30 -c "$SHELL_NAME"
   fi
   printf "${NC}"
-  printf " ${GREENBG} Author: Himanshu Soni     ${NC}\n\n\n\n"
+  printf " ${GREENBG}    Author: Himanshu Soni   ${NC}\n\n\n\n"
   opfetch=$(git fetch origin)
   opreset=$(git reset --hard origin/$branch_name)
   # echo " $opfetch"
-  printf " ${BLUEBG} Updated to latest $branch_name ${NC}: $opreset\n\n"
+  printf " ${BLUE} Updated to latest $branch_name ${NC}: $opreset\n\n"
   cd $CURRENT_PWD
   sbash
 }
