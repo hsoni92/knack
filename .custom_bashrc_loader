@@ -72,8 +72,11 @@ function ubash() {
 function ubash-version() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR
-  git log --pretty=format:"${GREEN}Build Version: %h" -1
-  git log --pretty=format:"Date: %ad" -1
+  render-shellheader
+  echo ""
+  git log --pretty=format:" Build Version: %h" -1
+  git log --pretty=format:" Date: %ad" -1
+  echo ""
   cd $CURRENT_PWD
 }
 
