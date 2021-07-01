@@ -57,7 +57,7 @@ function _has_subtring() {
   if [[ $1 == *"$2"* ]]; then
     local retval=""
     else
-    echo "$3"
+    echo "$3" >&2
     local retval="return"
   fi
   echo "$retval"
