@@ -7,16 +7,16 @@
     "isAuthAppOkta": false
   },
   "devvm": {
-    "ip":"",
-    "username":""
+    "ip": "",
+    "username": ""
   },
   "gerrit": {
-    "username":"",
-    "password":""
+    "username": "",
+    "password": ""
   },
   "switches": {
-    "load_ntnx_bash":"false",
-    "load_generic_bash":"true",
-    "github_repo_prefix":"false"
+    "load_ntnx_bash": "false",
+    "load_generic_bash": "true",
+    "github_repo_prefix": "false"
   }
 }

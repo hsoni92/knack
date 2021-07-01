@@ -823,7 +823,7 @@ function main-conflict-resolver() {
     echo-green "Basic Conflict Resolver: prismui-master(default branch)"
     echo-yellow "Patch URL: $1"
     echo ""
-    eval _has_subtring $1 "git checkout" "The gerrit download url should be a git checkout"
+    eval $(_has_subtring $1 "git checkout" "The gerrit download url should be a git checkout")
     main-get-patch "$1"
     return
   fi
