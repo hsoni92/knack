@@ -369,6 +369,7 @@ function backup-get() {
   arrNAMEPART=(${FILE_ALIAS//"---"/ })
   COPY_AS="${arrNAMEPART[0]}.$FILE_EXT"
 
+  _echo_green "Getting Backup: $BACKUP_NAME as $COPY_AS"
   # check if same file/dir exists locally
   if [[ -d $COPY_AS ]]; then
     # If Dir
