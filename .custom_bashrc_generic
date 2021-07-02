@@ -16,7 +16,7 @@ then
   _patch_dir_array=( $( cd $RC_DIR$PATCH_DIR && ls . ) );
   _patch_dir_options="${_patch_dir_array[@]}";
   _patch_dir_options=${_patch_dir_options// /" "}
-  complete -W "${_patch_dir_options}" 'gpatch-get'
+  complete -W "${_patch_dir_options}" 'gpatch-apply'
 fi
 
 if [[ -d "$RC_DIR$BACKUP_DIR" ]]
@@ -24,7 +24,7 @@ then
   _backup_dir_array=( $( cd $RC_DIR$BACKUP_DIR && ls . ) );
   _backup_dir_options="${_backup_dir_array[@]}";
   _backup_dir_options=${_backup_dir_options// /" "}
-  complete -W "${_backup_dir_options}" 'backup-apply'
+  complete -W "${_backup_dir_options}" 'backup-get'
 fi
 
 #  Add Git Status to bash prompt
