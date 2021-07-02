@@ -38,7 +38,7 @@ gateways = [
 
 def mask_output(input):
   l=[]
-  l=["*" if input.index(i)%2==0 else i for i in input ]
+  l=["*" if input.index(i)>=0 else i for i in input ]
   return("".join(l))
 
 file_path = os.path.realpath(__file__)
