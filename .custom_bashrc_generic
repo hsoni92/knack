@@ -215,7 +215,7 @@ function gpatch-save() {
     return
   fi
   DIFF_OP=$(git diff)
-  if [ "$DIFF_OP" -eq "" ];
+  if [ "$DIFF_OP" == "" ];
   then
     echo ""
     _echo_red "No diff available to save"
