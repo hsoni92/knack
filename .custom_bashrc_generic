@@ -37,18 +37,31 @@ fi
 
 # Helper Functions
 
-function _continue_if_dir_exists() {
-  if [ ! -d "$1" ]
-  then
-    echo "Directory: $1 does not exist."
-    return 1 2>/dev/null
-    exit 1
+function _path_exists() {
+  if [[ -d "$1" ]]; then
+    false
+    elif [[ -f $1 ]]; then
+    false
+    else
+    printf "${RED}$1 is not a valid path${NC}\n\n" >&2
+    return
   fi
 }
 #END
 
 function _has_subtring() {
   if [[ $1 == *"$2"* ]]; then
+    local retval=""
+    else
+    printf "${RED}$3${NC}\n\n" >&2
+    local retval="return"
+  fi
+  echo "$retval"
+}
+#END
+
+function _has_not_subtring() {
+  if [[ ! $1 == *"$2"* ]]; then
     local retval=""
     else
     printf "${RED}$3${NC}\n\n" >&2
@@ -185,11 +198,13 @@ function gpatch-save() {
     echo ""
     return
   fi
+  SAVE_AS="$1"
+  eval $(_has_not_subtring "$SAVE_AS" " " "Patch name should not have whitespaces")
   branch_name=$(git symbolic-ref -q HEAD)
   branch_name=${branch_name##refs/heads/}
   branch_name=${branch_name:-HEAD}
   NOW=$(date "+%d-%m-%Y-%H-%M-%S")
-  git diff > "$RC_DIR$PATCH_DIR/$NOW-$branch_name-$1.patch"
+  git diff > "$RC_DIR$PATCH_DIR/$NOW-$branch_name-$SAVE_AS.patch"
 }
 #END
 
@@ -202,6 +217,8 @@ function gpatch-apply() {
     echo ""
     return
   fi
+  SOURCE_PATCH_PATH="$RC_DIR$PATCH_DIR/$1"
+  eval $(_path_exists "$SOURCE_PATCH_PATH")
   git apply "$RC_DIR$PATCH_DIR/$1"
 }
 #END
