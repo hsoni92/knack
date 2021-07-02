@@ -75,7 +75,7 @@ function nvpn3() {
   _echo_blue "Internet Connectivity:"
   wait_internet
   _echo_blue "Openconnect Init:"
-  python $RC_DIR/nvpn_util/nvpn_auto3.py
+  python3 $RC_DIR/nvpn_util/nvpn_auto3.py
 }
 #END
 
