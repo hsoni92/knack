@@ -230,7 +230,6 @@ function gpatch-save() {
   branch_name=${branch_name:-HEAD}
   NOW=$(date "+%d-%m-%Y-%H-%M-%S")
   git diff > "$RC_DIR$PATCH_DIR/$SAVE_AS--$NOW-$branch_name.patch"
-  auto-complete-gpatch
 }
 #END
 
@@ -332,7 +331,6 @@ function backup() {
     cp -r "$COPY_PATH" "$RC_DIR$BACKUP_DIR/$DIRNAME---$NOW"
     _echo_yellow "Backup successful."
     _echo_green "Saved: $DIRNAME at: $RC_DIR$BACKUP_DIR/$DIRNAME---$NOW"
-    auto-complete-backup
     printf "\n"
     elif [[ -f $COPY_PATH ]]; then
     echo "Backing up file: $COPY_PATH"
@@ -345,7 +343,6 @@ function backup() {
     cp "$COPY_PATH" "$RC_DIR$BACKUP_DIR/$SAVE_AS"
     _echo_yellow "Backup successful."
     _echo_green "Saved: $FILE_ALIAS.$FILE_EXT at: $RC_DIR$BACKUP_DIR/$SAVE_AS"
-    auto-complete-backup
     printf "\n"
     else
     _echo_red "$COPY_PATH is not a valid path"
