@@ -50,8 +50,9 @@ if not isfile:
   print ("Config file not found: %s" % config_path)
   sys.exit()
 
-with open(config_path) as f:
-  config_data = json.load(f)
+with open(config_path) as jsonfile:
+  config_data = json.loads(jsonfile.decode('utf8')) 
+  # config_data = json.load(f)
   config_data = config_data['nvpn']
 
 # print(config_data)
