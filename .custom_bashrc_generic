@@ -299,7 +299,7 @@ function gpatch-delete() {
   echo ""
   echo "Patch(es) deleted: $DEL_COUNTER"
   echo ""
-  backup-list "Patch(es) Remaining"
+  gpatch-list "Patch(es) Remaining"
   cd $THISDIR
 }
 #END
