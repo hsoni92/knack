@@ -121,6 +121,10 @@ function cbash() {
   code $CONFIG_JSON
 }
 
+function cbash-update() {
+  meld $CONFIG_JSON $CONFIG_JSON_SAMPLE
+}
+
 function ubash() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR

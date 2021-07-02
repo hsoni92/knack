@@ -41,6 +41,9 @@ LOAD_GENERIC_BASH=${value[@]}
 value=($(jq -r '.switches.github_repo_prefix' $CONFIG_JSON))
 GITHUB_REPO_PREFIX=${value[@]}
 
+value=($(jq -r '.switches.python3_enabled' $CONFIG_JSON))
+PYTHON3_ENABLED=${value[@]}
+
 # Path Variables here:
 # =======================================================================
 NUTANIX_COMMIT_DIR="/nutanix/commitdir"
