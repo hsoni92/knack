@@ -279,7 +279,7 @@ function backup() {
     SAVE_AS="$FILE_ALIAS---$NOW.$FILE_EXT"
     cp "$COPY_PATH" "$RC_DIR$BACKUP_DIR/$SAVE_AS"
     _echo_yellow "Backup successful."
-    _echo_green "Saved: $SAVE_AS at: $RC_DIR$BACKUP_DIR/$SAVE_AS"
+    _echo_green "Saved: $FILE_ALIAS.$FILE_EXT at: $RC_DIR$BACKUP_DIR/$SAVE_AS"
     printf "\n"
     else
     _echo_red "$COPY_PATH is not a valid path"
