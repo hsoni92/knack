@@ -214,6 +214,15 @@ function gpatch-save() {
     echo ""
     return
   fi
+  DIFF_OP=$(git diff)
+  if [ "$DIFF_OP" -eq "" ];
+  then
+    echo ""
+    _echo_red "No diff available to save"
+    echo ""
+    return
+  fi
+
   SAVE_AS="$@"
   eval $(_has_not_subtring "$SAVE_AS" " " "Patch name should not have whitespaces")
   branch_name=$(git symbolic-ref -q HEAD)
@@ -307,8 +316,8 @@ function gpatch-delete() {
   echo ""
   echo "Patch(es) deleted: $DEL_COUNTER"
   echo ""
-  gpatch-list "Patch(es) Remaining"
   cd $THISDIR
+  gpatch-list "Patch(es) Remaining"
 }
 #END
 
