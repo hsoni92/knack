@@ -25,6 +25,7 @@ then
   _backup_dir_options="${_backup_dir_array[@]}";
   _backup_dir_options=${_backup_dir_options// /" "}
   complete -W "${_backup_dir_options}" 'backup-get'
+  complete -W "${_backup_dir_options}" 'backup-delete'
 fi
 
 #  Add Git Status to bash prompt
@@ -264,18 +265,21 @@ function backup() {
     echo "Backing up directory: $COPY_PATH"
     DIRNAME="${COPY_PATH##*/}"
     NOW=$(date "+%d-%m-%Y-%H-%M-%S")
-    cp -r "$COPY_PATH" "$RC_DIR$BACKUP_DIR/$NOW---$DIRNAME"
+    cp -r "$COPY_PATH" "$RC_DIR$BACKUP_DIR/$DIRNAME---$NOW"
     _echo_yellow "Backup successful."
-    _echo_green "Saved: $DIRNAME at: $RC_DIR$BACKUP_DIR/$NOW---$DIRNAME"
+    _echo_green "Saved: $DIRNAME at: $RC_DIR$BACKUP_DIR/$DIRNAME---$NOW"
     printf "\n"
     elif [[ -f $COPY_PATH ]]; then
     echo "Backing up file: $COPY_PATH"
     # extract only filename from path
-    FILENAME="${COPY_PATH##*/}"
+    FULLFILENAME="${COPY_PATH##*/}"
+    FILE_EXT="${FULLFILENAME##*.}"
+    FILE_ALIAS="${FULLFILENAME%.*}"
     NOW=$(date "+%d-%m-%Y-%H-%M-%S")
-    cp "$COPY_PATH" "$RC_DIR$BACKUP_DIR/$NOW---$FILENAME"
+    SAVE_AS="$FILE_ALIAS---$NOW.$FILE_EXT"
+    cp "$COPY_PATH" "$RC_DIR$BACKUP_DIR/$SAVE_AS"
     _echo_yellow "Backup successful."
-    _echo_green "Saved: $FILENAME at: $RC_DIR$BACKUP_DIR/$NOW---$FILENAME"
+    _echo_green "Saved: $SAVE_AS at: $RC_DIR$BACKUP_DIR/$SAVE_AS"
     printf "\n"
     else
     _echo_red "$COPY_PATH is not a valid path"
@@ -360,8 +364,10 @@ function backup-get() {
   echo ""
   eval $(_has_subtring "$BACKUP_NAME" "---" "Not a valid backup file")
   SOURCE_PATH="$RC_DIR$BACKUP_DIR/$BACKUP_NAME"
-  arrNAMEPART=(${BACKUP_NAME//"---"/ })
-  COPY_AS=${arrNAMEPART[1]}
+  FILE_EXT="${BACKUP_NAME##*.}"
+  FILE_ALIAS="${BACKUP_NAME%.*}"
+  arrNAMEPART=(${FILE_ALIAS//"---"/ })
+  COPY_AS="${arrNAMEPART[0]}.$FILE_EXT"
 
   # check if same file/dir exists locally
   if [[ -d $COPY_AS ]]; then
