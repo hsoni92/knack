@@ -427,7 +427,7 @@ function backup-get() {
   if [[ -d $SOURCE_PATH ]]; then
     # If Dir
     arrNAMEPARTDIR=(${BACKUP_NAME//"---"/ })
-    COPY_AS="${arrNAMEPARTDIR[0]}.$FILE_EXT"
+    COPY_AS="${arrNAMEPARTDIR[0]}"
     elif [[ -f $SOURCE_PATH ]]; then
     # If File
     FILE_EXT="${BACKUP_NAME##*.}"
