@@ -29,6 +29,30 @@ if [ ! -f "$CONFIG_JSON" ]; then
   cp $CONFIG_JSON_SAMPLE $CONFIG_JSON
 fi
 
+function ssh-util-gen() {
+  ssh-keygen
+}
+#END
+
+function ssh-util-pub() {
+  PUBLIC_KEY_FILE="$HOME/.ssh/id_rsa.pub"
+  if [[ -f "$PUBLIC_KEY_FILE" ]]; then
+    printf "${BLUE}Copied Public Key to Clipboard:${NC}\n\n"
+    GENKEY=$(cat $PUBLIC_KEY_FILE)
+    echo "KEY: |$GENKEY|"
+    xclip -sel clip $PUBLIC_KEY_FILE
+    else
+    printf "${YELLOW}Public Key was not present. Generated new public key.${NC}\n\n"
+    ssh-keygen
+    printf "${BLUE}Copied Public Key to Clipboard:${NC}\n\n"
+    GENKEY=$(cat $PUBLIC_KEY_FILE)
+    echo "KEY: |$GENKEY|"
+    xclip -sel clip $PUBLIC_KEY_FILE
+  fi
+
+}
+#END
+
 function render-shellheader() {
   echo ""
   echo ""

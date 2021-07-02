@@ -1,6 +1,8 @@
 #!/bin/bash -i
 
 # Dependencies
+sudo apt-get update
+sudo apt-get install git -y
 sudo apt-get install python -y
 sudo apt-get install xterm -y
 sudo apt-get install subl -y
@@ -11,6 +13,7 @@ sudo apt-get install jq -y
 sudo apt-get install meld -y
 sudo apt-get install figlet -y
 pip install tabulate
+# Todo: vscode install
 
 MYPWD=$(pwd)
 rm -rf custom-bash-downloaded

@@ -515,19 +515,6 @@ function floc() {
 }
 #END
 
-function ssh-util-gen() {
-  ssh-keygen
-}
-#END
-
-function ssh-util-pub() {
-  _echo_blue "Copied Public Key to Clipboard:"
-  GENKEY=$(cat /home/$USER/.ssh/id_rsa.pub)
-  echo "KEY: |$GENKEY|"
-  xclip -sel clip /home/$USER/.ssh/id_rsa.pub
-}
-#END
-
 function rping() {
   fping -s -g $1 $2 -r 1
 }
