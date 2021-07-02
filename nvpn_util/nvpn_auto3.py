@@ -42,7 +42,7 @@ def mask_output(input):
   return("".join(l))
 
 file_path = os.path.realpath(__file__)
-config_path = file_path.replace('nvpn_util/nvpn_auto.py', 'local-config.json')
+config_path = file_path.replace('nvpn_util/nvpn_auto3.py', 'local-config.json')
 # print config_path
 
 isfile = os.path.isfile(config_path)
@@ -51,8 +51,7 @@ if not isfile:
   sys.exit()
 
 with open(config_path) as jsonfile:
-  config_data = json.loads(jsonfile.decode('utf8')) 
-  # config_data = json.load(f)
+  config_data = json.load(jsonfile)
   config_data = config_data['nvpn']
 
 # print(config_data)
@@ -66,7 +65,7 @@ path = config_data['openconnect_path']
 isAuthAppOkta = config_data['isAuthAppOkta']
 # ===================
 
-challenge_code = raw_input('Challenge code: ')
+challenge_code = input('Challenge code: ')
 
 isdir = os.path.isdir(path)
 if not isdir:
