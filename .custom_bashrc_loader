@@ -34,14 +34,14 @@ function openconnect-install() {
   rm -rf openconnect
 
   git clone git://git.infradead.org/users/dwmw2/openconnect.git
-  sudo apt-get install pkg-config
+  sudo apt-get install pkg-config -y
 
   cd openconnect/
-  sudo apt-get install autotools-dev
-  sudo apt-get install automake
-  sudo apt-get install libtool
+  sudo apt-get install autotools-dev -y
+  sudo apt-get install automake -y
+  sudo apt-get install libtool -y
   ./autogen.sh
-  sudo apt-get install libxml2-dev
+  sudo apt-get install libxml2-dev -y
 
   cd /tmp
   wget https://www.openssl.org/source/openssl-1.1.1.tar.gz --no-check-certificate
@@ -66,11 +66,11 @@ function openconnect-install() {
 
 
   cd $HOME/openconnect/
-  sudo apt-get install gettext
-  apt-get install zlib1g-dev 
+  sudo apt-get install gettext -y
+  apt-get install zlib1g-dev -y
   ./configure --with-vpnc-script=/etc/vpnc/vpnc-script
   make
-  make install
+  sudo make install
 
   # Run using:
   # sudo ./openconnect --protocol=gp  gp.nutanix.com

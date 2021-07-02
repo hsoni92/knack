@@ -108,7 +108,8 @@ try:
   index = 1
   print ("\nAuto Input Sequence:")
   for inp in input_sequence:
-    p.stdin.write(inp+'\n')
+    p.stdin.write((inp+"\n").encode())
+    p.stdin.flush()
     if ((index == 3) or (index == 6)):
       print ("[%s] %s" % (index, mask_output(inp)))
     else:
