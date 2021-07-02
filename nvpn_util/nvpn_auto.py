@@ -109,7 +109,7 @@ try:
   print "\nAuto Input Sequence:"
   for inp in input_sequence:
     p.stdin.write(inp+'\n')
-    if ((index === 3) or (index === 6)):
+    if ((index == 3) or (index == 6)):
       print "[%s] %s" % (index, mask_output(inp))
     else:
       print "[%s] %s" % (index, inp)
