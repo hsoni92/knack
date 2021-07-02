@@ -73,9 +73,7 @@ if not isdir:
   sys.exit()
 cmd = 'sudo %s/openconnect --protocol=gp  gp.nutanix.com' % path
 
-print 'Nutanix VPN\n'
-
-print 'Nutanix Gateway Options:'
+print 'Nutanix Gateway Options:\n'
 gateway_indexes = []
 selected_gateway = []
 index_count = 0
@@ -111,7 +109,10 @@ try:
   print "\nAuto Input Sequence:"
   for inp in input_sequence:
     p.stdin.write(inp+'\n')
-    print "[%s] %s" % (index, inp)
+    if ((index === 3) or (index === 6)):
+      print "[%s] %s" % (index, mask_output(inp))
+    else:
+      print "[%s] %s" % (index, inp)
     index = index + 1
   p.wait()
   print "\n\nVPN Process:\n"
