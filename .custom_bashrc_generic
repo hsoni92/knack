@@ -11,15 +11,20 @@ source $RC_DIR/config/config.sh
 
 # Custom Autocomplete Setup:
 # ------------------------------
-if [[ -d "$HOME$NUTANIX_MAIN_WORKDIR" ]]
+if [[ -d "$RC_DIR$PATCH_DIR" ]]
 then
-  _main_workdir_array=( $( cd $HOME$NUTANIX_MAIN_WORKDIR && ls . ) );
-  _main_workdir_options="${_main_workdir_array[@]}";
-  _main_workdir_options=${_main_workdir_options// /" "}
-  complete -W "${_main_workdir_options}" 'ticket'
-  complete -W "${_main_workdir_options}" 'ticket-run'
-  complete -W "${_main_workdir_options}" 'ticket-delete'
-  complete -W "${_main_workdir_options}" 'ticket-code'
+  _patch_dir_array=( $( cd $RC_DIR$PATCH_DIR && ls . ) );
+  _patch_dir_options="${_patch_dir_array[@]}";
+  _patch_dir_options=${_patch_dir_options// /" "}
+  complete -W "${_patch_dir_options}" 'gpatch-get'
+fi
+
+if [[ -d "$RC_DIR$BACKUP_DIR" ]]
+then
+  _backup_dir_array=( $( cd $RC_DIR$BACKUP_DIR && ls . ) );
+  _backup_dir_options="${_backup_dir_array[@]}";
+  _backup_dir_options=${_backup_dir_options// /" "}
+  complete -W "${_backup_dir_options}" 'backup-get'
 fi
 
 #  Add Git Status to bash prompt
@@ -221,7 +226,7 @@ function gpatch-apply() {
     return
   fi
   SOURCE_PATCH_PATH="$RC_DIR$PATCH_DIR/$1"
-  eval $(_path_exists "$SOURCE_PATCH_PATH" "$1 was not found among saved patches")
+  eval $(_path_exists "$SOURCE_PATCH_PATH" "$1 was not found among saved patches. Try: gpatch-list to refer list of patches")
   git apply "$RC_DIR$PATCH_DIR/$1"
 }
 #END
