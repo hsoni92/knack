@@ -69,7 +69,7 @@ function openconnect-install() {
   sudo apt-get install gettext -y
   apt-get install zlib1g-dev -y
   ./configure --with-vpnc-script=/etc/vpnc/vpnc-script
-  make
+  sudo make
   sudo make install
 
   # Run using:
