@@ -29,6 +29,53 @@ if [ ! -f "$CONFIG_JSON" ]; then
   cp $CONFIG_JSON_SAMPLE $CONFIG_JSON
 fi
 
+function openconnect-install() {
+  cd $HOME
+  rm -rf openconnect
+
+  git clone git://git.infradead.org/users/dwmw2/openconnect.git
+  sudo apt-get install pkg-config
+
+  cd openconnect/
+  sudo apt-get install autotools-dev
+  sudo apt-get install automake
+  sudo apt-get install libtool
+  ./autogen.sh
+  sudo apt-get install libxml2-dev
+
+  cd /tmp
+  wget https://www.openssl.org/source/openssl-1.1.1.tar.gz --no-check-certificate
+  tar xvf openssl-1.1.1.tar.gz
+  cd openssl-1.1.1
+  sudo ./config -Wl,--enable-new-dtags,-rpath,'$(LIBRPATH)'
+  sudo apt install make 
+  sudo make
+  sudo make install
+
+  # Create a file named “vpnc-script” in location “/etc/vpnc/” and copy the code present in following link into the “/etc/vpnc/vpnc-script” file
+  # // VPC Script download
+  # https://www.dropbox.com/s/d136hsuk60flr7m/vpnc-script?dl=0
+  # Note: If the /etc/vpnc/ folder is not present create it and give permissions(sudo chmod 777 /etc/vpnc/vpnc-script)
+
+  # VPC Script Config
+  cd ~/Downloads
+  wget https://www.dropbox.com/s/d136hsuk60flr7m/vpnc-script --no-check-certificate
+  sudo mkdir -p /etc/vpnc/
+  sudo cp vpnc-script /etc/vpnc/
+  sudo chmod 777 /etc/vpnc/vpnc-script
+
+
+  cd $HOME/openconnect/
+  sudo apt-get install gettext
+  apt-get install zlib1g-dev 
+  ./configure --with-vpnc-script=/etc/vpnc/vpnc-script
+  make
+  make install
+
+  # Run using:
+  # sudo ./openconnect --protocol=gp  gp.nutanix.com
+}
+
 function ssh-util-gen() {
   ssh-keygen
 }
