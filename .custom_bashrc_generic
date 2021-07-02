@@ -40,7 +40,7 @@ fi
 function _path_exists() {
   if [[ -d "$1" ]]; then
     false
-    elif [[ -f $1 ]]; then
+    elif [[ -f "$1" ]]; then
     false
     else
     printf "${RED}$1 is not a valid path${NC}\n\n" >&2
