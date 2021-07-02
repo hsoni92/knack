@@ -24,7 +24,7 @@ then
   _backup_dir_array=( $( cd $RC_DIR$BACKUP_DIR && ls . ) );
   _backup_dir_options="${_backup_dir_array[@]}";
   _backup_dir_options=${_backup_dir_options// /" "}
-  complete -W "${_backup_dir_options}" 'backup-get'
+  complete -W "${_backup_dir_options}" 'backup-apply'
 fi
 
 #  Add Git Status to bash prompt
