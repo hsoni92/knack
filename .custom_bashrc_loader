@@ -136,6 +136,9 @@ function ubash() {
 
   git fetch origin > /dev/null 2>&1
   opreset=$(git reset --hard origin/$branch_name)
+  cd $RC_DIR/app_util
+  npm install &>/dev/null
+  cd $RC_DIR
   # echo " $opfetch"
   # echo " $opreset"
   buildversion=$(git log --pretty=format:"%h" -1)
