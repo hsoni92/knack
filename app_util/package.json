@@ -1,0 +1,16 @@
+{
+  "name": "app_util",
+  "version": "1.0.0",
+  "description": "js utils",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "chalk": "^4.1.1",
+    "lodash": "^4.17.21",
+    "table": "^6.7.1"
+  }
+}

@@ -5,3 +5,4 @@ saved_patches/*
 config/imeld_path
 data_record/*
 local-config.json
+app_util/node_modules
