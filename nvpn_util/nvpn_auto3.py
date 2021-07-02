@@ -121,4 +121,4 @@ except KeyboardInterrupt:
 except Exception as e:
   print ("Error: %s" % e)
   p.terminate()
-  print ("VPN Disconnected)"
+  print ("VPN Disconnected")
