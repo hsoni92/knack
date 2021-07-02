@@ -45,7 +45,7 @@ function _path_exists() {
     local retval=""
     false
     else
-    printf "\n\n${RED}$1 is not a valid path${NC}\n\n" >&2
+    printf "\n\n${RED}$2${NC}\n\n" >&2
     local retval="return"
   fi
   echo "$retval"
@@ -221,7 +221,7 @@ function gpatch-apply() {
     return
   fi
   SOURCE_PATCH_PATH="$RC_DIR$PATCH_DIR/$1"
-  eval $(_path_exists "$SOURCE_PATCH_PATH")
+  eval $(_path_exists "$SOURCE_PATCH_PATH" "$1 was not found among saved patches")
   git apply "$RC_DIR$PATCH_DIR/$1"
 }
 #END
