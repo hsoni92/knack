@@ -58,16 +58,14 @@ function openconnect-install() {
   # Note: If the /etc/vpnc/ folder is not present create it and give permissions(sudo chmod 777 /etc/vpnc/vpnc-script)
 
   # VPC Script Config
-  cd ~/Downloads
-  wget https://www.dropbox.com/s/d136hsuk60flr7m/vpnc-script --no-check-certificate
   sudo mkdir -p /etc/vpnc/
-  sudo cp vpnc-script /etc/vpnc/
+  sudo cp $RC_DIR$FILE_STORAGE/vpnc-script /etc/vpnc/
   sudo chmod 777 /etc/vpnc/vpnc-script
 
 
   cd $HOME/openconnect/
   sudo apt-get install gettext -y
-  apt-get install zlib1g-dev -y
+  sudo apt-get install zlib1g-dev -y
   ./configure --with-vpnc-script=/etc/vpnc/vpnc-script
   sudo make
   sudo make install
