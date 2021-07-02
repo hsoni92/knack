@@ -1,5 +1,7 @@
 code_backups/*
 !code_backups/.placeholder
+saved_patches/*
+!saved_patches/.placeholder
 config/imeld_path
 data_record/*
 local-config.json

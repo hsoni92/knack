@@ -7,11 +7,10 @@ sudo apt-get install subl -y
 sudo apt-get install xclip -y
 sudo apt-get install pip -y
 sudo apt-get install snap -y
-sudo apt-get install jg -y
+sudo apt-get install jq -y
 sudo apt-get install meld -y
 sudo apt-get install figlet -y
 pip install tabulate
-
 
 MYPWD=$(pwd)
 rm -rf custom-bash-downloaded
@@ -26,6 +25,7 @@ cd $MYPWD
 echo "
 I. Include(Copy) this custom source in ~/.bashrc
 ==========================================
+Edit .bashrc using: sudo gedit ~/.bashrc
 
  
 # Custom bahrc functions lib

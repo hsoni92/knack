@@ -165,6 +165,61 @@ function icode() {
 }
 #END
 
+function gpatch-save() {
+  NO_ARGS=0
+  if [ $# -eq "$NO_ARGS" ];
+  then
+    echo ""
+    echo-red "Usage: <Save as Patch Name>"
+    echo ""
+    return
+  fi
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
+  NOW=$(date "+%d-%m-%Y-%H-%M-%S")
+  git diff > "$RC_DIR$PATCH_DIR/$NOW-$branch_name-$1.patch"
+}
+#END
+
+function gpatch-apply() {
+  NO_ARGS=0
+  if [ $# -eq "$NO_ARGS" ];
+  then
+    echo ""
+    echo-red "Usage: <Patch Name>"
+    echo ""
+    return
+  fi
+  git apply "$RC_DIR$PATCH_DIR/$1"
+}
+#END
+
+function gpatch-list() {
+  THISDIR=$(pwd)
+  cd $RC_DIR$PATCH_DIR
+  # list existing dirs here
+  arrDirs=( $( ls . ) );
+  COUNT=${#arrDirs[@]}
+  cd $THISDIR
+
+  TITLE="Saved Patches"
+  if [ ! "$1" == "" ];then
+     TITLE="$1"
+  fi
+  echo ""
+  printf "${BLUE}$TITLE:${NC} $COUNT\n"
+  echo ""
+  for ((i=0; i<$COUNT; i++))
+  do
+    index=$(($i+1))
+    echo "[$index]  ${arrDirs[i]}"
+  done
+  echo ""
+  echo ""
+}
+#END
+
 function backup() {
   COPY_PATH="$1"
 
@@ -173,18 +228,18 @@ function backup() {
     echo "Backing up directory: $COPY_PATH"
     DIRNAME="${COPY_PATH##*/}"
     NOW=$(date "+%d-%m-%Y-%H-%M-%S")
-    cp -r "$COPY_PATH" "$RC_DIR/code_backups/$NOW---$DIRNAME"
+    cp -r "$COPY_PATH" "$RC_DIR$BACKUP_DIR/$NOW---$DIRNAME"
     echo-yellow "Backup successful."
-    echo-green "Saved: $DIRNAME at: $RC_DIR/code_backups/$NOW---$DIRNAME"
+    echo-green "Saved: $DIRNAME at: $RC_DIR$BACKUP_DIR/$NOW---$DIRNAME"
     printf "\n"
     elif [[ -f $COPY_PATH ]]; then
     echo "Backing up file: $COPY_PATH"
     # extract only filename from path
     FILENAME="${COPY_PATH##*/}"
     NOW=$(date "+%d-%m-%Y-%H-%M-%S")
-    cp "$COPY_PATH" "$RC_DIR/code_backups/$NOW---$FILENAME"
+    cp "$COPY_PATH" "$RC_DIR$BACKUP_DIR/$NOW---$FILENAME"
     echo-yellow "Backup successful."
-    echo-green "Saved: $FILENAME at: $RC_DIR/code_backups/$NOW---$FILENAME"
+    echo-green "Saved: $FILENAME at: $RC_DIR$BACKUP_DIR/$NOW---$FILENAME"
     printf "\n"
     else
     echo-red "$COPY_PATH is not a valid path"
@@ -195,10 +250,11 @@ function backup() {
 
 function backup-list() {
   THISDIR=$(pwd)
-  cd $RC_DIR/code_backups
+  cd $RC_DIR$BACKUP_DIR
   # list existing dirs here
   arrDirs=( $( ls . ) );
   COUNT=${#arrDirs[@]}
+  cd $THISDIR
 
   TITLE="Backups"
   if [ ! "$1" == "" ];then
@@ -214,7 +270,6 @@ function backup-list() {
   done
   echo ""
   echo ""
-  cd $THISDIR
 }
 #END
 
@@ -235,7 +290,7 @@ function backup-delete() {
 
   ALLINPUTS=$@
   THISDIR=$(pwd)
-  cd $RC_DIR/code_backups
+  cd $RC_DIR$BACKUP_DIR
 
   # list existing dirs here
   arrDirs=( $( ls . ) );
@@ -268,7 +323,7 @@ function backup-get() {
   BACKUP_NAME="$1"
   echo ""
   eval $(_has_subtring "$BACKUP_NAME" "---" "Not a valid backup file")
-  SOURCE_PATH="$RC_DIR/code_backups/$BACKUP_NAME"
+  SOURCE_PATH="$RC_DIR$BACKUP_DIR/$BACKUP_NAME"
   arrNAMEPART=(${BACKUP_NAME//"---"/ })
   COPY_AS=${arrNAMEPART[1]}
 

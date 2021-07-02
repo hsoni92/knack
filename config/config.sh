@@ -52,6 +52,11 @@ NUTANIX_MAIN_WORKDIR="/nutanix/workdir-main"
 NUTANIX_REACT_CLONEDIR="/nutanix/react-cloned"
 NUTANIX_MAIN_CLONEDIR="/nutanix/main-cloned"
 
+# Storage Paths
+BACKUP_DIR="/code_backups"
+PATCH_DIR="/saved_patches"
+FILE_STORAGE="/file_storage"
+
 # Repo Names
 NUTANIX_BACKBONE_REPO_NAME="prismui"
 NUTANIX_REACT_REPO_NAME="prism-ui-ntnx-react-ui-app"
