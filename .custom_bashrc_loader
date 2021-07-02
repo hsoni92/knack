@@ -90,7 +90,7 @@ function ubash-rollback() {
   if [ $# -eq "$NO_ARGS" ];
     then
     echo ""
-    echo-blue "  Rollback available versions:"
+    _echo_blue "  Rollback available versions:"
     echo ""
     git log --pretty=format:"  %h     Build Date: %ad" -10
     echo ""

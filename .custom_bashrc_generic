@@ -9,6 +9,19 @@ RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 # Source for fetching constants
 source $RC_DIR/config/config.sh
 
+# Custom Autocomplete Setup:
+# ------------------------------
+if [[ -d "$HOME$NUTANIX_MAIN_WORKDIR" ]]
+then
+  _main_workdir_array=( $( cd $HOME$NUTANIX_MAIN_WORKDIR && ls . ) );
+  _main_workdir_options="${_main_workdir_array[@]}";
+  _main_workdir_options=${_main_workdir_options// /" "}
+  complete -W "${_main_workdir_options}" 'ticket'
+  complete -W "${_main_workdir_options}" 'ticket-run'
+  complete -W "${_main_workdir_options}" 'ticket-delete'
+  complete -W "${_main_workdir_options}" 'ticket-code'
+fi
+
 #  Add Git Status to bash prompt
 # ------------------------------
 if [ "$GITHUB_REPO_PREFIX" = true ] ; then
@@ -22,34 +35,15 @@ fi
 # ------------------------------
 # Custom Functions start here:
 
+# Helper Functions
 
-# @param {String} Text
-# @returns: None
-# @description: Print echo in green
-function echo-green() {
-  echo -e "${GREEN}$1${NC}"
-}
-#END
-
-function echo-blue() {
-  echo -e "${BLUE}$1${NC}"
-}
-#END
-
-function echo-yellow() {
-  echo -e "${YELLOW}$1${NC}"
-}
-#END
-
-function echo-red() {
-  echo -e "${RED}$1${NC}"
-}
-#END
-
-function ebash() {
-  code -n
-  code $RC_DIR/.custom_bashrc_generic
-  code $RC_DIR/.custom_bashrc_ntnx
+function _continue_if_dir_exists() {
+  if [ ! -d "$1" ]
+  then
+    echo "Directory: $1 does not exist."
+    return 1 2>/dev/null
+    exit 1
+  fi
 }
 #END
 
@@ -64,11 +58,38 @@ function _has_subtring() {
 }
 #END
 
+function _echo_green() {
+  echo -e "${GREEN}$1${NC}"
+}
+#END
+
+function _echo_blue() {
+  echo -e "${BLUE}$1${NC}"
+}
+#END
+
+function _echo_yellow() {
+  echo -e "${YELLOW}$1${NC}"
+}
+#END
+
+function _echo_red() {
+  echo -e "${RED}$1${NC}"
+}
+#END
+
+function ebash() {
+  code -n
+  code $RC_DIR/.custom_bashrc_generic
+  code $RC_DIR/.custom_bashrc_ntnx
+}
+#END
+
 function hbash() {
   if [ -z "$1" ]
   then
-    echo-yellow "Enter a function to check its definition"
-    echo-blue "If you need the list of functions: 'lbash'"
+    _echo_yellow "Enter a function to check its definition"
+    _echo_blue "If you need the list of functions: 'lbash'"
     return 1 2>/dev/null
     exit 1
   fi
@@ -80,7 +101,7 @@ function hbash() {
 #END
 
 function lbash() {
-  echo-blue "Custom BashRC Functions:"
+  _echo_blue "Custom BashRC Functions:"
   cat $RC_DIR/.custom_bashrc_generic | grep '() {' | awk '{print $2}' | grep '()'
   if [ "$LOAD_NTNX_BASH" = true ] ; then
     cat $RC_DIR/.custom_bashrc_ntnx | grep '() {' | awk '{print $2}' | grep '()'
@@ -129,26 +150,16 @@ function imeld() {
 }
 #END
 
-function continue-if-dir-exists() {
-  if [ ! -d "$1" ]
-  then
-    echo "Directory: $1 does not exist."
-    return 1 2>/dev/null
-    exit 1
-  fi
-}
-#END
-
 function imeld-path() {
   echo "Path for imeld:"
-  echo-green $(cat $RC_DIR/config/imeld_path)
+  _echo_green $(cat $RC_DIR/config/imeld_path)
 }
 #END
 
 function imeld-set() {
   echo "$1" > $RC_DIR/config/imeld_path
   echo "Path Added for imeld:"
-  echo-green $(cat $RC_DIR/config/imeld_path)
+  _echo_green $(cat $RC_DIR/config/imeld_path)
 }
 #END
 
@@ -170,7 +181,7 @@ function gpatch-save() {
   if [ $# -eq "$NO_ARGS" ];
   then
     echo ""
-    echo-red "Usage: <Save as Patch Name>"
+    _echo_red "Usage: <Save as Patch Name>"
     echo ""
     return
   fi
@@ -187,7 +198,7 @@ function gpatch-apply() {
   if [ $# -eq "$NO_ARGS" ];
   then
     echo ""
-    echo-red "Usage: <Patch Name>"
+    _echo_red "Usage: <Patch Name>"
     echo ""
     return
   fi
@@ -229,8 +240,8 @@ function backup() {
     DIRNAME="${COPY_PATH##*/}"
     NOW=$(date "+%d-%m-%Y-%H-%M-%S")
     cp -r "$COPY_PATH" "$RC_DIR$BACKUP_DIR/$NOW---$DIRNAME"
-    echo-yellow "Backup successful."
-    echo-green "Saved: $DIRNAME at: $RC_DIR$BACKUP_DIR/$NOW---$DIRNAME"
+    _echo_yellow "Backup successful."
+    _echo_green "Saved: $DIRNAME at: $RC_DIR$BACKUP_DIR/$NOW---$DIRNAME"
     printf "\n"
     elif [[ -f $COPY_PATH ]]; then
     echo "Backing up file: $COPY_PATH"
@@ -238,11 +249,11 @@ function backup() {
     FILENAME="${COPY_PATH##*/}"
     NOW=$(date "+%d-%m-%Y-%H-%M-%S")
     cp "$COPY_PATH" "$RC_DIR$BACKUP_DIR/$NOW---$FILENAME"
-    echo-yellow "Backup successful."
-    echo-green "Saved: $FILENAME at: $RC_DIR$BACKUP_DIR/$NOW---$FILENAME"
+    _echo_yellow "Backup successful."
+    _echo_green "Saved: $FILENAME at: $RC_DIR$BACKUP_DIR/$NOW---$FILENAME"
     printf "\n"
     else
-    echo-red "$COPY_PATH is not a valid path"
+    _echo_red "$COPY_PATH is not a valid path"
     return
   fi
 }
@@ -278,14 +289,14 @@ function backup-delete() {
   if [ $# -eq "$NO_ARGS" ];
   then
     echo ""
-    echo-red "Usage: <backup enitity>"
+    _echo_red "Usage: <backup enitity>"
     echo ""
     backup-list "Select from these backups"
     return
   fi
 
   echo ""
-  echo-blue "Deleting backups:"
+  _echo_blue "Deleting backups:"
   echo ""
 
   ALLINPUTS=$@
@@ -331,13 +342,13 @@ function backup-get() {
   if [[ -d $COPY_AS ]]; then
     # If Dir
     echo ""
-    echo-yellow "Directory: '$COPY_AS' already exists here. use: rm -rf $COPY_AS , to delete it first."
+    _echo_yellow "Directory: '$COPY_AS' already exists here. use: rm -rf $COPY_AS , to delete it first."
     printf "\n\n"
     return
     elif [[ -f $COPY_AS ]]; then
     # If File
     echo ""
-    echo-yellow "File: '$COPY_AS' already exists here. use: rm $COPY_AS , to delete it first."
+    _echo_yellow "File: '$COPY_AS' already exists here. use: rm $COPY_AS , to delete it first."
     printf "\n\n"
     return
     else
@@ -350,20 +361,20 @@ function backup-get() {
     echo ""
     echo "Getting directory: $SOURCE_PATH"
     cp -r "$SOURCE_PATH" "$COPY_AS"
-    echo-yellow "Get successful"
-    echo-green "Fetched: $SOURCE_PATH as: $COPY_AS"
+    _echo_yellow "Get successful"
+    _echo_green "Fetched: $SOURCE_PATH as: $COPY_AS"
     printf "\n\n"
     elif [[ -f $SOURCE_PATH ]]; then
     # If File
     echo ""
     echo "Getting file: $SOURCE_PATH"
     cp "$SOURCE_PATH" "$COPY_AS"
-    echo-yellow "Get successful"
-    echo-green "Fetched: $SOURCE_PATH as: $COPY_AS"
+    _echo_yellow "Get successful"
+    _echo_green "Fetched: $SOURCE_PATH as: $COPY_AS"
     printf "\n\n"
     else
     echo ""
-    echo-red "$SOURCE_PATH does not exists on backup. Choose from the list below."
+    _echo_red "$SOURCE_PATH does not exists on backup. Choose from the list below."
     backup-list
     return
   fi
@@ -399,7 +410,7 @@ function ssh-util-gen() {
 #END
 
 function ssh-util-pub() {
-  echo-blue "Copied Public Key to Clipboard:"
+  _echo_blue "Copied Public Key to Clipboard:"
   GENKEY=$(cat /home/$USER/.ssh/id_rsa.pub)
   echo "KEY: |$GENKEY|"
   xclip -sel clip /home/$USER/.ssh/id_rsa.pub

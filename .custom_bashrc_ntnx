@@ -49,17 +49,17 @@ function nvpn() {
   if [ -z "$1" ]
   then
     echo ""
-    echo-blue "Connecting to Nutanix VPN"
+    _echo_blue "Connecting to Nutanix VPN"
     echo ""
-    echo-blue "Reset resolv.conf:"
+    _echo_blue "Reset resolv.conf:"
     sudo chmod 777 /etc/resolv.conf
     sudo echo "nameserver 8.8.8.8" > /etc/resolv.conf
     echo "etc/resolv.conf has:"
     cat /etc/resolv.conf
     echo ""
-    echo-blue "Internet Connectivity:"
+    _echo_blue "Internet Connectivity:"
     wait_internet
-    echo-blue "Openconnect Init:"
+    _echo_blue "Openconnect Init:"
     python $RC_DIR/nvpn_util/nvpn_auto.py
   else
     if [ "$1" = "--edit" ]
@@ -202,7 +202,7 @@ function refresh-all-subroutine() {
 }
 
 function refresh-all() {
-  echo-blue "Refreshing $NUTANIX_REACT_REPO_NAME and $NUTANIX_BACKBONE_REPO_NAME repositories in background. Please wait..."
+  _echo_blue "Refreshing $NUTANIX_REACT_REPO_NAME and $NUTANIX_BACKBONE_REPO_NAME repositories in background. Please wait..."
   (refresh-all-subroutine &)
 }
 #END
@@ -303,9 +303,9 @@ function rntnx-coverage-report() {
 function ticket-create-linked-repo() {
   if [ -z "$1" ]
   then
-    echo-red "ticket-linked-repo command needs JIRA Ticket ID"
+    _echo_red "ticket-linked-repo command needs JIRA Ticket ID"
   else
-    echo-yellow "Creating JIRA Ticket: $1, React and Main Repo Directory"
+    _echo_yellow "Creating JIRA Ticket: $1, React and Main Repo Directory"
     # main-refresh-repo
     cd $HOME$NUTANIX_CLONED_MAIN_DIR
     git pull
@@ -346,16 +346,16 @@ function ticket-create-linked-repo() {
 function ticket-create-main-repo() {
   if [ -z "$1" ]
   then
-    echo-red "ticket-main-repo command needs JIRA Ticket ID"
+    _echo_red "ticket-main-repo command needs JIRA Ticket ID"
   else
-    echo-yellow "Creating JIRA Ticket: $1, Main Repo Directory"
+    _echo_yellow "Creating JIRA Ticket: $1, Main Repo Directory"
     # Creating DIR
     mkdir $HOME$NUTANIX_MAIN_WORKDIR/$1
-    echo-yellow "Created Directory $HOME$NUTANIX_MAIN_WORKDIR/$1"
+    _echo_yellow "Created Directory $HOME$NUTANIX_MAIN_WORKDIR/$1"
     # Setting up
     cd $HOME$NUTANIX_MAIN_WORKDIR/$1
     # main-fresh-setup steps manual
-    echo-yellow "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
+    _echo_yellow "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
     cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
     cd $NUTANIX_BACKBONE_REPO_NAME
     git checkout prismui-master
@@ -418,16 +418,16 @@ function ticket-delete-subroutine() {
 function ticket-delete() {
   if [ -z "$@" ]
   then
-    echo-red "ticket-delete command needs atleast 1 directory from: $NUTANIX_MAIN_WORKDIR"
+    _echo_red "ticket-delete command needs atleast 1 directory from: $NUTANIX_MAIN_WORKDIR"
   else
-    echo-blue "Executing Ticket deletions for:"
+    _echo_blue "Executing Ticket deletions for:"
     ITER=1
     for I in $@
     do
-      echo-yellow "${ITER}. ${I}"
+      _echo_yellow "${ITER}. ${I}"
       ITER=$(expr $ITER + 1)
     done
-    echo-blue "\nYou'll receive an alert when finished."
+    _echo_blue "\nYou'll receive an alert when finished."
     (ticket-delete-subroutine $@ &)
   fi
 }
@@ -443,7 +443,7 @@ function ticket() {
 #END
 
 function ticket-list() {
-  echo-yellow "Ticket Directories:"
+  _echo_yellow "Ticket Directories:"
   python $RC_DIR/ticket_util/ticket_list.py $HOME$NUTANIX_MAIN_WORKDIR $HOME$NUTANIX_REACT_WORKDIR
   printf "\n\n"
 }
@@ -493,7 +493,7 @@ function main-reset() {
   branch_name=${branch_name##refs/heads/}
   branch_name=${branch_name:-HEAD}
 
-  echo-yellow "Reseting main repo to: $branch_name"
+  _echo_yellow "Reseting main repo to: $branch_name"
   main-nav
   git fetch origin
   git reset --hard origin/$branch_name
@@ -530,7 +530,7 @@ function rntnx-reset() {
   branch_name=${branch_name##refs/heads/}
   branch_name=${branch_name:-HEAD}
 
-  echo-yellow "Reseting $NUTANIX_REACT_REPO_NAME repo to: $branch_name"
+  _echo_yellow "Reseting $NUTANIX_REACT_REPO_NAME repo to: $branch_name"
   rntnx-nav
   cd services
   cp my-local-dev.js /tmp/
@@ -540,13 +540,13 @@ function rntnx-reset() {
 
   cp /tmp/my-local-dev.js .
 
-  echo-green "Reseting $NUTANIX_REACT_REPO_NAME repo to: $branch_name, successful!"
+  _echo_green "Reseting $NUTANIX_REACT_REPO_NAME repo to: $branch_name, successful!"
   rntnx-which-main-repo
 }
 #END
 
 function main-copy-here() {
-  echo-yellow "Copying: $NUTANIX_BACKBONE_REPO_NAME repo from: $HOME$NUTANIX_CLONED_MAIN_DIR"
+  _echo_yellow "Copying: $NUTANIX_BACKBONE_REPO_NAME repo from: $HOME$NUTANIX_CLONED_MAIN_DIR"
   cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
 }
 #END
@@ -556,7 +556,7 @@ function main-complete-setup() {
   branch_name=${branch_name##refs/heads/}
   branch_name=${branch_name:-HEAD}
 
-  echo-yellow "Checking out main repo to: $branch_name"
+  _echo_yellow "Checking out main repo to: $branch_name"
   git checkout $branch_name
   main-npm-setup
   main-pc-config
@@ -566,9 +566,9 @@ function main-complete-setup() {
 
 function main-info() {
   main-nav
-  echo-yellow "PC/Xi Proxy IP:"
+  _echo_yellow "PC/Xi Proxy IP:"
   cat prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js | grep proxyHost
-  echo-yellow "NTNX SubApp Version:"
+  _echo_yellow "NTNX SubApp Version:"
   cat ./prism/aphrodite/package.json | grep ntnx-react-ui-app
 }
 #END
@@ -638,7 +638,7 @@ function main-run-pc() {
   main-nav
   if [ -z "$1" ]
   then
-    echo-yellow "No input provided. Using current config:"
+    _echo_yellow "No input provided. Using current config:"
     cat prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
     cd prism/aphrodite/
     npm run devPC
@@ -647,7 +647,7 @@ function main-run-pc() {
     INPUT=$1
     if valid_ip $INPUT
     then
-      echo-yellow "Direct IP provided as input: $INPUT"
+      _echo_yellow "Direct IP provided as input: $INPUT"
             config_text="
       'use strict';
       
@@ -780,7 +780,7 @@ function main-conflict-resolver() {
   NO_ARGS=0
   if [ $# -eq "$NO_ARGS" ];
   then
-    echo-red "Usage: <Input URL to patch> <Branch (optional)>"
+    _echo_red "Usage: <Input URL to patch> <Branch (optional)>"
     return
   fi
 
@@ -790,7 +790,7 @@ function main-conflict-resolver() {
   fi
 
   echo ""
-  echo-blue "Conflict Resolver:"
+  _echo_blue "Conflict Resolver:"
   echo "Patch URL: $1"
   echo "Branch: $BRANCH_NAME"
   echo ""
@@ -818,10 +818,10 @@ function main-conflict-resolver() {
     DELETE_DIR_ITEM="$WORKING_BASE_PATH/${arrDirs[i]}"
     THISDIR=$(pwd)
     if [[ $THISDIR == *"$NUTANIX_COMMIT_DIR"* ]]; then
-      echo-yellow "Deleting: $DELETE_DIR_ITEM"
+      _echo_yellow "Deleting: $DELETE_DIR_ITEM"
       rm -rf "${arrDirs[i]}" &
       else
-      echo-red "Illegal delete path: "
+      _echo_red "Illegal delete path: "
     fi
   done
 
@@ -853,7 +853,7 @@ function main-get-patch() {
   if [ "$#" -eq 1 ]
   then
     eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
-    echo-yellow "Copying pre-cloned: $NUTANIX_BACKBONE_REPO_NAME repo from: $HOME$NUTANIX_CLONED_MAIN_DIR"
+    _echo_yellow "Copying pre-cloned: $NUTANIX_BACKBONE_REPO_NAME repo from: $HOME$NUTANIX_CLONED_MAIN_DIR"
     cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
     cd $NUTANIX_BACKBONE_REPO_NAME
     git checkout prismui-master
@@ -949,11 +949,11 @@ module.exports = {
 function gerrit-push() {
   if [ -z "$1" ]
   then
-    echo-red "gerrit-push command needs changeID to push"
+    _echo_red "gerrit-push command needs changeID to push"
   else
-    echo-yellow "Pushing gerrit change to ref: $1"
+    _echo_yellow "Pushing gerrit change to ref: $1"
     git commit --amend --no-edit
-    echo-yellow "git push origin HEAD:refs/changes/$1"
+    _echo_yellow "git push origin HEAD:refs/changes/$1"
     git push origin HEAD:refs/changes/$1
   fi
 }
@@ -962,9 +962,9 @@ function gerrit-push() {
 function git-new-push() {
   if [ -z "$1" ]
   then
-    echo-red "gerrit-push command needs a <Branch Name> with no whitespace."
+    _echo_red "gerrit-push command needs a <Branch Name> with no whitespace."
   else
-    echo-yellow "Pushing gerrit change to ref: $1"
+    _echo_yellow "Pushing gerrit change to ref: $1"
     git add .
     git checkout -b $1
     git commit -m "$1"
@@ -982,7 +982,7 @@ function gerrit-new-push() {
   branch_name=${branch_name##refs/heads/}
   branch_name=${branch_name:-HEAD}
 
-  echo-yellow "Gerrit New CR with base branch: $branch_name"
+  _echo_yellow "Gerrit New CR with base branch: $branch_name"
   gitdir=$(git rev-parse --git-dir); scp -p -P 29418 $GERRIT_USERNAME@gerrit.eng.nutanix.com:hooks/commit-msg ${gitdir}/hooks/
   git commit --amend --no-edit
   git push origin HEAD:refs/for/$branch_name
@@ -992,7 +992,7 @@ function gerrit-new-push() {
 function gerrit-patch() {
   if [ -z "$1" ]
   then
-    echo-red "gerrit-patch command needs changeID to push"
+    _echo_red "gerrit-patch command needs changeID to push"
   else
     git add .
     git commit --amend --no-edit
@@ -1007,7 +1007,7 @@ function gerrit-new-push-x() {
   branch_name=${branch_name##refs/heads/}
   branch_name=${branch_name:-HEAD}
 
-  echo-yellow "Gerrit New CR with base branch: $branch_name"
+  _echo_yellow "Gerrit New CR with base branch: $branch_name"
   gitdir=$(git rev-parse --git-dir); scp -p -P 29418 $GERRIT_USERNAME@gerrit.eng.nutanix.com:hooks/commit-msg ${gitdir}/hooks/
   git commit
   git push origin HEAD:refs/for/$branch_name
@@ -1053,13 +1053,13 @@ function ticket-switch() {
   if [[ $MYPWD == *"$NUTANIX_REACT_WORKDIR"* ]]
   then
     main-go-react-app
-    echo-yellow "Switched to linked React Repo"
+    _echo_yellow "Switched to linked React Repo"
   elif [[ $MYPWD == *"$NUTANIX_MAIN_WORKDIR"* ]]
   then
     rntnx-go-main-repo
-    echo-yellow "Switched to PrismUI Repo"
+    _echo_yellow "Switched to PrismUI Repo"
   else
-    echo-red "ticket-switch requires to be run within a ticket directory."
+    _echo_red "ticket-switch requires to be run within a ticket directory."
   fi
 }
 
@@ -1142,7 +1142,7 @@ a=($( pwd | tr '/' "\n"))
 for (( idx=${#a[@]}-1 ; idx>=0 ; idx-- )) ; do
     if [ "${a[idx]}" = "$NUTANIX_BACKBONE_REPO_NAME" ]
     then
-      echo-yellow "Backtracked >> $NUTANIX_BACKBONE_REPO_NAME"
+      _echo_yellow "Backtracked >> $NUTANIX_BACKBONE_REPO_NAME"
       break
     else
       # echo "CD .. : ${a[idx]}"
@@ -1158,7 +1158,7 @@ a=($( pwd | tr '/' "\n"))
 for (( idx=${#a[@]}-1 ; idx>=0 ; idx-- )) ; do
     if [ "${a[idx]}" = "$NUTANIX_REACT_REPO_NAME" ]
     then
-      echo-yellow "Backtracked >> $NUTANIX_REACT_REPO_NAME"
+      _echo_yellow "Backtracked >> $NUTANIX_REACT_REPO_NAME"
       break
     else
       # echo "CD .. : ${a[idx]}"
@@ -1228,12 +1228,12 @@ function valid_ip()
 function nlogin() {
   if [ -z "$1" ]
   then
-    echo-red "nlogin needs either <Cluster Tag> or <IP Address> as input"
+    _echo_red "nlogin needs either <Cluster Tag> or <IP Address> as input"
   else
     INPUT=$1
     if valid_ip $INPUT
     then
-      echo-yellow "Logging in to: $INPUT:: ssh nutanix@$INPUT"
+      _echo_yellow "Logging in to: $INPUT:: ssh nutanix@$INPUT"
       ssh-keyscan -H $INPUT >> ~/.ssh/known_hosts 2> /dev/null
       sshpass -p nutanix/4u ssh nutanix@$INPUT
     else
@@ -1245,7 +1245,7 @@ function nlogin() {
         return
       else
         IP=$(cluster get_ip $INPUT)
-        echo-yellow "Logging in to: $IP:: ssh nutanix@$IP"
+        _echo_yellow "Logging in to: $IP:: ssh nutanix@$IP"
         ssh-keyscan -H $IP >> ~/.ssh/known_hosts 2> /dev/null
         sshpass -p nutanix/4u ssh nutanix@$IP
       fi
@@ -1345,7 +1345,7 @@ function hdev-mount() {
       sudo chmod 777 $LOCAL_MOUNT_PATH
     fi
 
-    echo-yellow "Mounting: $LOCAL_MOUNT_PATH"
+    _echo_yellow "Mounting: $LOCAL_MOUNT_PATH"
     if grep -qs $LOCAL_MOUNT_PATH /proc/mounts; then
 
       # # Use for Force Unmount and Mount
@@ -1353,7 +1353,7 @@ function hdev-mount() {
       sshfs -o IdentityFile=~/.ssh/hdev-mount-key.pem $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH
 
       # # Use for skip Force Unmount and Mount
-      # echo-red "Already mounted. -- Skipped"
+      # _echo_red "Already mounted. -- Skipped"
     else
       sshfs -o IdentityFile=~/.ssh/hdev-mount-key.pem $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH
     fi
@@ -1392,7 +1392,7 @@ function hdev-code() {
 #END
 
 function hdev-list() {
-  echo-blue "hdev mount list:"
+  _echo_blue "hdev mount list:"
   df -h | grep $DEV_VM_USER@$DEV_VM_IP
 }
 #END
@@ -1411,9 +1411,9 @@ hdev-mounted-dirs() {
     fi
   done
   if [ ${#ARRAY_MOUNTED[@]} -eq 0 ]; then
-    echo-yellow "No directories mounted at /mnt"
+    _echo_yellow "No directories mounted at /mnt"
   else
-    echo-yellow "Directories mounted at /mnt :"
+    _echo_yellow "Directories mounted at /mnt :"
     COUNTM=${#ARRAY_MOUNTED[@]}
     for ((i=0; i<$COUNTM; i++))
     do
