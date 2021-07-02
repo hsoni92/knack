@@ -3,7 +3,7 @@
     "username": "",
     "password": "",
     "gateway_index": 10,
-    "openconnect_path": "/home/himanshu/openconnect",
+    "openconnect_path": "",
     "isAuthAppOkta": false
   },
   "devvm": {

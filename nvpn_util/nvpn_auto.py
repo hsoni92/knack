@@ -36,6 +36,11 @@ gateways = [
   # 13
   'Bengaluru PTP']
 
+def mask_output(input):
+  l=[]
+  l=["*" if input.index(i)%2==0 else i for i in input ]
+  return("".join(l))
+
 file_path = os.path.realpath(__file__)
 config_path = file_path.replace('nvpn_util/nvpn_auto.py', 'local-config.json')
 # print config_path
@@ -100,7 +105,7 @@ try:
     input_sequence = ['yes', username, password, current_gateway, 'yes', password, challenge_code]
 
   print "\n\n"
-  print(tabulate([[username, password, current_gateway, challenge_code]],['User', 'Password', 'Gateway', 'Challenge Code']))
+  print(tabulate([[username, mask_output(password), current_gateway, challenge_code]],['User', 'Password', 'Gateway', 'Challenge Code']))
 
   index = 1
   print "\nAuto Input Sequence:"
