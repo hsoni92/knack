@@ -13,8 +13,12 @@ const COMMON_CONST = {
     CLUSTER_TABLE: 'hshell_cluster'
 };
 
+const COLORS = {
+    CYAN: { r: 128, g: 222, b: 255 }
+}
+
 function fontTile(text, rgb = []) {
-    let r = 0, g = 0, b = 255;
+    let { r, g, b } = COLORS.CYAN;
     if (rgb.length !== 0) {
         r = rgb[0];
         g = rgb[1];
