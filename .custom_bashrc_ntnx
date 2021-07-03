@@ -453,9 +453,7 @@ function ticket() {
 #END
 
 function ticket-list() {
-  _echo_yellow "Ticket Directories:"
   node $RC_DIR/app_util/ticket-list.js $HOME$NUTANIX_MAIN_WORKDIR $HOME$NUTANIX_REACT_WORKDIR
-  printf "\n\n"
 }
 #END
 
