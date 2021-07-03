@@ -45,6 +45,21 @@ function wait_internet() {
 }
 #END
 
+function wait_ntnx_remote() {
+  MSG="Waiting for NTNX remote site to be reachable"
+  echo "$MSG: 0s"
+  start=0
+  while ! timeout 0.2 ping -c 1 -n fetch-gerrit.dyn.nutanix.com &> /dev/null
+  do
+    start=$(($start+1))
+    echo -e "\e[1A\e[K$MSG: $start""s elapsed"
+    sleep 2
+  done
+  echo -e "\e[1A\e[K$MSG: $start""s Connected"
+  printf "\n"
+}
+#END
+
 function nvpn() {
   echo ""
   _echo_blue "Connecting to Nutanix VPN"
@@ -312,6 +327,7 @@ function ticket-create-linked-repo() {
   then
     _echo_red "ticket-linked-repo command needs JIRA Ticket ID"
   else
+    wait_ntnx_remote
     _echo_yellow "Creating JIRA Ticket: $1, React and Main Repo Directory"
     # main-refresh-repo
     cd $HOME$NUTANIX_CLONED_MAIN_DIR
@@ -486,6 +502,7 @@ function main-npm-setup() {
 #END
 
 function main-clone() {
+  wait_ntnx_remote
   echo "cloning $NUTANIX_BACKBONE_REPO_NAME.git repo"
   git clone https://fetch-gerrit.dyn.nutanix.com/a/$NUTANIX_BACKBONE_REPO_NAME
   cd $NUTANIX_BACKBONE_REPO_NAME
@@ -803,6 +820,8 @@ function main-conflict-resolver() {
   echo ""
   eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
 
+  wait_ntnx_remote
+
   # Refresh both clones
   cd
   cd $HOME$NUTANIX_CLONED_MAIN_DIR
@@ -860,6 +879,7 @@ function main-get-patch() {
   if [ "$#" -eq 1 ]
   then
     eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
+    wait_ntnx_remote
     _echo_yellow "Copying pre-cloned: $NUTANIX_BACKBONE_REPO_NAME repo from: $HOME$NUTANIX_CLONED_MAIN_DIR"
     cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
     cd $NUTANIX_BACKBONE_REPO_NAME
@@ -886,6 +906,7 @@ function main-get-patch-branch() {
   if [ "$#" -eq 2 ]
   then
     eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
+    wait_ntnx_remote
     echo "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
     cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
     cd $NUTANIX_BACKBONE_REPO_NAME
@@ -958,6 +979,7 @@ function gerrit-push() {
   then
     _echo_red "gerrit-push command needs changeID to push"
   else
+    wait_ntnx_remote
     _echo_yellow "Pushing gerrit change to ref: $1"
     git commit --amend --no-edit
     _echo_yellow "git push origin HEAD:refs/changes/$1"
@@ -981,6 +1003,7 @@ function git-new-push() {
 #END
 
 function gerrit-new-push() {
+  wait_ntnx_remote
   gerrit-msg-format
   git add .
   git commit
@@ -993,36 +1016,6 @@ function gerrit-new-push() {
   gitdir=$(git rev-parse --git-dir); scp -p -P 29418 $GERRIT_USERNAME@gerrit.eng.nutanix.com:hooks/commit-msg ${gitdir}/hooks/
   git commit --amend --no-edit
   git push origin HEAD:refs/for/$branch_name
-}
-#END
-
-function gerrit-patch() {
-  if [ -z "$1" ]
-  then
-    _echo_red "gerrit-patch command needs changeID to push"
-  else
-    git add .
-    git commit --amend --no-edit
-    gerrit-push $1
-  fi
-}
-#END
-
-function gerrit-new-push-x() {
-  # Get Branch Name:
-  branch_name=$(git symbolic-ref -q HEAD)
-  branch_name=${branch_name##refs/heads/}
-  branch_name=${branch_name:-HEAD}
-
-  _echo_yellow "Gerrit New CR with base branch: $branch_name"
-  gitdir=$(git rev-parse --git-dir); scp -p -P 29418 $GERRIT_USERNAME@gerrit.eng.nutanix.com:hooks/commit-msg ${gitdir}/hooks/
-  git commit
-  git push origin HEAD:refs/for/$branch_name
-}
-#END
-
-function gerrit-try-change() {
-  <git fetch link> -b gerrit-try
 }
 #END
 
@@ -1044,14 +1037,6 @@ function rntnx-fresh-setup() {
   cd $NUTANIX_REACT_REPO_NAME/services
   npm install
   npm run watch
-}
-#END
-
-function gt-rebase-master() {
-  git checkout master
-  git pull origin master
-  git checkout $1
-  git merge origin master
 }
 #END
 
@@ -1121,25 +1106,6 @@ function main-build-test() {
   npm run buildPC
   npm run devCheckPC
   main-nav
-}
-#END
-
-alias nssh='ssh -i $HOME/Dropbox/nutanix -l nutanix -o UserKnownHostsFile=/dev/null -o CheckHostIp=no -o StrictHostKeyChecking=no'
-
-function anc-login() {
-  nssh core@10.15.28.197
-}
-#END
-
-function memory-cleaner() {
-while true
-do
-  #!/bin/bash
-  # Note, we are using "echo 3", but it is not recommended in production instead use "echo 1"
-  # echo "echo 3 > /proc/sys/vm/drop_caches"
-  sh ~/clearcache.sh
-  echo "Memory Cleanup Done."
-done
 }
 #END
 
