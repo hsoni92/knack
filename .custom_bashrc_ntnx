@@ -47,21 +47,6 @@ function wait_internet() {
 }
 #END
 
-function wait_ntnx_remote() {
-  MSG="Waiting for NTNX remote site to be reachable"
-  echo "$MSG: 0s"
-  start=0
-  while ! timeout 0.2 ping -c 1 -n fetch-gerrit.dyn.nutanix.com &> /dev/null
-  do
-    start=$(($start+1))
-    echo -e "\e[1A\e[K$MSG: $start""s elapsed"
-    sleep 2
-  done
-  echo -e "\e[1A\e[K$MSG: $start""s Connected"
-  printf "\n"
-}
-#END
-
 function nvpn() {
   echo ""
   _echo_blue "Connecting to Nutanix VPN"

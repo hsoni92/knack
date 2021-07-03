@@ -74,6 +74,21 @@ function openconnect-install() {
   # sudo ./openconnect --protocol=gp  gp.nutanix.com
 }
 
+function wait_ntnx_remote() {
+  MSG="Waiting for NTNX remote site to be reachable"
+  echo "$MSG: 0s"
+  start=0
+  while ! timeout 0.2 ping -c 1 -n fetch-gerrit.dyn.nutanix.com &> /dev/null
+  do
+    start=$(($start+1))
+    echo -e "\e[1A\e[K$MSG: $start""s elapsed"
+    sleep 2
+  done
+  echo -e "\e[1A\e[K$MSG: $start""s Connected"
+  printf "\n"
+}
+#END
+
 function ssh-util-gen() {
   ssh-keygen
 }
@@ -258,6 +273,7 @@ function ots() {
 }
 
 function ntnx-one-time-setup() {
+  wait_ntnx_remote
   # Gerrit HTTP Setup:
   git config --global http.sslverify false
   touch ~/.git-credentials
