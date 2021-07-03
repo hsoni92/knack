@@ -32,6 +32,7 @@ fi
 
 
 function wait_internet() {
+  printf $YELLOW
   echo 'Waiting for Internet: 0s'
   start=0
   while ! timeout 0.2 ping -c 1 -n 8.8.8.8 &> /dev/null
@@ -42,6 +43,7 @@ function wait_internet() {
   done
   echo -e "\e[1A\e[KWaiting for Internet: $start""s Connected"
   printf "\n"
+  printf $NC
 }
 #END
 
