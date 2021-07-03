@@ -75,10 +75,12 @@ function openconnect-install() {
 }
 
 function wait_ntnx_remote() {
+  # PING_ADDRESS="fetch-gerrit.dyn.nutanix.com"
+  PING_ADDRESS="10.41.71.205"
   MSG="Waiting for NTNX remote site to be reachable"
   echo "$MSG: 0s"
   start=0
-  while ! timeout 0.2 ping -c 1 -n fetch-gerrit.dyn.nutanix.com &> /dev/null
+  while ! timeout 0.2 ping -c 1 -n $PING_ADDRESS &> /dev/null
   do
     start=$(($start+1))
     echo -e "\e[1A\e[K$MSG: $start""s elapsed"
