@@ -1145,23 +1145,16 @@ function cluster() {
       then
         echo "Cluster add operation canceled."
       else
-        python $RC_DIR/cluster_util/init.py "add" $inputStr
+        node $RC_DIR/app_util/cluster-util.js "add" $inputStr
       fi
   else
-    python $RC_DIR/cluster_util/init.py "$@"
+    node $RC_DIR/app_util/cluster-util.js "$@"
   fi
 }
 #END
 
 function cluster-find() {
   cluster all |  grep $1
-}
-#END
-
-function cluster-edit() {
-  # sudo add-apt-repository ppa:linuxgndu/sqlitebrowser-testing
-  # sudo apt-get update && sudo apt-get install sqlitebrowser
-  sqlitebrowser $RC_DIR/cluster_util/clusters.db
 }
 #END
 
