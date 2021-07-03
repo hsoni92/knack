@@ -454,7 +454,7 @@ function ticket() {
 
 function ticket-list() {
   _echo_yellow "Ticket Directories:"
-  python $RC_DIR/ticket_util/ticket_list.py $HOME$NUTANIX_MAIN_WORKDIR $HOME$NUTANIX_REACT_WORKDIR
+  node $RC_DIR/app_util/ticket-list.js $HOME$NUTANIX_MAIN_WORKDIR $HOME$NUTANIX_REACT_WORKDIR
   printf "\n\n"
 }
 #END

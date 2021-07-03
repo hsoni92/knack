@@ -12,7 +12,18 @@ const COMMON_CONST = {
     CLUSTER_TABLE: 'hshell_cluster'
 };
 
+function fontTile(text, rgb = []) {
+    let r = 0, g = 0, b = 255;
+    if (rgb.length !== 0) {
+        r = rgb[0];
+        g = rgb[1];
+        b = rgb[2];
+    }
+    chalk.bold.rgb(r, g, b)(text)
+};
+
 module.exports = {
+    fontTile,
     pool,
     validateIPAddress: (ipaddress) => {
         if (/^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/.test(ipaddress)) {
@@ -20,7 +31,7 @@ module.exports = {
         }
         return (false);
     },
-    tableRender: (data, columnsLayout = null) => {
+    tableRender: (data, columnsLayout = null, title = null) => {
         const tableConfig = {
             border: getBorderCharacters(`norc`),
             columnDefault: {
@@ -49,7 +60,15 @@ module.exports = {
         if (columnsLayout) {
             tableConfig.columns = columnsLayout.columns;
         }
+        console.log("\n");
+        console.log("\n");
+        if (title) {
+            console.log(`${fontTile(title)} : ${data.length}`);
+        }
+        console.log("\n");
         console.log(table(data, tableConfig));
+        console.log("\n");
+        console.log("\n");
     },
     getClusterTable: (done) => {
         pool.getConnection(function (err, connection) {

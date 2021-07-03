@@ -24,9 +24,8 @@ fs.readdir(prismuiPath, (e, prismfiles) => {
             if (reactFiles.includes(dir)) {
                 hasPrismui = tick;
             }
-            
             tableData.push([index, dir, hasPrismui, hasReact]);
         });
-        tableRender(tableData);
+        tableRender(tableData, null, 'Ticket List');
     });
 });
