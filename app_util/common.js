@@ -14,6 +14,12 @@ const COMMON_CONST = {
 
 module.exports = {
     pool,
+    validateIPAddress: (ipaddress) => {
+        if (/^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/.test(ipaddress)) {
+            return (true);
+        }
+        return (false);
+    },
     tableRender: (data, columnsLayout = null) => {
         const tableConfig = {
             border: getBorderCharacters(`norc`),
@@ -56,6 +62,14 @@ module.exports = {
     getClusterFromIP: (ip, done) => {
         pool.getConnection(function (err, connection) {
             connection.query(`SELECT * FROM ${COMMON_CONST.CLUSTER_TABLE} WHERE ip='${ip}'`, (error, results, fields) => {
+                connection.destroy();
+                return done(error, results, fields);
+            });
+        });
+    },
+    getIPFromTag: (tag, done) => {
+        pool.getConnection(function (err, connection) {
+            connection.query(`SELECT * FROM ${COMMON_CONST.CLUSTER_TABLE} WHERE tag LIKE '%${tag}%'`, (error, results, fields) => {
                 connection.destroy();
                 return done(error, results, fields);
             });

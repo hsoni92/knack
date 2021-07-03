@@ -4,9 +4,11 @@ const chalk = require('chalk');
 const {
     getClusterTable,
     getClusterFromIP,
+    getIPFromTag,
     deleteClusterFromIP,
     addClusterRow,
     tableRender,
+    validateIPAddress,
 } = require('./common.js');
 
 const columnsLayout = {
@@ -31,15 +33,26 @@ const columnsLayout = {
     ]
 };
 
-function param_validation(param, narg_expected, error_detail) {
-    // # dont consider empty element as param input
-    // while("" in param) :
-    //   param.remove("")
-    // if (narg_expected != len(param)):
-    //   print error_detail
-    //   sys.exit()
-    // return param
+function param_validation(paramArray, inpusExpectedArray) {
+    let error = false;
+    const expectedStr = inpusExpectedArray.join(', ');
+    const nonEmptyParams = [];
+    paramArray.forEach(param => {
+        if (param !== "") {
+            nonEmptyParams.push(paramArray);
+        }
+    });
+    let providedStr = nonEmptyParams.join(', ');
+    providedStr = (providedStr === "") ? "None" : providedStr;
 
+    if (nonEmptyParams.length !== inpusExpectedArray.length) {
+        error = true;
+        console.log(`\n\nInsufficient Inputs:\n\nExpected Args: ${expectedStr}\nProvided: ${providedStr}\n\n`);
+    }
+
+    if (error) {
+        process.exit();
+    }
 }
 
 function show_all_cluster() {
@@ -60,8 +73,8 @@ function show_all_cluster() {
 
 
 
-function show_cluster(IP) {
-    getClusterFromIP(IP, (error, results, fields) => {
+function show_cluster(ip) {
+    getClusterFromIP(ip, (error, results, fields) => {
         if (error) throw error;
         const tableData = [];
         tableData.push(["IP Address", "Owner", "Type", "Tag"]);
@@ -73,17 +86,45 @@ function show_cluster(IP) {
 }
 
 
-function warn_multiple_cluster_ip_by_desc(param) {
-    //    desc to check conflic or no ips, return table
+function warn_multiple_ips_by_tag(tag) {
+    getIPFromTag(tag, (error, results, fields) => {
+        const tableData = [];
+        tableData.push(["IP Address", "Owner", "Type", "Tag"]);
+        if (results.length === 1) {
+            console.log(`\nMatching IP Address Found: ${results[0].ip}\n`);
+            return;
+        }
+        if (results.length > 0) {
+            results.forEach(row => {
+                tableData.push([row.ip, row.owner, row.type, row.tag]);
+            });
+            console.log(`\nWARNING: Multiples IP Addresses were found for Tag: ${tag}.
+            \n\nConflicting IP Addresses list:\n`);
+            tableRender(tableData, columnsLayout);
+            console.log(`\nUsing First: ${results[0].ip}\n`);
+            return;
+        }
+        if (results.length === 0) {
+            console.log(`\nNo Matching IP Address found for Tag: ${tag}\n`);
+            return;
+        }
+        return;
+    })
 }
 
 
-function get_cluster_ip_by_tag(param) {
-    //   desc to ip
+function get_ip_from_tag(tag) {
+    getIPFromTag(tag, (error, results, fields) => {
+        if (results.length > 0) {
+            console.log(results[0].ip);
+            return;
+        }
+        return;
+    })
 }
 
-function delete_cluster(param) {
-    deleteClusterFromIP(param[0], (error, results, fields) => {
+function delete_cluster(ip) {
+    deleteClusterFromIP(ip, (error, results, fields) => {
         if (error) throw error;
         console.log(`${results.affectedRows} rows deleted.`)
         show_all_cluster();
@@ -92,9 +133,18 @@ function delete_cluster(param) {
 
 
 function add_cluster(param_list) {
+    const temp = param_list;
+    param_list = [];
+    temp.forEach(param => {
+        param_list.push(param.trim());
+    });
+    if (!validateIPAddress(param_list[0])) {
+        console.log(`'${param_list[0]}' is not a valid IP Address`);
+        process.exit();
+    }
     addClusterRow(param_list, (error, results, fields) => {
         if (error) {
-            if(error.errno==1062){
+            if (error.errno == 1062) {
                 console.error(`IP Address ${param_list[0]} already exists`);
                 show_cluster(param_list[0]);
                 return;
@@ -121,34 +171,44 @@ function arg_parser() {
         'add',
         'delete'
     ];
+    const validInputStr = valid_inputs.join("\n");
     if (nargs === 0) {
-        console.log(`No Inputs given. Try below commands: ${valid_inputs}`);
+        console.log(`No command given.\n\nTry these commands:\n\n${validInputStr}\n\n`);
         return;
     };
     command = largs[0];
     largs.shift();
     params = largs;
 
-    console.log(`command received: ${command}`);
-    console.log(`params received:  ${params}`);
     switch (command) {
         case valid_inputs[0]:
             show_all_cluster();
             break;
         case valid_inputs[1]:
-            warn_multiple_cluster_ip_by_desc()
+            // Example: 7.7.7.7
+            const tagw = params[0] || "";
+            param_validation([tagw], ["Tag"]);
+            warn_multiple_ips_by_tag(tagw.trim())
             break;
         case valid_inputs[2]:
-            get_cluster_ip_by_tag()
+            // Example: xi-new
+            const tag = params[0] || "";
+            param_validation([tag], ["Tag"]);
+            get_ip_from_tag(tag.trim())
             break;
         case valid_inputs[3]:
-            // Example: '10.5.3.48', 'Himanshu Soni', 'PC', 'DESC something'
-            const parsed_params = params[0].split("|")
+            // Example: "7.7.7.5 | Himanshu | PC | him-1"
+            const compositeInput = params[0] || "";
+            param_validation([compositeInput], ["'IP Address|Owner|Type|Tag'"]);
+            const parsed_params = params[0].split("|");
+            param_validation(parsed_params, ["IP Address", "Owner", "Type", "Tag"]);
             add_cluster(parsed_params)
             break;
         case valid_inputs[4]:
             // Example: 10.5.4.3
-            delete_cluster(params)
+            const ip = params[0] || "";
+            param_validation([ip], ["IP Address"]);
+            delete_cluster(ip.trim())
             break;
         default:
             console.log(`No Inputs given.\n\nTry below commands: ${valid_inputs}\n\n`);
