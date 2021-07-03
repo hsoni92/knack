@@ -33,6 +33,10 @@ module.exports = {
         return (false);
     },
     tableRender: (data, columnsLayout = null, title = null) => {
+        let tableEntries = data.length;
+        if (data.length > 0) {
+            tableEntries = tableEntries - 1;
+        }
         const tableConfig = {
             border: getBorderCharacters(`norc`),
             columnDefault: {
@@ -64,7 +68,7 @@ module.exports = {
         console.log("\n");
         console.log("\n");
         if (title) {
-            console.log(`${fontTile(title)} : ${data.length}`);
+            console.log(`${fontTile(title)} : ${tableEntries}`);
         }
         console.log("\n");
         console.log(table(data, tableConfig));
