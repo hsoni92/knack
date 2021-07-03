@@ -66,13 +66,11 @@ module.exports = {
             tableConfig.columns = columnsLayout.columns;
         }
         console.log("\n");
-        console.log("\n");
         if (title) {
             console.log(`${fontTile(title)} : ${tableEntries}`);
+            console.log("\n");
         }
-        console.log("\n");
         console.log(table(data, tableConfig));
-        console.log("\n");
         console.log("\n");
     },
     getClusterTable: (done) => {
