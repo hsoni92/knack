@@ -1,4 +1,5 @@
 const mysql = require('mysql');
+const chalk = require('chalk');
 const { table, getBorderCharacters } = require('table');
 
 const pool = mysql.createPool({
@@ -19,7 +20,7 @@ function fontTile(text, rgb = []) {
         g = rgb[1];
         b = rgb[2];
     }
-    chalk.bold.rgb(r, g, b)(text)
+    return chalk.bold.rgb(r, g, b)(text);
 };
 
 module.exports = {
