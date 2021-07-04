@@ -1,32 +1,39 @@
 #!/bin/bash -i
 
 # Dependencies
-sudo apt-get update
-sudo apt-get install curl -y
-sudo apt-get install git -y
-sudo apt-get install python -y
-sudo apt-get install xterm -y
-sudo apt-get install subl -y
-sudo apt-get install xclip -y
-sudo apt-get install pip -y
-sudo apt-get install snap -y
-sudo apt-get install jq -y
-sudo apt-get install meld -y
-sudo apt-get install figlet -y
-pip install tabulate
-# Todo: vscode install
+function install-dependencies() {
+  sudo apt-get update
+  sudo apt-get install curl -y
+  sudo apt-get install git -y
+  sudo apt-get install xterm -y
+  sudo apt-get install subl -y
+  sudo apt-get install xclip -y
+  sudo apt-get install snap -y
+  sudo apt-get install jq -y
+  sudo apt-get install meld -y
+  sudo apt-get install figlet -y
+  # Todo: vscode install
+}
 
-MYPWD=$(pwd)
-rm -rf custom-bash-downloaded
-TOKEN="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"
-git clone https://${TOKEN}:x-oauth-basic@github.com/hsoni92/custom-bash.git custom-bash-downloaded/custom-bash
-rm -rf $HOME/custom-bash
-mv custom-bash-downloaded/custom-bash $HOME/
-cp $HOME/custom-bash/local-config.sample.json $HOME/custom-bash/local-config.json
-rm -rf custom-bash-downloaded
-cd $MYPWD
 
-echo "
+# =================================================
+# Direct run section -- not executed while sourcing
+# =================================================
+if [ "${BASH_SOURCE[0]}" -ef "$0" ]
+then
+  install-dependencies
+  
+  MYPWD=$(pwd)
+  rm -rf custom-bash-downloaded
+  TOKEN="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"
+  git clone https://${TOKEN}:x-oauth-basic@github.com/hsoni92/custom-bash.git custom-bash-downloaded/custom-bash
+  rm -rf $HOME/custom-bash
+  mv custom-bash-downloaded/custom-bash $HOME/
+  cp $HOME/custom-bash/local-config.sample.json $HOME/custom-bash/local-config.json
+  rm -rf custom-bash-downloaded
+  cd $MYPWD
+
+  echo "
 I. Include(Copy) this custom source in ~/.bashrc
 ==========================================
 Edit .bashrc using: sudo gedit ~/.bashrc
@@ -47,3 +54,5 @@ II. Source the bashrc after changes
 ===================================
 Run: source ~/.bashrc
 "
+  exit 1
+fi
