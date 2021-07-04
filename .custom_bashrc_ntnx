@@ -1136,7 +1136,7 @@ function cluster() {
     fi
   elif [ $1 = "find" ]
   then
-    cluster list |  grep $1
+    cluster list |  grep $2
   else
     node $RC_DIR/app_util/cluster-util.js "$@"
   fi
