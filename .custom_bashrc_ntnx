@@ -1133,8 +1133,9 @@ function cluster() {
         echo "Cluster add operation canceled."
       else
         node $RC_DIR/app_util/cluster-util.js "add" $inputStr
-      fi
+    fi
   elif [ $1 = "find" ]
+  then
     cluster list |  grep $1
   else
     node $RC_DIR/app_util/cluster-util.js "$@"
