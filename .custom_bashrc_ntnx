@@ -22,6 +22,10 @@ then
   complete -W "${_main_workdir_options}" 'ticket-code'
 fi
 
+clusterOptionsArray=("list add delete find")
+clusterOptions="${clusterOptionsArray[@]}";
+clusterOptions=${clusterOptions// /" "}
+complete -W "${clusterOptions}" 'cluster'
 
 # ------------------------------
 # Custom Functions start here:
@@ -1130,14 +1134,11 @@ function cluster() {
       else
         node $RC_DIR/app_util/cluster-util.js "add" $inputStr
       fi
+  elif [ $1 = "find" ]:
+    cluster list |  grep $1
   else
     node $RC_DIR/app_util/cluster-util.js "$@"
   fi
-}
-#END
-
-function cluster-find() {
-  cluster all |  grep $1
 }
 #END
 
