@@ -1,5 +1,45 @@
+const prompt = require('prompt');
 const path = require('path');
 const fs = require("fs");
+const child_process = require('child_process');
+const {
+  tableRender,
+  fonts
+} = require('./common.js');
+
+const columnsLayout = {
+  columns: [
+    {
+      width: 5,
+      alignment: 'left'
+    },
+    {
+      width: 20,
+      alignment: 'left'
+    }
+  ]
+};
+
+const columnsLayoutUser = {
+  columns: [
+    {
+      width: 20,
+      alignment: 'left'
+    },
+    {
+      width: 20,
+      alignment: 'left'
+    },
+    {
+      width: 20,
+      alignment: 'left'
+    },
+    {
+      width: 20,
+      alignment: 'left'
+    }
+  ]
+};
 
 const gateways = [
   // 0
@@ -31,25 +71,25 @@ const gateways = [
   // 13
   'Bengaluru PTP']
 
-function mask_output(input){
-//   l=[]
-//   l=["*" if (input.index(i)>2 and input.index(i)<(len(input)-2)) else i for i in input ]
-//   return("".join(l))
+function mask_output(input) {
+  const temp = input.split('');
+  let output = '';
+  temp.forEach(() => {
+    output = output + '*';
+  });
+  return output;
 }
 
 const file_path = __filename;
 config_path = file_path.replace('app_util/nvpn-util.js', 'local-config.json')
 
 if (!fs.existsSync(config_path)) {
-    console.log(`Config file not found at ${config_path}`);
-    process.exit()
+  console.log(`Config file not found at ${config_path}`);
+  process.exit()
 }
 
 const config = require(config_path);
 const config_data = config['nvpn'];
-// console.log(config['nvpn']);
-
-
 
 // // Set these variables
 // // ===================
@@ -60,61 +100,74 @@ const openconnect_path = config_data['openconnect_path']
 const isAuthAppOkta = config_data['isAuthAppOkta']
 // // ===================
 
-// challenge_code = raw_input('Challenge code{ ')
+const promptText = isAuthAppOkta ? 'Okta Challenge Code' : 'Google Authenticator Challenge Code'
+const properties = [
+  {
+    description: ` ${promptText}`,
+    name: 'challenge',
+    validator: /[0-9]/,
+    type: 'integer',
+    required: true,
+    warning: 'Challege code must only contain digits'
+  }
+];
 
-// isdir = os.path.isdir(path)
-// if not isdir{
-//   print "OpenConnect Directory Not Found{ %s" % path
-//   sys.exit()
-// cmd = 'sudo %s/openconnect --protocol=gp  gp.nutanix.com' % path
+console.log('\n');
+prompt.start();
+prompt.get(properties, (err, result) => {
+  if (err) {
+    console.log(`\n\nNVPN Terminated\n\n`);
+    process.exit()
+  }
+  const challengeCode = result.challenge;
+  console.log(`Accepted: ${challengeCode}\n`);
 
-// print 'Nutanix Gateway Options{\n'
-// gateway_indexes = []
-// selected_gateway = []
-// index_count = 0
-// for gateway in gateways{
-//   gateway_indexes.append(index_count)
-//   if (index_count == config_data['gateway_index']){
-//     selected_gateway.append('Yes')
-//   else{
-//     selected_gateway.append('')
-//   index_count = index_count + 1
-// gw_tuples = []
-// for index in gateway_indexes{
-//   gw_tuples.append([
-//     gateways[index],
-//     gateway_indexes[index],
-//     selected_gateway[index]])
-// print(tabulate(gw_tuples,['Gateway', 'Index', 'Selected']))
 
-// processes = []
-// try{
-//   p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, shell=True)
+  if (!fs.existsSync(openconnect_path)) {
+    console.log(`Openconnect installation not found at: ${openconnect_path}`);
+    process.exit()
+  }
 
-//   // sequence of inputs
-//   if isAuthAppOkta{
-//     input_sequence = ['yes', username, password, current_gateway, 'yes', password, '1', challenge_code]
-//   else{
-//     input_sequence = ['yes', username, password, current_gateway, 'yes', password, challenge_code]
+  const gw_tuples = []
+  gw_tuples.push(['#', 'Gateway']);
+  gateways.forEach((gateway, index) => {
+    let gatewayIndexString = index;
+    let gatewayString = gateway;
+    if (index == config_data['gateway_index']) {
+      gatewayIndexString = fonts.text(gatewayIndexString, 'GREEN');
+      gatewayString = fonts.text(gatewayString, 'GREEN');
+    }
+    gw_tuples.push([
+      gatewayIndexString,
+      gatewayString]);
+  });
 
-//   print "\n\n"
-//   print(tabulate([[username, mask_output(password), current_gateway, challenge_code]],['User', 'Password', 'Gateway', 'Challenge Code']))
+  tableRender(gw_tuples, columnsLayout, 'Nutanix Gateway Options');
 
-//   index = 1
-//   print "\nAuto Input Sequence{"
-//   for inp in input_sequence{
-//     p.stdin.write(inp+'\n')
-//     if ((index == 3) or (index == 6)){
-//       print "[%s] %s" % (index, mask_output(inp))
-//     else{
-//       print "[%s] %s" % (index, inp)
-//     index = index + 1
-//   p.wait()
-//   print "\n\nVPN Process{\n"
-// except KeyboardInterrupt{
-//   print "VPN Closed"
-// except Exception as e{
-//   print "Error{ %s" % e
-//   p.terminate()
-//   os.system('spd-say "VPN, Disconnected"')
-//   print "VPN Disconnected"
+  // sequence of inputs defer from auth
+  const input_sequence = (isAuthAppOkta)
+    ? ['yes', username, password, current_gateway, 'yes', password, '1', challengeCode]
+    : ['yes', username, password, current_gateway, 'yes', password, challengeCode];
+
+
+  tableRender(
+    [['User', 'Password', 'Gateway', 'Challenge Code'], [username, mask_output(password), current_gateway, challengeCode]],
+    columnsLayoutUser,
+    'VPN User Configuration');
+
+  const cmd = `${openconnect_path}/openconnect`;
+  runVPN = async () => {
+    const shell = await child_process.spawn("sh", ["-c", `sudo ${cmd} --protocol=gp gp.nutanix.com`], { stdio: ['pipe', process.stdout, process.stderr] });
+    shell.stdin.setEncoding('utf-8');
+    console.log("\nAuto Input Sequence:")
+    input_sequence.forEach((input, index) => {
+      shell.stdin.write(input + '\n');
+      if ((index == 2) || (index == 5)) {
+        console.log(`${index}: ${mask_output(input)}`);
+      } else {
+        console.log(`${index}: ${input}`);
+      }
+    });
+  };
+  runVPN();
+});

@@ -1,5 +1,6 @@
 const mysql = require('mysql');
 const chalk = require('chalk');
+const _ = require('lodash');
 const { table, getBorderCharacters } = require('table');
 
 const pool = mysql.createPool({
@@ -14,21 +15,25 @@ const COMMON_CONST = {
 };
 
 const COLORS = {
-    CYAN: { r: 128, g: 222, b: 255 }
+    CYAN: { r: 128, g: 222, b: 255 },
+    WHITE: { r: 255, g: 255, b: 255 },
+    GREEN: { r: 118, g: 255, b: 3 },
+    YELLOW: { r: 255, g: 202, b: 40 },
+    RED: { r: 244, g: 67, b: 54 }
 }
 
-function fontTile(text, rgb = []) {
-    let { r, g, b } = COLORS.CYAN;
-    if (rgb.length !== 0) {
-        r = rgb[0];
-        g = rgb[1];
-        b = rgb[2];
+const fonts = {
+    text: (text, color = 'CYAN') => {
+        let { r, g, b } = (COLORS.hasOwnProperty(color))
+            ? COLORS[color]
+            : COLORS.WHITE;
+        return chalk.bold.rgb(r, g, b)(text);
     }
-    return chalk.bold.rgb(r, g, b)(text);
-};
+}
+
 
 module.exports = {
-    fontTile,
+    fonts,
     pool,
     validateIPAddress: (ipaddress) => {
         if (/^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/.test(ipaddress)) {
@@ -39,6 +44,11 @@ module.exports = {
     tableRender: (data, columnsLayout = null, title = null) => {
         let tableEntries = data.length;
         if (data.length > 0) {
+            const temp = [];
+            data[0].forEach(item => {
+                temp.push(fonts.text(item));
+            });
+            data[0] = temp;
             tableEntries = tableEntries - 1;
         }
         const tableConfig = {
@@ -71,7 +81,7 @@ module.exports = {
         }
         console.log("\n");
         if (title) {
-            console.log(`${fontTile(title)} : ${tableEntries}`);
+            console.log(`${fonts.text(title)} : ${tableEntries}`);
             console.log("\n");
         }
         console.log(table(data, tableConfig));
