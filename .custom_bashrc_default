@@ -148,7 +148,7 @@ function ubash() {
   buildversion=$(git log --pretty=format:"%h" -1)
   builddate=$(git log --pretty=format:"%ad" -1)
   printf " ${BLUE}Configuration ${NC}: $CONFIG_UPDATE_RESPONSE\n"
-  printf " ${BLUE}Configuration Status${NC}: $CONFIG_RESOLVE_RESPONSE\n"
+  printf " ${BLUE}Configuration Status ${NC}: $CONFIG_RESOLVE_RESPONSE\n"
   printf " ${BLUE}Updated to latest build ${NC}: $buildversion / $builddate\n\n\n\n"
   cd $CURRENT_PWD
   sbash
