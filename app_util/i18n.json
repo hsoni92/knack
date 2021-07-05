@@ -1,0 +1,5 @@
+{
+  "nvpn.username": "VPN Username",
+  "nvpn.password": "VPN Password",
+  "nvpn.openconnect_path": "Openconnect Installation Path"
+}

@@ -1,0 +1,278 @@
+const prompt = require('prompt');
+const path = require('path');
+const _ = require('lodash');
+const fs = require("fs");
+const {
+    fonts,
+    isJson
+} = require('./common.js');
+const {
+    resolveI18n
+} = require('./i18n.js');
+
+
+const debugging = false;
+
+const file_path = __filename;
+config_path = file_path.replace('app_util/configuration-util.js', 'local-config.json')
+config_path_sample = file_path.replace('app_util/configuration-util.js', 'local-config.sample.json')
+
+function terminate() {
+    console.log('\n\nConfiguration aborted.\n\n');
+    process.exit();
+}
+
+function debuggingConsoles(...consoleit) {
+    if (debugging) {
+        consoleit.forEach(text => {
+            console.log(text);
+        });
+    }
+}
+
+if (!fs.existsSync(config_path)) {
+    console.log(`User configurations not found at ${config_path}`);
+    terminate();
+}
+
+if (!fs.existsSync(config_path_sample)) {
+    console.log(`Base configurations not found at ${config_path_sample}`);
+    terminate();
+}
+
+let config = {};
+try {
+    config = require(config_path);
+} catch {
+    console.log(`User configurations at ${config_path} is invalid`);
+    terminate();
+}
+
+let config_sample = {};
+try {
+    config_sample = require(config_path_sample);
+} catch {
+    console.log(`Schema configurations at ${config_path_sample} is invalid`);
+    terminate();
+}
+
+if (!isJson(config)) {
+    console.log(`User configurations at ${config_path} is invalid`);
+    terminate();
+}
+if (!isJson(config_sample)) {
+    console.log(`User configurations at ${config_path_sample} is invalid`);
+    terminate();
+}
+
+function testRequiredFields(jsonData, terminateAction = true) {
+    let validationObject = {
+        isValid: true,
+        inValidAttributes: []
+    };
+    const isNotNullEmpty = (attributes) => {
+        let isValid = true;
+        let inValidAttributes = [];
+        attributes.forEach(attribute => {
+            let value = _.get(jsonData, attribute, null);
+            value = (value === "") ? null : value;
+            if (value === null) {
+                isValid = false;
+                inValidAttributes.push(attribute);
+            }
+        });
+
+        if (!isValid) {
+            if (terminateAction) {
+                console.log(`\nTest Failed: Some required fields are missing:`, inValidAttributes);
+                terminate();
+            } else {
+                console.log(fonts.text(`\n These required fields are missing:`));
+                inValidAttributes.forEach(attribute => {
+                    console.log(` ${resolveI18n(attribute)}`);
+                });
+            }
+        }
+        return { isValid, inValidAttributes };
+    }
+    const requiredSwitches = [
+        'switches.load_generic_bash',
+        'switches.load_ntnx_bash',
+        'switches.load_devvm_bash'
+    ];
+    validationObject = isNotNullEmpty(requiredSwitches);
+
+    const isNTNXBashEnabled = _.get(config, 'switches.load_ntnx_bash');
+    const isDEVVMBashEnabled = _.get(config, 'switches.load_devvm_bash');
+    let requiredFields = [];
+    const requiredFieldsDevVM = [
+        'nvpn.username',
+        'nvpn.password',
+        'nvpn.openconnect_path',
+        'devvm.ip',
+        'devvm.username'
+    ];
+    const requiredFieldsNTNX = [
+        'nvpn.username',
+        'nvpn.password',
+        'nvpn.openconnect_path',
+        'gerrit.username',
+        'gerrit.password'
+    ];
+    if (isDEVVMBashEnabled) {
+        const temp = requiredFields.concat(requiredFieldsDevVM);
+        requiredFields = _.union(temp);
+    }
+    if (isNTNXBashEnabled) {
+        const temp = requiredFields.concat(requiredFieldsNTNX);
+        requiredFields = _.union(temp);
+    }
+    debuggingConsoles(`Required fields:`, requiredFields);
+    validationObject = isNotNullEmpty(requiredFields);
+    return validationObject;
+}
+
+function updateLocalConfig() {
+    // Cleanup switches from local-config.json
+    // if the switches don't exist in local-config.sample.json
+    let config_switches = {};
+    try {
+        config_switches = Object.entries(config.switches);
+    } catch {
+        console.log(`Switches not found in configurations at ${config_path} is invalid`);
+        terminate();
+    }
+    let config_sample_switches = {};
+    try {
+        config_sample_switches = Object.entries(config_sample.switches);
+    } catch {
+        console.log(`Switches not found in configurations schema at ${config_path_sample} is invalid`);
+        terminate();
+    }
+
+    const matching_switches = {};
+    config_switches.forEach((lswitch) => {
+        config_sample_switches.forEach((sswitch) => {
+            if (lswitch[0] === sswitch[0]) {
+                matching_switches[lswitch[0]] = lswitch[1];
+            }
+        });
+    });
+    config.switches = matching_switches;
+
+    // merge local and sample jsons for any new keys added
+    const commitLocalConfigJSON = _.merge(config_sample, config);
+    if (!isJson(commitLocalConfigJSON)) {
+        console.log(`Configurations generated by the update process, seems to be invalid.`);
+        try {
+            console.log(`${commitLocalConfigJSON}`);
+        } catch { }
+        terminate();
+    }
+    // delete commitLocalConfigJSON.nvpn;
+    testRequiredFields(commitLocalConfigJSON);
+
+    let jsonString = JSON.stringify(commitLocalConfigJSON, null, 2);
+
+    // Sanitize true and false booleans
+    jsonString = jsonString.replace('"true"', true);
+    jsonString = jsonString.replace('"false"', false);
+
+    if (!isJson(jsonString)) {
+        console.log(`Local configurations commit string populated by the update process, seems to be invalid.`);
+        terminate();
+    }
+    fs.writeFile(config_path, jsonString, (err) => {
+        if (err) throw err;
+        configResolver();
+        console.log('verified');
+        debuggingConsoles(`commitLocalConfigJSON:`, commitLocalConfigJSON);
+    });
+}
+
+function configResolver() {
+    // delete config.nvpn
+    console.log(config);
+    const { isValid, inValidAttributes } = testRequiredFields(config, false);
+    if (!isValid) {
+        const properties = [];
+        inValidAttributes.forEach(attribute => {
+            properties.push(
+                {
+                    description: resolveI18n(attribute),
+                    name: attribute,
+                    required: true,
+                    warning: `Required ${resolveI18n(attribute)}`
+                }
+            );
+        })
+    
+        console.log(fonts.text('\n Auto Config Resolver will try to resolve it manually\n', 'GREEN'));
+        prompt.start();
+        prompt.get(properties, (err, result) => {
+            if (err) {
+                console.log(`\n\nAborted\n\n`);
+                process.exit()
+            }
+            inValidAttributes.forEach(attribute => {
+                config = _.set(config, attribute, result[attribute]);
+            });
+
+            let jsonString = JSON.stringify(config, null, 2);
+            // Sanitize true and false booleans
+            jsonString = jsonString.replace('"true"', true);
+            jsonString = jsonString.replace('"false"', false);
+        
+            if (!isJson(jsonString)) {
+                console.log(`Local configurations commit string populated by the resolver process, seems to be invalid.`);
+                terminate();
+            }
+            testRequiredFields(config);
+            fs.writeFile(config_path, jsonString, (err) => {
+                if (err) throw err;
+                console.log('verified');
+                debuggingConsoles(`resolvedLocalConfigJSON:`, config);
+            });
+        });
+    } else {
+        console.log('Resolver Verified');
+    }
+}
+
+(function arg_parser() {
+    const largs = process.argv.slice(2);
+    const nargs = largs.length;
+    const valid_inputs = [
+        'update',
+        'config',
+        'config_auto',
+        'config_missing'
+    ];
+    const validInputStr = valid_inputs.join("\n");
+    if (nargs === 0) {
+        console.log(`No command given.\n\nTry these commands:\n\n${validInputStr}\n\n`);
+        return;
+    };
+    const command = largs[0];
+    largs.shift();
+    const params = largs;
+
+    switch (command) {
+        case valid_inputs[0]:
+            updateLocalConfig();
+            break;
+        case valid_inputs[1]:
+            updateLocalConfig();
+            break;
+        case valid_inputs[2]:
+            updateLocalConfig();
+            break;
+        case valid_inputs[3]:
+            configResolver();
+            break;
+        default:
+            console.log(`No Inputs given.\n\nTry below commands: ${valid_inputs}\n\n`);
+            return;
+            break;
+    }
+})(1);

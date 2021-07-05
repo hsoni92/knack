@@ -1,6 +1,3 @@
-const path = require('path');
-const _ = require('lodash');
-const chalk = require('chalk');
 const {
     getClusterTable,
     getClusterFromIP,

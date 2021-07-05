@@ -15,7 +15,7 @@
     "password": ""
   },
   "switches": {
-    "python3_enabled": "false",
+    "load_devvm_bash": "false",
     "load_ntnx_bash": "false",
     "load_generic_bash": "true",
     "github_repo_prefix": "false"
