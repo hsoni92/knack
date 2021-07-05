@@ -143,7 +143,6 @@ function ubash() {
   npm install &>/dev/null
   CONFIG_UPDATE_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js update)
   CONFIG_VALIDATION_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js validate)
-  node $RC_DIR/app_util/configuration-util.js config
 
   cd $RC_DIR
   buildversion=$(git log --pretty=format:"%h" -1)
@@ -151,6 +150,7 @@ function ubash() {
   printf " ${BLUE}Configuration ${NC}: $CONFIG_UPDATE_RESPONSE\n"
   printf " ${BLUE}Configuration Status ${NC}: $CONFIG_VALIDATION_RESPONSE\n"
   printf " ${BLUE}Updated to latest build ${NC}: $buildversion / $builddate\n\n\n\n"
+  node $RC_DIR/app_util/configuration-util.js config
   cd $CURRENT_PWD
   sbash
 }
