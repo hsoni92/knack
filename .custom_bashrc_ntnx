@@ -264,12 +264,7 @@ function rntnx-test-log() {
 #END
 
 function mlimit-run() {
-  systemd-run --scope -p MemoryLimit=2500M "$@"
-}
-#END
-
-function resource-stat() {
-  ps -eo pid,ppid,cmd,%mem,%cpu --sort=-%mem | head
+  systemd-run --scope -p CPUQuota="10%" MemoryLimit=2500M "$@"
 }
 #END
 
