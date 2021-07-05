@@ -128,10 +128,6 @@ function cbash() {
   code $CONFIG_JSON
 }
 
-function cbash-update() {
-  meld $CONFIG_JSON $CONFIG_JSON_SAMPLE
-}
-
 function ubash() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR
@@ -145,6 +141,8 @@ function ubash() {
   opreset=$(git reset --hard origin/$branch_name)
   cd $RC_DIR/app_util
   npm install &>/dev/null
+  node $RC_DIR/app_util/configuration-util.js update
+  node $RC_DIR/app_util/configuration-util.js config
   cd $RC_DIR
   # echo " $opfetch"
   # echo " $opreset"
@@ -208,25 +206,8 @@ ${GREEN}I. Copy below ssh key to your Github Account:
 ssh-util-pub
 
 echo -e "
-${GREEN}II. Generate HTTPS password in gerrit > Settings
-======================================================${NC}
-We will need it in Step III 
-"
 
-echo -e "
-${GREEN}III. Setup User Accounts locally for gerrit and github
-======================================================${NC}
-
-${YELLOW}1. Fix these empty values using: cbash${NC}
-
-"
-cat $CONFIG_JSON
-
-echo -e "
-
-
-
-${YELLOW}2. Fix these using(If Incorrect):${NC}
+${YELLOW}Fix these github globals using(If Incorrect):${NC}
 
 git config --global user.name <github ntnx username>
 git config --global user.email <github ntnx email>
@@ -235,12 +216,17 @@ git config --list | grep user.name
 git config --list | grep user.email
 
 echo -e "
-${GREEN}IV. Finish all above configurations:
+${GREEN}II. Generate HTTPS password in gerrit > Settings
+======================================================${NC}
+We will need it for configuration
+"
+
+echo -e "
+${GREEN}III. Finish all above configurations:
 ======================================================${NC}
   Run:
   1. sbash
   2. ots
-
 
 "
 }

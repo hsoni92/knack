@@ -38,6 +38,7 @@ if [ "$ALL_REQUIRED_CONSTANTS_SET" = false ] ; then
   echo -e "${YELLOW}Warning: local-config.json doesn't have all the fields required. This is likely a first time setup.${NC}"
   printf "\n\n"
   gbash
+  node $RC_DIR/app_util/configuration-util.js config
   return 1 2>/dev/null
 fi
 
