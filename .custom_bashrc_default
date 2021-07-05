@@ -141,13 +141,14 @@ function ubash() {
   opreset=$(git reset --hard origin/$branch_name)
   cd $RC_DIR/app_util
   npm install &>/dev/null
-  node $RC_DIR/app_util/configuration-util.js update
-  node $RC_DIR/app_util/configuration-util.js config
+  CONFIG_UPDATE_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js update)
+  CONFIG_RESOLVE_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js config)
+
   cd $RC_DIR
-  # echo " $opfetch"
-  # echo " $opreset"
   buildversion=$(git log --pretty=format:"%h" -1)
   builddate=$(git log --pretty=format:"%ad" -1)
+  printf " ${BLUE}Configuration ${NC}: $CONFIG_UPDATE_RESPONSE\n"
+  printf " ${BLUE}Configuration Status${NC}: $CONFIG_RESOLVE_RESPONSE\n"
   printf " ${BLUE}Updated to latest build ${NC}: $buildversion / $builddate\n\n\n\n"
   cd $CURRENT_PWD
   sbash
