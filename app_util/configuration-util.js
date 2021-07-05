@@ -13,6 +13,8 @@ const {
 
 const debugging = false;
 
+// if adding a new required here:
+// update it in local-config.sample.json as well
 const requiredMain = [
     'switches.load_generic_bash',
     'switches.load_ntnx_bash',
