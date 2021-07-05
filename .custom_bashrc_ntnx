@@ -264,7 +264,7 @@ function rntnx-test-log() {
 #END
 
 function mlimit-run() {
-  systemd-run --scope -p CPUQuota="10%" MemoryLimit=2500M "$@"
+  systemd-run -p CPUQuota="20%" --scope --uid=$USER --gid=$USER -- "$@"
 }
 #END
 
@@ -272,7 +272,7 @@ function rntnx-test() {
   clear
   if [ -z "$1" ]
   then
-    systemd-run --scope -p MemoryLimit=2000M npm test -- -u
+    mlimit-run npm test -- -u
   else
     systemd-run --scope -p MemoryLimit=2000M npm test -- -u $1
   fi
