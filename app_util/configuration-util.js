@@ -13,6 +13,12 @@ const {
 
 const debugging = false;
 
+const requiredMain = [
+    'switches.load_generic_bash',
+    'switches.load_ntnx_bash',
+    'switches.load_devvm_bash'
+];
+
 const file_path = __filename;
 config_path = file_path.replace('app_util/configuration-util.js', 'local-config.json')
 config_path_sample = file_path.replace('app_util/configuration-util.js', 'local-config.sample.json')
@@ -95,12 +101,11 @@ function testRequiredFields(jsonData, terminateAction = true) {
         }
         return { isValid, inValidAttributes };
     }
-    const requiredSwitches = [
-        'switches.load_generic_bash',
-        'switches.load_ntnx_bash',
-        'switches.load_devvm_bash'
-    ];
-    validationObject = isNotNullEmpty(requiredSwitches);
+
+    validationObject = isNotNullEmpty(requiredMain);
+    if(!validationObject.isValid) {
+        return validationObject;
+    }
 
     const isNTNXBashEnabled = _.get(config, 'switches.load_ntnx_bash');
     const isDEVVMBashEnabled = _.get(config, 'switches.load_devvm_bash');
@@ -184,15 +189,14 @@ function updateLocalConfig() {
     }
     fs.writeFile(config_path, jsonString, (err) => {
         if (err) throw err;
-        configResolver();
-        console.log('verified');
+        console.log('updated');
         debuggingConsoles(`commitLocalConfigJSON:`, commitLocalConfigJSON);
     });
 }
 
 function configResolver() {
     // delete config.nvpn
-    console.log(config);
+    // console.log(config);
     const { isValid, inValidAttributes } = testRequiredFields(config, false);
     if (!isValid) {
         const properties = [];
@@ -206,7 +210,7 @@ function configResolver() {
                 }
             );
         })
-    
+
         console.log(fonts.text('\n Auto Config Resolver will try to resolve it manually\n', 'GREEN'));
         prompt.start();
         prompt.get(properties, (err, result) => {
@@ -222,7 +226,7 @@ function configResolver() {
             // Sanitize true and false booleans
             jsonString = jsonString.replace('"true"', true);
             jsonString = jsonString.replace('"false"', false);
-        
+
             if (!isJson(jsonString)) {
                 console.log(`Local configurations commit string populated by the resolver process, seems to be invalid.`);
                 terminate();
@@ -235,7 +239,7 @@ function configResolver() {
             });
         });
     } else {
-        console.log('Resolver Verified');
+        console.log('verified');
     }
 }
 
@@ -245,8 +249,7 @@ function configResolver() {
     const valid_inputs = [
         'update',
         'config',
-        'config_auto',
-        'config_missing'
+        'config_auto'
     ];
     const validInputStr = valid_inputs.join("\n");
     if (nargs === 0) {
@@ -262,16 +265,13 @@ function configResolver() {
             updateLocalConfig();
             break;
         case valid_inputs[1]:
-            updateLocalConfig();
+            configResolver();
             break;
         case valid_inputs[2]:
-            updateLocalConfig();
-            break;
-        case valid_inputs[3]:
             configResolver();
             break;
         default:
-            console.log(`No Inputs given.\n\nTry below commands: ${valid_inputs}\n\n`);
+            console.log(`Invalid command.\n\nTry these:\n ${valid_inputs.join("\n ")}\n\n`);
             return;
             break;
     }
