@@ -16,7 +16,6 @@ const debugging = false;
 // if adding a new required here:
 // update it in local-config.sample.json as well
 const requiredMain = [
-    'switches.test',
     'switches.load_generic_bash',
     'switches.load_ntnx_bash',
     'switches.load_devvm_bash'
@@ -106,7 +105,7 @@ function testRequiredFields(jsonData, terminateAction = true) {
     }
 
     validationObject = isNotNullEmpty(requiredMain);
-    if(!validationObject.isValid) {
+    if (!validationObject.isValid) {
         return validationObject;
     }
 
@@ -242,8 +241,14 @@ function configResolver() {
             });
         });
     } else {
-        console.log('verified');
+        // Silent
+        // console.log('verified');
     }
+}
+
+function validationStatus() {
+    const { isValid } = testRequiredFields(config, false);
+    console.log(isValid ? 'Verified' : 'Needs Resolution');
 }
 
 (function arg_parser() {
@@ -252,7 +257,7 @@ function configResolver() {
     const valid_inputs = [
         'update',
         'config',
-        'config_auto'
+        'validate'
     ];
     const validInputStr = valid_inputs.join("\n");
     if (nargs === 0) {
@@ -271,7 +276,7 @@ function configResolver() {
             configResolver();
             break;
         case valid_inputs[2]:
-            configResolver();
+            validationStatus();
             break;
         default:
             console.log(`Invalid command.\n\nTry these:\n ${valid_inputs.join("\n ")}\n\n`);
