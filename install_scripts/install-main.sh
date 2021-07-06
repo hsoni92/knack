@@ -21,6 +21,15 @@ function install-dependencies() {
 # =================================================
 if [ "${BASH_SOURCE[0]}" -ef "$0" ]
 then
+  if [[ -d "$HOME/custom-bash" ]]
+    then
+    echo ""
+    echo ""
+    echo "An existing installation was already found at: $HOME/custom-bash"
+    echo "Cleanup the existing installation first, using: rm -rf $HOME/custom-bash"
+    echo ""
+    echo ""
+  fi
   install-dependencies
   
   MYPWD=$(pwd)
