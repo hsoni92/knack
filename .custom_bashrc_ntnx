@@ -178,9 +178,9 @@ function main-test-kera() {
   cd prism/aphrodite
   if [ -z "$1" ]
   then
-    systemd-run --scope -p MemoryLimit=2000M npm run testKeraPC
+    mlimit-run npm run testKeraPC
   else
-    systemd-run --scope -p MemoryLimit=2000M npm run testKeraPC -- --grep="$*"
+    mlimit-run npm run testKeraPC -- --grep="$*"
   fi
 }
 #END
@@ -264,7 +264,7 @@ function rntnx-test-log() {
 #END
 
 function mlimit-run() {
-  systemd-run -p CPUQuota="20%" --scope --uid=$USER --gid=$USER -- "$@"
+  systemd-run --scope -p MemoryLimit=2500M --uid=$USER --gid=$USER -- "$@"
 }
 #END
 
@@ -274,7 +274,7 @@ function rntnx-test() {
   then
     mlimit-run npm test -- -u
   else
-    systemd-run --scope -p MemoryLimit=2000M npm test -- -u $1
+    mlimit-run npm test -- -u $1
   fi
 }
 #END
