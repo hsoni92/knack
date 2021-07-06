@@ -217,8 +217,10 @@ ${YELLOW}Fix these github globals using(If Incorrect):${NC}
 git config --global user.name <github ntnx username>
 git config --global user.email <github ntnx email>
 "
-git config --list | grep user.name
-git config --list | grep user.email
+git config --global core.editor "gedit"
+git config --global --list | grep user.name
+git config --global --list | grep user.email
+git config --global --list | grep core.editor
 
 echo -e "
 ${GREEN}II. Generate HTTPS password in gerrit > Settings
