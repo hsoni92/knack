@@ -125,7 +125,7 @@ function sbash() {
 }
 
 function cbash() {
-  code $CONFIG_JSON
+  node $RC_DIR/app_util/configuration-util.js config
 }
 
 function ubash() {
@@ -141,15 +141,19 @@ function ubash() {
   opreset=$(git reset --hard origin/$branch_name)
   cd $RC_DIR/app_util
   npm install &>/dev/null
-  CONFIG_UPDATE_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js update)
+  CONFIG_UPDATE_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js update_silent)
   CONFIG_VALIDATION_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js validate)
-
+Update failed
   cd $RC_DIR
   buildversion=$(git log --pretty=format:"%h" -1)
   builddate=$(git log --pretty=format:"%ad" -1)
   printf " ${BLUE}Configuration ${NC}: $CONFIG_UPDATE_RESPONSE\n"
   printf " ${BLUE}Configuration Status ${NC}: $CONFIG_VALIDATION_RESPONSE\n"
   printf " ${BLUE}Updated to latest build ${NC}: $buildversion / $builddate\n\n\n\n"
+  if [[ "$CONFIG_UPDATE_RESPONSE" == *"failed"* ]]
+  then
+    node $RC_DIR/app_util/configuration-util.js update
+  fi
   node $RC_DIR/app_util/configuration-util.js config
   cd $CURRENT_PWD
   sbash
