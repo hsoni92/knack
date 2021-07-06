@@ -154,7 +154,7 @@ Update failed
   then
     node $RC_DIR/app_util/configuration-util.js update
   fi
-  node $RC_DIR/app_util/configuration-util.js config
+  node $RC_DIR/app_util/configuration-util.js config_silent
   cd $CURRENT_PWD
   sbash
 }

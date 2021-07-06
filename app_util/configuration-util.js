@@ -111,7 +111,7 @@ function testRequiredFields(jsonData, terminateAction = true, silent = false) {
                     inValidAttributes.forEach(attribute => {
                         console.log(` ${resolveI18n(attribute)}`);
                     });
-                    
+
                     console.log(fonts.text(`\n These required fields are missing: ${_attributeListsToI18n(inValidAttributes)}`));
                 }
             }
@@ -247,7 +247,7 @@ function updateLocalConfig(silent = false) {
     });
 }
 
-function configResolver() {
+function configResolver(silent = false) {
     const { isValid, inValidAttributes } = testRequiredFields(config, false);
     if (!isValid) {
         const properties = [];
@@ -290,8 +290,9 @@ function configResolver() {
             });
         });
     } else {
-        // Silent
-        // console.log('verified');
+        if (!silent) {
+            console.log('Local config verified. Nothing to resolve.');
+        }
     }
 }
 
@@ -307,6 +308,7 @@ function validationStatus() {
         'update',
         'update_silent',
         'config',
+        'config_silent',
         'validate'
     ];
     const validInputStr = valid_inputs.join("\n");
@@ -329,6 +331,9 @@ function validationStatus() {
             configResolver();
             break;
         case valid_inputs[3]:
+            configResolver(true);
+            break;
+        case valid_inputs[4]:
             validationStatus();
             break;
         default:
