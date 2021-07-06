@@ -143,7 +143,6 @@ function ubash() {
   npm install &>/dev/null
   CONFIG_UPDATE_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js update_silent)
   CONFIG_VALIDATION_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js validate)
-Update failed
   cd $RC_DIR
   buildversion=$(git log --pretty=format:"%h" -1)
   builddate=$(git log --pretty=format:"%ad" -1)
