@@ -1,0 +1,201 @@
+#!/bin/bash
+
+# Bash dependencies:
+# None
+
+# THIS RC Directory Location
+RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+
+# Source for fetching constants
+source $RC_DIR/config/config.sh
+
+# DEV VM commands
+# ----------------------------------------------------------
+
+function hdev() {
+  echo "$DEV_VM_USER@$DEV_VM_IP"
+  ssh $DEV_VM_USER@$DEV_VM_IP
+}
+#END
+
+function hdev-setkey() {
+  # Setup key for passwordless login
+  ssh-copy-id $DEV_VM_USER@$DEV_VM_IP
+  # ssh-copy-id -i ~/.ssh/id_rsa.pub $DEV_VM_USER@$DEV_VM_IP
+}
+#END
+
+function hdev-mount() {
+  # Update nutest workdir if you want to point to someother nutest dir
+  # NUTEST_WORKDIR="onprem-vpn-upgrade"
+  NUTEST_WORKDIR="adv-net"
+  # generating .pem file from remote machine
+  # openssl rsa -in /home/$USER/.ssh/id_rsa -outform pem > /home/$USER/hdev-mount-key.pem
+
+  declare -a arrMountPaths=(
+    "/mnt/devvm"
+    "/mnt/nutest"
+    "/mnt/onpremui"
+    "/mnt/vpn"
+    "/mnt/gateway_upgrade"
+    "/mnt/ui"
+    "/mnt/settings"
+    # "/mnt/testcases"
+    # "/mnt/workflows"
+  )
+  declare -a arrRemotePaths=(
+    "/home/$DEV_VM_USER/"
+    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/"
+    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/testcases/xi_networking/onprem_ui/"
+    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/testcases/xi_networking/onprem_ui/vpn/"
+    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/testcases/xi_networking/vpn/gateway_upgrade/"
+    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/workflows/xi_networking/ui/"
+    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/workflows/manageability/ui/pe/settings/"
+    # "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/testcases/"
+    # "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/workflows/"
+  )
+
+  COUNT=${#arrMountPaths[@]}
+  for ((i=0; i<$COUNT; i++))
+  do
+    LOCAL_MOUNT_PATH=${arrMountPaths[i]}
+    REMOTE_MOUNT_PATH=${arrRemotePaths[i]}
+
+    # Create mount point if not exists
+    if [ ! -d "$LOCAL_MOUNT_PATH" ]
+    then
+      echo "Local Mount: $LOCAL_MOUNT_PATH does not exist. Creating ..."
+      sudo mkdir -p $LOCAL_MOUNT_PATH
+      sudo chmod 777 $LOCAL_MOUNT_PATH
+    fi
+
+    _echo_yellow "Mounting: $LOCAL_MOUNT_PATH"
+    if grep -qs $LOCAL_MOUNT_PATH /proc/mounts; then
+
+      # # Use for Force Unmount and Mount
+      sudo umount -f $LOCAL_MOUNT_PATH
+      sshfs -o IdentityFile=~/.ssh/hdev-mount-key.pem $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH
+
+      # # Use for skip Force Unmount and Mount
+      # _echo_red "Already mounted. -- Skipped"
+    else
+      sshfs -o IdentityFile=~/.ssh/hdev-mount-key.pem $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH
+    fi
+  done
+
+  hdev-list
+}
+#END
+
+function hdev-unmount() {
+  MYPWD=$(pwd)
+  cd /mnt
+  arrMountPaths=( $( ls . ) );
+
+  COUNT=${#arrMountPaths[@]}
+  for ((i=0; i<$COUNT; i++))
+  do
+    LOCAL_MOUNT_PATH="/mnt/${arrMountPaths[i]}"
+    # # Use for Force Unmount and Mount
+    sudo umount -f -l $LOCAL_MOUNT_PATH >/dev/null 2>/dev/null
+    if is_mounted $LOCAL_MOUNT_PATH; then
+      # sudo umount -f $LOCAL_MOUNT_PATH
+      # fusermount -u $LOCAL_MOUNT_PATH
+      echo "Unmounted: $LOCAL_MOUNT_PATH"
+    fi
+  done
+  cd $MYPWD
+
+  hdev-mounted-dirs
+}
+#END
+
+function hdev-code() {
+  code /mnt
+}
+#END
+
+function hdev-list() {
+  _echo_blue "hdev mount list:"
+  df -h | grep $DEV_VM_USER@$DEV_VM_IP
+}
+#END
+
+hdev-mounted-dirs() {
+  ARRAY_MOUNTED=()
+  cd /mnt
+  arrMountPaths=( $( ls . ) );
+
+  COUNT=${#arrMountPaths[@]}
+  for ((i=0; i<$COUNT; i++))
+  do
+    LOCAL_MOUNT_PATH="/mnt/${arrMountPaths[i]}"
+    if is_mounted $LOCAL_MOUNT_PATH; then
+      ARRAY_MOUNTED+=($LOCAL_MOUNT_PATH)
+    fi
+  done
+  if [ ${#ARRAY_MOUNTED[@]} -eq 0 ]; then
+    _echo_yellow "No directories mounted at /mnt"
+  else
+    _echo_yellow "Directories mounted at /mnt :"
+    COUNTM=${#ARRAY_MOUNTED[@]}
+    for ((i=0; i<$COUNTM; i++))
+    do
+      echo ${ARRAY_MOUNTED[i]}
+    done
+  fi
+}
+
+is_mounted() {
+  mountpoint -q "$1"
+}
+
+function nutest-clone() {
+  git clone ssh://himanshu.soni@gerrit.eng.nutanix.com:29418/nutest
+}
+#END
+
+function nutest-get-patch() {
+  if [ "$#" -ne 1 ]
+  then
+    echo "Usage: Input URL to patch"
+  fi
+
+  if [ "$#" -eq 1 ]
+  then
+    echo "Cloning fresh nutest repo"
+    nutest-clone
+    cd nutest
+    git checkout master
+    # Patch pull command below as args -- copied from gerrit/download
+    $1
+    git pull --rebase
+    echo "Patch downloaded and rebased from: $1"
+  fi
+}
+#END
+
+# Filer commands
+# ==================================================================
+
+function sendfiler() {
+  echo "Arg[0]:<file> Arg[1]:folder in filer"
+  sudo scp $1 $DEV_VM_USER@$DEV_VM_IP:/mnt/Users/himanshu-soni/$2
+  echo "http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/$2/"
+}
+#END
+
+
+function filergerrit() {
+  echo "Arg[0]:<file> Arg[1]:folder in filer"
+  ssh $DEV_VM_USER@$DEV_VM_IP "mkdir -p /mnt/Users/himanshu-soni/gerrit-review/$1"
+  sudo scp $2 $DEV_VM_USER@$DEV_VM_IP:/mnt/Users/himanshu-soni/gerrit-review/$1
+  echo "http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/gerrit-review/$1"
+}
+#END
+
+function send-hdev() {
+  sudo scp $1 $DEV_VM_USER@$DEV_VM_IP:/home/$DEV_VM_USER/received_files/$1
+  echo "Sent to HDEV:/home/$DEV_VM_USER/received_files"
+}
+#END

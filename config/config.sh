@@ -41,8 +41,8 @@ LOAD_GENERIC_BASH=${value[@]}
 value=($(jq -r '.switches.github_repo_prefix' $CONFIG_JSON))
 GITHUB_REPO_PREFIX=${value[@]}
 
-value=($(jq -r '.switches.devvm_enabled' $CONFIG_JSON))
-DEV_VM_ENABLED=${value[@]}
+value=($(jq -r '.switches.load_devvm_bash' $CONFIG_JSON))
+LOAD_DEVVM_BASH=${value[@]}
 
 # Path Variables here:
 # =======================================================================
