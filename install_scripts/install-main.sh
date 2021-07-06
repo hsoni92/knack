@@ -33,11 +33,7 @@ then
   rm -rf custom-bash-downloaded
   cd $MYPWD
 
-  echo "
-I. Include(Copy) this custom source in ~/.bashrc
-==========================================
-Edit .bashrc using: sudo gedit ~/.bashrc
-
+  SOURCE_CONFIG="
  
 # Custom bahrc functions lib
 # Author: Himanshu Soni
@@ -49,10 +45,32 @@ if [ -f \$RC_DIR/.custom_bashrc_loader ]; then
 fi
 # ----------
 
+"
+
+  if [ -f ~/.bash_aliases ]; then
+    echo $SOURCE_CONFIG > ~/.bash_aliases;
+    . ~/.bashrc;
+    if [ -f ~/.bash_aliases ]; then
+      echo ""
+      echo ""
+      echo "Source Added to ~/.bash_aliases"
+      echo ~/.bash_aliases
+      echo "HShell Installation Complete"
+      echo ""
+      echo ""
+    fi
+    else
+  echo "
+I. Include(Copy) this custom source in ~/.bashrc
+==========================================
+Edit .bashrc using: sudo gedit ~/.bashrc
+
+$SOURCE_CONFIG
 
 II. Source the bashrc after changes
 ===================================
 Run: source ~/.bashrc
 "
-  exit 1
+  fi
+  return
 fi
