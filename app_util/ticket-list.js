@@ -11,18 +11,22 @@ const reactPath = args[1];
 fs.readdir(prismuiPath, (e, prismfiles) => {
     fs.readdir(reactPath, (e, reactFiles) => {
         const allDirs = _.union(prismfiles, reactFiles);
-        const cross=chalk.bold.rgb(255, 0, 0)('\u2717')
-        const tick=chalk.bold.rgb(0, 255, 0)('\u2713')
+        const cross=chalk.bold.rgb(255, 0, 0)('\u2717');
+        const tick=chalk.bold.rgb(0, 255, 0)('\u2713');
+        const warning=chalk.bold.rgb(0, 0, 255)('\u2717');
         let hasReact = cross, hasPrismui = cross, tableData = [];
 
         tableData.push(["#", "Ticket", "PrismUI", "React"])
         allDirs.forEach((dir, index) => {
             hasReact = cross, hasPrismui = cross;
             if (prismfiles.includes(dir)) {
-                hasReact = tick;
+                hasPrismui = tick;
+                if (!fs.existsSync(`${prismuiPath}/${dir}/prismui/prism/aphrodite/package.json`)) {
+                    hasPrismui = warning;
+                }
             }
             if (reactFiles.includes(dir)) {
-                hasPrismui = tick;
+                hasReact = tick;
             }
             tableData.push([index, dir, hasPrismui, hasReact]);
         });
