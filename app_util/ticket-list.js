@@ -14,7 +14,7 @@ fs.readdir(prismuiPath, (e, prismfiles) => {
         const cross=chalk.bold.rgb(255, 0, 0)('\u25A0');
         const tick=chalk.bold.rgb(0, 255, 0)('\u25A0');
         const warning=chalk.bold.rgb(255, 202, 40)('\u25A0');
-        let hasReact = cross, hasPrismui = cross, tableData = [];
+        let hasReact = cross, hasPrismui = cross, tableData = [], pversion = 'NA';
 
         tableData.push(["#", "Ticket", "PrismUI", "React"])
         allDirs.forEach((dir, index) => {
@@ -23,6 +23,9 @@ fs.readdir(prismuiPath, (e, prismfiles) => {
                 hasPrismui = tick;
                 if (!fs.existsSync(`${prismuiPath}/${dir}/prismui/prism/aphrodite/package.json`)) {
                     hasPrismui = warning;
+                } else {
+                    const packagefile = require(`${prismuiPath}/${dir}/prismui/prism/aphrodite/package.json`);
+                    pversion = packagefile["dependencies"]["ntnx-react-ui-app"];
                 }
             }
             if (reactFiles.includes(dir)) {
@@ -31,7 +34,7 @@ fs.readdir(prismuiPath, (e, prismfiles) => {
                     hasPrismui = warning;
                 }
             }
-            tableData.push([index, dir, hasPrismui, hasReact]);
+            tableData.push([index, dir, `${hasPrismui} ${pversion}`, hasReact]);
         });
         tableRender(tableData, null, 'Ticket List');
     });
