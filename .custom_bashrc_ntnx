@@ -18,6 +18,7 @@ then
   _main_workdir_options=${_main_workdir_options// /" "}
   complete -W "${_main_workdir_options}" 'ticket'
   complete -W "${_main_workdir_options}" 'ticket-run'
+  complete -W "${_main_workdir_options}" 'ticket-pm2'
   complete -W "${_main_workdir_options}" 'ticket-delete'
   complete -W "${_main_workdir_options}" 'ticket-code'
 fi
