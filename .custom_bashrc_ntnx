@@ -754,12 +754,18 @@ function ticket-pm2() {
     echo "ticket-run command needs JIRA Ticket Name. Use ticket-list for reference."
     return
   fi
+  pm2 delete all
   ticket $1
   main-go-react-app
-  pm2 start npm --name "prismui-$1" --max-memory-restart 1200M -- run "dev"
+  pm2 start npm --name "ntnx-react-$1" --max-memory-restart 1200M -- run "dev"
   rntnx-go-main-repo
   cd prism/aphrodite/
-  pm2 start npm --name "ntnx-react-$1" --max-memory-restart 1200M -- run "devPC"
+  pm2 start npm --name "prismui-$1" --max-memory-restart 1200M -- run "devPC"
+}
+#END
+
+function ticket-pm2-exec() {
+  pm2 $1
 }
 #END
 
