@@ -13,7 +13,7 @@ fs.readdir(prismuiPath, (e, prismfiles) => {
         const allDirs = _.union(prismfiles, reactFiles);
         const cross=chalk.bold.rgb(255, 0, 0)('\u25A0');
         const tick=chalk.bold.rgb(0, 255, 0)('\u25A0');
-        const warning=chalk.bold.rgb(0, 0, 255)('\u25A0');
+        const warning=chalk.bold.rgb(255, 202, 40)('\u25A0');
         let hasReact = cross, hasPrismui = cross, tableData = [];
 
         tableData.push(["#", "Ticket", "PrismUI", "React"])
