@@ -17,7 +17,7 @@ function install-dependencies() {
   for ((i=0; i<$COUNT; i++))
   do
     COMMAND=${commandsArray[i]}
-    if ! command -v COMMAND &> /dev/null
+    if ! command -v $COMMAND &> /dev/null
     then
       echo "$COMMAND could not be found"
     else
