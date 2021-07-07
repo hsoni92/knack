@@ -2,16 +2,40 @@
 
 # Dependencies
 function install-dependencies() {
-  sudo apt-get update
-  sudo apt-get install curl -y
-  sudo apt-get install git -y
-  sudo apt-get install xterm -y
-  sudo apt-get install subl -y
-  sudo apt-get install xclip -y
-  sudo apt-get install snap -y
-  sudo apt-get install jq -y
-  sudo apt-get install meld -y
-  sudo apt-get install figlet -y
+  declare -a commandsArray=(
+    "curl"
+    "git"
+    "xterm"
+    "subl"
+    "xclip"
+    "snap"
+    "jq"
+    "meld"
+    "figlet"
+  )
+  COUNT=${#commandsArray[@]}
+  for ((i=0; i<$COUNT; i++))
+  do
+    COMMAND=${commandsArray[i]}
+    if ! command -v COMMAND &> /dev/null
+    then
+      echo "$COMMAND could not be found"
+    else
+      echo "$COMMAND is already installed"
+    fi
+  done
+
+  # npm install pm2@latest -g
+  # sudo apt-get update
+  # sudo apt-get install curl -y
+  # sudo apt-get install git -y
+  # sudo apt-get install xterm -y
+  # sudo apt-get install subl -y
+  # sudo apt-get install xclip -y
+  # sudo apt-get install snap -y
+  # sudo apt-get install jq -y
+  # sudo apt-get install meld -y
+  # sudo apt-get install figlet -y
   # Todo: vscode install
 }
 
