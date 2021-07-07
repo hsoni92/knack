@@ -79,11 +79,11 @@ module.exports = {
                     alignment: 'center'
                 },
                 {
-                    width: 80,
+                    width: 60,
                     alignment: 'left'
                 },
                 {
-                    width: 10,
+                    width: 30,
                     alignment: 'center'
                 },
                 {
