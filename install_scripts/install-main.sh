@@ -2,7 +2,6 @@
 
 # Dependencies
 function install-dependencies() {
-  sudo apt-get update
   declare -a commandsArray=(
     "curl"
     "git"
@@ -72,6 +71,7 @@ then
     echo ""
     echo ""
   fi
+  sudo apt-get update
   install-dependencies
   
   MYPWD=$(pwd)
