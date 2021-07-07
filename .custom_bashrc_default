@@ -128,6 +128,10 @@ function cbash() {
   node $RC_DIR/app_util/configuration-util.js config
 }
 
+function cbash-edit() {
+  code $RC_DIR/local-config.json
+}
+
 function ubash() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR
