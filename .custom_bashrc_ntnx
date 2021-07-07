@@ -766,7 +766,7 @@ function ticket-pm2() {
 #END
 
 function ticket-pm2-exec() {
-  pm2 "$@""
+  pm2 "$@"
 }
 #END
 
