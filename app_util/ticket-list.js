@@ -11,9 +11,9 @@ const reactPath = args[1];
 fs.readdir(prismuiPath, (e, prismfiles) => {
     fs.readdir(reactPath, (e, reactFiles) => {
         const allDirs = _.union(prismfiles, reactFiles);
-        const cross=chalk.bold.rgb(255, 0, 0)('\u2717');
-        const tick=chalk.bold.rgb(0, 255, 0)('\u2713');
-        const warning=chalk.bold.rgb(0, 0, 255)('\u2717');
+        const cross=chalk.bold.rgb(255, 0, 0)('\u25A0');
+        const tick=chalk.bold.rgb(0, 255, 0)('\u25A0');
+        const warning=chalk.bold.rgb(0, 0, 255)('\u25A0');
         let hasReact = cross, hasPrismui = cross, tableData = [];
 
         tableData.push(["#", "Ticket", "PrismUI", "React"])
@@ -27,6 +27,9 @@ fs.readdir(prismuiPath, (e, prismfiles) => {
             }
             if (reactFiles.includes(dir)) {
                 hasReact = tick;
+                if (!fs.existsSync(`${reactPath}/${dir}/prism-ui-ntnx-react-ui-app/services/package.json`)) {
+                    hasPrismui = warning;
+                }
             }
             tableData.push([index, dir, hasPrismui, hasReact]);
         });
