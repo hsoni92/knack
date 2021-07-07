@@ -2,6 +2,7 @@
 
 # Dependencies
 function install-dependencies() {
+  sudo apt-get update
   declare -a commandsArray=(
     "curl"
     "git"
@@ -19,9 +20,26 @@ function install-dependencies() {
     COMMAND=${commandsArray[i]}
     if ! command -v $COMMAND &> /dev/null
     then
-      echo "$COMMAND could not be found"
+      echo "$COMMAND was not found. Installing..."
+      sudo apt-get install $COMMAND -y
     else
-      echo "$COMMAND is already installed"
+      echo "$COMMAND is already installed."
+    fi
+  done
+
+  declare -a npmInstallArray=(
+    "pm2"
+  )
+  COUNTNPM=${#npmInstallArray[@]}
+  for ((i=0; i<$COUNTNPM; i++))
+  do
+    COMMAND=${npmInstallArray[i]}
+    if ! command -v $COMMAND &> /dev/null
+    then
+      echo "$COMMAND node package not found. Installing..."
+      npm install $COMMAND@latest -g
+    else
+      echo "$COMMAND node package is already installed."
     fi
   done
 
