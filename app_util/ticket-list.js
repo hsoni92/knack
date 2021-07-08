@@ -34,7 +34,7 @@ fs.readdir(prismuiPath, (e, prismfiles) => {
                     hasPrismui = warning;
                 }
             }
-            tableData.push([index, dir, `${hasPrismui}  ${pversion}`, hasReact]);
+            tableData.push([index, dir, hasPrismui, hasReact]);
         });
         tableRender(tableData, null, 'Ticket List');
     });
