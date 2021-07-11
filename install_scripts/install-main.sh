@@ -2,48 +2,84 @@
 
 # Dependencies
 function install-dependencies() {
+  FLAG_NEEDS_INSTALL=false
+  # apt-get install
   declare -a commandsArray=(
     "curl"
     "git"
     "xterm"
-    "subl"
     "xclip"
     "snap"
     "jq"
     "meld"
     "figlet"
   )
+  # Snap install
+  declare -a snapInstallArray=(
+    "sublime-text"
+  )
+  # NPM Install
+  declare -a npmInstallArray=(
+    "pm2"
+  )
+  allCommandsArray=( "${commandsArray[@]}" "${snapInstallArray[@]}" "${npmInstallArray[@]}" )
+  ALL_CMD_COUNT=${#allCommandsArray[@]}
+  for ((i=0; i<$ALL_CMD_COUNT; i++))
+  do
+    COMMAND=${allCommandsArray[i]}
+    if ! command -v $COMMAND &> /dev/null
+    then
+      FLAG_NEEDS_INSTALL=true
+    fi
+  done
+  if [ "$FLAG_NEEDS_INSTALL" = true ] ; then
+    printf " \033[1;36mInstalling Dependencies\033[0m : $i"
+  fi
+
   COUNT=${#commandsArray[@]}
   for ((i=0; i<$COUNT; i++))
   do
     COMMAND=${commandsArray[i]}
     if ! command -v $COMMAND &> /dev/null
     then
-      echo "$COMMAND was not found. Installing..."
-      sudo apt-get install $COMMAND -y
+      echo " $COMMAND was not found. Installing..."
+      apt-get install $COMMAND -y
     else
       if [ -z "$1" ]
       then
-        echo "$COMMAND is already installed."
+        echo " $COMMAND is already installed."
       fi
     fi
   done
 
-  declare -a npmInstallArray=(
-    "pm2"
-  )
+  COUNTNPM=${#snapInstallArray[@]}
+  for ((i=0; i<$COUNTNPM; i++))
+  do
+    COMMAND=${snapInstallArray[i]}
+    if ! command -v $COMMAND &> /dev/null
+    then
+      echo " $COMMAND snap package not found. Installing..."
+      snap install $COMMAND@latest -g
+    else
+      if [ -z "$1" ]
+      then
+        echo " $COMMAND snap package is already installed."
+      fi
+    fi
+  done
+
   COUNTNPM=${#npmInstallArray[@]}
   for ((i=0; i<$COUNTNPM; i++))
   do
     COMMAND=${npmInstallArray[i]}
     if ! command -v $COMMAND &> /dev/null
     then
-      echo "$COMMAND node package not found. Installing..."
+      echo " $COMMAND node package not found. Installing..."
       npm install $COMMAND@latest -g
     else
       if [ -z "$1" ]
       then
-        echo "$COMMAND node package is already installed."
+        echo " $COMMAND node package is already installed."
       fi
     fi
   done
