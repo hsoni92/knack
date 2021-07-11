@@ -18,6 +18,9 @@ function install-dependencies() {
   declare -a snapInstallArray=(
     "sublime-text --classic"
   )
+  declare -a snapWhichArray=(
+    "subl"
+  )
   # NPM Install
   declare -a npmInstallArray=(
     "pm2"
@@ -57,11 +60,12 @@ function install-dependencies() {
   COUNTNPM=${#snapInstallArray[@]}
   for ((i=0; i<$COUNTNPM; i++))
   do
+    COMMAND_WHICH=${snapWhichArray[i]}
     COMMAND=${snapInstallArray[i]}
-    if ! command -v $COMMAND &> /dev/null
+    if ! command -v $COMMAND_WHICH &> /dev/null
     then
       echo " $COMMAND snap package not found. Installing..."
-      snap install $COMMAND
+      sudo snap install $COMMAND
     else
       if [ -z "$1" ]
       then
