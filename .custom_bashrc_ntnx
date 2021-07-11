@@ -432,7 +432,7 @@ function ticket() {
     echo "ticket command needs JIRA Ticket Name. Use ticket-list for reference."
     return
   fi
-  eval _path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist"
+  eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
   cd $HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME
 }
 #END
@@ -559,7 +559,7 @@ function main-complete-setup() {
 #END
 
 function ticket-info() {
-  eval _path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist"
+  eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
   node $RC_DIR/app_util/ticket-util.js info "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "$HOME$NUTANIX_REACT_WORKDIR/$1/$NUTANIX_REACT_REPO_NAME"
 }
 #END
