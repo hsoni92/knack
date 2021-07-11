@@ -437,7 +437,7 @@ function ticket() {
 #END
 
 function ticket-list() {
-  node $RC_DIR/app_util/ticket-list.js $HOME$NUTANIX_MAIN_WORKDIR $HOME$NUTANIX_REACT_WORKDIR
+  node $RC_DIR/app_util/ticket-util.js list $HOME$NUTANIX_MAIN_WORKDIR $HOME$NUTANIX_REACT_WORKDIR
 }
 #END
 
@@ -557,12 +557,8 @@ function main-complete-setup() {
 }
 #END
 
-function main-info() {
-  main-nav
-  _echo_yellow "PC/Xi Proxy IP:"
-  cat prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js | grep proxyHost
-  _echo_yellow "NTNX SubApp Version:"
-  cat ./prism/aphrodite/package.json | grep ntnx-react-ui-app
+function ticket-info() {
+  node $RC_DIR/app_util/ticket-util.js info $HOME$NUTANIX_MAIN_WORKDIR $HOME$NUTANIX_REACT_WORKDIR
 }
 #END
 
