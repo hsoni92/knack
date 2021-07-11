@@ -558,7 +558,8 @@ function main-complete-setup() {
 #END
 
 function ticket-info() {
-  node $RC_DIR/app_util/ticket-util.js info $HOME$NUTANIX_MAIN_WORKDIR $HOME$NUTANIX_REACT_WORKDIR
+  _path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist"
+  node $RC_DIR/app_util/ticket-util.js info "$HOME$NUTANIX_MAIN_WORKDIR/$1" "$HOME$NUTANIX_REACT_WORKDIR/$1"
 }
 #END
 
