@@ -44,6 +44,7 @@ function ticketInfo(prismuiPath, reactPath) {
         const packagefile = require(`${prismuiPath}/prismui/prism/aphrodite/package.json`);
         pversion = packagefile["dependencies"]["ntnx-react-ui-app"];
     }
+    console.log(pversion);
 }
 
 
