@@ -61,7 +61,7 @@ function install-dependencies() {
     if ! command -v $COMMAND &> /dev/null
     then
       echo " $COMMAND snap package not found. Installing..."
-      snap install $COMMAND
+      snap install $COMMAND --classic
     else
       if [ -z "$1" ]
       then
