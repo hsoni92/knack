@@ -559,8 +559,24 @@ function main-complete-setup() {
 #END
 
 function ticket-info() {
-  eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
-  node $RC_DIR/app_util/ticket-util.js info "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "$HOME$NUTANIX_REACT_WORKDIR/$1/$NUTANIX_REACT_REPO_NAME"
+  if [ -z "$1" ]
+  then
+    MYPWD=$(pwd)
+    if [[ $MYPWD == *"$NUTANIX_MAIN_WORKDIR"* ]]
+    then
+      main-nav
+      cd ..
+      TICKET_NAME=${PWD##*/}
+      eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$TICKET_NAME/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
+      node $RC_DIR/app_util/ticket-util.js info "$HOME$NUTANIX_MAIN_WORKDIR/$TICKET_NAME/$NUTANIX_BACKBONE_REPO_NAME" "$HOME$NUTANIX_REACT_WORKDIR/$TICKET_NAME/$NUTANIX_REACT_REPO_NAME"
+    else
+      echo "ticket-run command needs JIRA Ticket Name or to be run within a Ticket $NUTANIX_BACKBONE_REPO_NAME. Use ticket-list for reference."
+      return
+    fi
+  else
+    eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
+    node $RC_DIR/app_util/ticket-util.js info "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "$HOME$NUTANIX_REACT_WORKDIR/$1/$NUTANIX_REACT_REPO_NAME"
+  fi
 }
 #END
 
@@ -751,16 +767,27 @@ function ticket-exec() {
 function ticket-run() {
   if [ -z "$1" ]
   then
-    echo "ticket-run command needs JIRA Ticket Name. Use ticket-list for reference."
-    return
+    MYPWD=$(pwd)
+    if [[ $MYPWD == *"$NUTANIX_MAIN_WORKDIR"* ]]
+    then
+      main-nav
+      cd ..
+      TICKET_NAME=${PWD##*/}
+      eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$TICKET_NAME/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
+      ticket-run $TICKET_NAME
+    else
+      echo "ticket-run command needs JIRA Ticket Name or to be run within a Ticket $NUTANIX_BACKBONE_REPO_NAME. Use ticket-list for reference."
+      return
+    fi
+  else
+    pm2 delete all
+    ticket $1
+    main-go-react-app
+    pm2 start npm --name "ntnx-react-$1" --max-memory-restart 1200M -- run "dev"
+    rntnx-go-main-repo
+    cd prism/aphrodite/
+    pm2 start npm --name "prismui-$1" --max-memory-restart 1200M -- run "devPC"
   fi
-  pm2 delete all
-  ticket $1
-  main-go-react-app
-  pm2 start npm --name "ntnx-react-$1" --max-memory-restart 1200M -- run "dev"
-  rntnx-go-main-repo
-  cd prism/aphrodite/
-  pm2 start npm --name "prismui-$1" --max-memory-restart 1200M -- run "devPC"
 }
 #END
 
@@ -786,14 +813,6 @@ function ticket-terminate() {
 
 function ticket-log() {
   pm2 log
-}
-#END
-
-function ticket-run-this() {
-  main-nav
-  cd ..
-  TICKET_NAME=${PWD##*/}
-  ticket-run $TICKET_NAME
 }
 #END
 
