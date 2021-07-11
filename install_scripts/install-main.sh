@@ -22,6 +22,7 @@ function install-dependencies() {
   declare -a npmInstallArray=(
     "pm2"
   )
+  NEEDS_INSTALL_COUNT=0
   allCommandsArray=( "${commandsArray[@]}" "${snapInstallArray[@]}" "${npmInstallArray[@]}" )
   ALL_CMD_COUNT=${#allCommandsArray[@]}
   for ((i=0; i<$ALL_CMD_COUNT; i++))
@@ -30,10 +31,11 @@ function install-dependencies() {
     if ! command -v $COMMAND &> /dev/null
     then
       FLAG_NEEDS_INSTALL=true
+      ((NEEDS_INSTALL_COUNT=NEEDS_INSTALL_COUNT+1))
     fi
   done
   if [ "$FLAG_NEEDS_INSTALL" = true ] ; then
-    printf " \033[1;36mInstalling Dependencies\033[0m : $i"
+    printf " \033[1;36mInstalling Dependencies\033[0m : $NEEDS_INSTALL_COUNT\n\n"
   fi
 
   COUNT=${#commandsArray[@]}
@@ -59,7 +61,7 @@ function install-dependencies() {
     if ! command -v $COMMAND &> /dev/null
     then
       echo " $COMMAND snap package not found. Installing..."
-      snap install $COMMAND@latest -g
+      snap install $COMMAND
     else
       if [ -z "$1" ]
       then
