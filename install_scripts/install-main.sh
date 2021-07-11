@@ -22,7 +22,10 @@ function install-dependencies() {
       echo "$COMMAND was not found. Installing..."
       sudo apt-get install $COMMAND -y
     else
-      echo "$COMMAND is already installed."
+      if [ -z "$1" ]
+      then
+        echo "$COMMAND is already installed."
+      fi
     fi
   done
 
@@ -38,22 +41,12 @@ function install-dependencies() {
       echo "$COMMAND node package not found. Installing..."
       npm install $COMMAND@latest -g
     else
-      echo "$COMMAND node package is already installed."
+      if [ -z "$1" ]
+      then
+        echo "$COMMAND node package is already installed."
+      fi
     fi
   done
-
-  # npm install pm2@latest -g
-  # sudo apt-get update
-  # sudo apt-get install curl -y
-  # sudo apt-get install git -y
-  # sudo apt-get install xterm -y
-  # sudo apt-get install subl -y
-  # sudo apt-get install xclip -y
-  # sudo apt-get install snap -y
-  # sudo apt-get install jq -y
-  # sudo apt-get install meld -y
-  # sudo apt-get install figlet -y
-  # Todo: vscode install
 }
 
 

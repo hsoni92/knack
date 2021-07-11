@@ -143,10 +143,12 @@ function ubash() {
 
   git fetch origin > /dev/null 2>&1
   opreset=$(git reset --hard origin/$branch_name)
+  sbash
   cd $RC_DIR/app_util
   npm install &>/dev/null
   CONFIG_UPDATE_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js update_silent)
   CONFIG_VALIDATION_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js validate)
+  ubash-install
   cd $RC_DIR
   buildversion=$(git log --pretty=format:"%h" -1)
   builddate=$(git log --pretty=format:"%ad" -1)
@@ -195,7 +197,7 @@ function ubash-rollback() {
 }
 
 function ubash-install() {
-  install-dependencies
+  install-dependencies silent
 }
 
 function gbash() {
