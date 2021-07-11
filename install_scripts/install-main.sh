@@ -16,7 +16,7 @@ function install-dependencies() {
   )
   # Snap install
   declare -a snapInstallArray=(
-    "sublime-text"
+    "sublime-text --classic"
   )
   # NPM Install
   declare -a npmInstallArray=(
@@ -61,7 +61,7 @@ function install-dependencies() {
     if ! command -v $COMMAND &> /dev/null
     then
       echo " $COMMAND snap package not found. Installing..."
-      snap install $COMMAND --classic
+      snap install $COMMAND
     else
       if [ -z "$1" ]
       then
