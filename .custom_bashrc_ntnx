@@ -1042,11 +1042,11 @@ function ticket-switch() {
   MYPWD=$(pwd)
   if [[ $MYPWD == *"$NUTANIX_REACT_WORKDIR"* ]]
   then
-    main-go-react-app
+    rntnx-go-main-repo
     _echo_yellow "Switched to linked React Repo"
   elif [[ $MYPWD == *"$NUTANIX_MAIN_WORKDIR"* ]]
   then
-    rntnx-go-main-repo
+    main-go-react-app
     _echo_yellow "Switched to PrismUI Repo"
   else
     _echo_red "ticket-switch requires to be run within a ticket directory."
