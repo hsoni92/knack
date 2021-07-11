@@ -2,7 +2,8 @@ const path = require('path');
 const fs = require('fs');
 const _ = require('lodash');
 const chalk = require('chalk');
-const { tableRender } = require('./common.js');
+const exec = require('child_process').exec;
+const { tableRender, fonts } = require('./common.js');
 
 function ticketList(prismuiPath, reactPath) {
   fs.readdir(prismuiPath, (e, prismfiles) => {
@@ -39,12 +40,39 @@ function ticketList(prismuiPath, reactPath) {
 }
 
 function ticketInfo(prismuiPath, reactPath) {
-    let pversion = 'Not Found';
-    if (fs.existsSync(`${prismuiPath}/prismui/prism/aphrodite/package.json`)) {
-        const packagefile = require(`${prismuiPath}/prismui/prism/aphrodite/package.json`);
+    // prismui
+    let pversion = 'Not Found', proxyHost = 'Not Found';
+    if (fs.existsSync(`${prismuiPath}/prism/aphrodite/package.json`)) {
+        const packagefile = require(`${prismuiPath}/prism/aphrodite/package.json`);
         pversion = packagefile["dependencies"]["ntnx-react-ui-app"];
     }
-    console.log(pversion);
+    if (fs.existsSync(`${prismuiPath}/prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js`)) {
+        const pirsmUIConfigfile = require(`${prismuiPath}/prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js`);
+        proxyHost = pirsmUIConfigfile["app"]["proxyHost"];
+    }
+
+    console.log(fonts.text('\n PrismUI Repo:'));
+    exec(`cd ${prismuiPath}; git rev-parse --abbrev-ref HEAD;`, (err, gitBranch, stderr) => {
+        console.log(` Git Branch: ${gitBranch}`.trimEnd('\n'));
+        console.log(` NTNX React App Version: ${pversion}`);
+        console.log(` Proxy Host: ${proxyHost}`);
+      // react
+      let rpversion = 'Not Found', mainLink = 'Not Found';
+      if (fs.existsSync(`${reactPath}/services/node_modules/prism-subapps-react-common/package.json`)) {
+          const rpfile = require(`${reactPath}/services/node_modules/prism-subapps-react-common/package.json`);
+          rpversion = rpfile["dependencies"]["networking_api_project"];
+      }
+      if (fs.existsSync(`${reactPath}/services/my-local-dev.js`)) {
+          const ntnxConfFile = require(`${reactPath}/services/my-local-dev.js`);
+          mainLink = ntnxConfFile["aphroditeMain"];
+      }
+      console.log(fonts.text('\n NTNX React Repo:'));
+      exec(`cd ${reactPath}; git rev-parse --abbrev-ref HEAD;`, (err, gitBranch, stderr) => {
+          console.log(` Git Branch: ${gitBranch}`.trimEnd('\n'));
+          console.log(` Network SDK Version: ${rpversion}`);
+          console.log(` Prism UI Symlink: ${mainLink}\n\n`);
+      })
+    })
 }
 
 
