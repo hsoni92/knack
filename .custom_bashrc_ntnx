@@ -570,7 +570,7 @@ function ticket-info() {
       eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$TICKET_NAME/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
       node $RC_DIR/app_util/ticket-util.js info "$HOME$NUTANIX_MAIN_WORKDIR/$TICKET_NAME/$NUTANIX_BACKBONE_REPO_NAME" "$HOME$NUTANIX_REACT_WORKDIR/$TICKET_NAME/$NUTANIX_REACT_REPO_NAME"
     else
-      echo "ticket-run command needs JIRA Ticket Name or to be run within a Ticket $NUTANIX_BACKBONE_REPO_NAME. Use ticket-list for reference."
+      _echo_red "ticket-run command needs JIRA Ticket Name or to be run within a Ticket $NUTANIX_BACKBONE_REPO_NAME. Use ticket-list for reference."
       return
     fi
   else
@@ -776,7 +776,7 @@ function ticket-run() {
       eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$TICKET_NAME/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
       ticket-run $TICKET_NAME
     else
-      echo "ticket-run command needs JIRA Ticket Name or to be run within a Ticket $NUTANIX_BACKBONE_REPO_NAME. Use ticket-list for reference."
+      _echo_red "ticket-run command needs JIRA Ticket Name or to be run within a Ticket $NUTANIX_BACKBONE_REPO_NAME. Use ticket-list for reference."
       return
     fi
   else
