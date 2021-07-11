@@ -26,7 +26,7 @@ function install-dependencies() {
     "pm2"
   )
   NEEDS_INSTALL_COUNT=0
-  allCommandsArray=( "${commandsArray[@]}" "${snapInstallArray[@]}" "${npmInstallArray[@]}" )
+  allCommandsArray=( "${commandsArray[@]}" "${snapWhichArray[@]}" "${npmInstallArray[@]}" )
   ALL_CMD_COUNT=${#allCommandsArray[@]}
   for ((i=0; i<$ALL_CMD_COUNT; i++))
   do
