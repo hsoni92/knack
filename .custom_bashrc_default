@@ -151,10 +151,10 @@ function ubash() {
   cd $RC_DIR
   buildversion=$(git log --pretty=format:"%h" -1)
   builddate=$(git log --pretty=format:"%ad" -1)
+  ubash-install
   printf " ${BLUE}Configuration ${NC}: $CONFIG_UPDATE_RESPONSE\n"
   printf " ${BLUE}Configuration Status ${NC}: $CONFIG_VALIDATION_RESPONSE\n"
   printf " ${BLUE}Updated to latest build ${NC}: $buildversion / $builddate\n\n\n\n"
-  ubash-install
   if [[ "$CONFIG_UPDATE_RESPONSE" == *"failed"* ]]
   then
     node $RC_DIR/app_util/configuration-util.js update
