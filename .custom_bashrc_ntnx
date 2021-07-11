@@ -735,7 +735,7 @@ function ticket-code() {
 }
 #END
 
-function ticket-run() {
+function ticket-exec() {
   if [ -z "$1" ]
   then
     echo "ticket-run command needs JIRA Ticket Name. Use ticket-list for reference."
@@ -749,7 +749,7 @@ function ticket-run() {
 }
 #END
 
-function ticket-pm2() {
+function ticket-run() {
   if [ -z "$1" ]
   then
     echo "ticket-run command needs JIRA Ticket Name. Use ticket-list for reference."
@@ -765,8 +765,28 @@ function ticket-pm2() {
 }
 #END
 
-function ticket-pm2-exec() {
-  pm2 "$@"
+function ticket-stop() {
+  pm2 stop all
+}
+#END
+
+function ticket-start() {
+  pm2 start all
+}
+#END
+
+function ticket-restart() {
+  pm2 restart all
+}
+#END
+
+function ticket-terminate() {
+  pm2 delete all
+}
+#END
+
+function ticket-log() {
+  pm2 log
 }
 #END
 
