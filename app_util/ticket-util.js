@@ -16,7 +16,7 @@ function matchPM2Process(pm2list, pathLocation) {
         return ((_.get(item, 'pm2_env.pm_cwd', '')).includes(`${pathLocation}`));
     });
     pm2Prismui = _.first(pm2Prismui) || {};
-    return _.get(pm2Prismui, 'pm2_env.status', 'Offline');
+    return _.get(pm2Prismui, 'pm2_env.status', '');
 }
 
 function ticketList(prismuiPath, reactPath) {
@@ -69,11 +69,12 @@ function ticketInfo(prismuiPath, reactPath) {
         }
 
         console.log(fonts.text('\n PrismUI Repo:'));
+        const prismStatus = matchPM2Process(pm2list, prismuiPath);
         exec(`cd ${prismuiPath}; git rev-parse --abbrev-ref HEAD;`, (err, gitBranch, stderr) => {
             console.log(` Git Branch: ${gitBranch}`.trimEnd('\n'));
             console.log(` NTNX React App Version: ${pversion}`);
             console.log(` Proxy Host: ${proxyHost}`);
-            console.log(` Status: ${matchPM2Process(pm2list, prismuiPath)}`);
+            console.log(` Status: ${(prismStatus === '') ? 'Offline' : prismStatus}`);
 
             // react
             let rpversion = 'Not Found', mainLink = 'Not Found';
@@ -86,11 +87,12 @@ function ticketInfo(prismuiPath, reactPath) {
                 mainLink = ntnxConfFile["aphroditeMain"];
             }
             console.log(fonts.text('\n NTNX React Repo:'));
+            const reactStatus = matchPM2Process(pm2list, reactPath);
             exec(`cd ${reactPath}; git rev-parse --abbrev-ref HEAD;`, (err, gitBranch, stderr) => {
                 console.log(` Git Branch: ${gitBranch}`.trimEnd('\n'));
                 console.log(` Network SDK Version: ${rpversion}`);
                 console.log(` Prism UI Symlink: ${mainLink}`);
-                console.log(` Status: ${matchPM2Process(pm2list, reactPath)}`);
+                console.log(` Status: ${(reactStatus === '') ? 'Offline' : reactStatus}\n\n`);
             })
         });
         pm2.disconnect();
