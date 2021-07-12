@@ -5,10 +5,17 @@ const chalk = require('chalk');
 const exec = require('child_process').exec;
 const pm2 = require('pm2');
 const { tableRender, fonts } = require('./common.js');
+const SYMBOL_DOT = '\u2022';
 
-function capitalize(word) {
-    const lower = word.toLowerCase();
-    return word.charAt(0).toUpperCase() + lower.slice(1);
+function pm2StatusRender(status) {
+    switch (status) {
+        case 'online':
+            return `PM2 ${fonts.text(SYMBOL_DOT, 'GREEN')}`;
+        case 'stopped':
+            return `PM2 ${fonts.text(SYMBOL_DOT, 'RED')}`;
+        default:
+            return `PM2 ${fonts.text(SYMBOL_DOT, 'GRAY')}`;
+    }
 }
 
 function matchPM2Process(pm2list, pathLocation) {
@@ -24,9 +31,9 @@ function ticketList(prismuiPath, reactPath) {
         fs.readdir(prismuiPath, (e, prismfiles) => {
             fs.readdir(reactPath, (e, reactFiles) => {
                 const allDirs = _.union(prismfiles, reactFiles);
-                const cross = chalk.bold.rgb(255, 0, 0)('\u2022');
-                const tick = chalk.bold.rgb(0, 255, 0)('\u2022');
-                const warning = chalk.bold.rgb(255, 202, 40)('\u2022');
+                const cross = chalk.bold.rgb(255, 0, 0)(SYMBOL_DOT);
+                const tick = chalk.bold.rgb(0, 255, 0)(SYMBOL_DOT);
+                const warning = chalk.bold.rgb(255, 202, 40)(SYMBOL_DOT);
                 let hasReact = cross, hasPrismui = cross, tableData = [], prismStatus = '', reactStatus = '';
 
                 tableData.push(["#", "Ticket", "PrismUI", "React"])
@@ -46,7 +53,7 @@ function ticketList(prismuiPath, reactPath) {
                         }
                         reactStatus = matchPM2Process(pm2list, `${reactPath}/${dir}`);
                     }
-                    tableData.push([index, dir, `${hasPrismui}   ${capitalize(prismStatus)}`, `${hasReact}   ${capitalize(reactStatus)}`]);
+                    tableData.push([index, dir, `Repo ${hasPrismui}   ${pm2StatusRender(prismStatus)}`, `Repo ${hasReact}   ${pm2StatusRender(reactStatus)}`]);
                 });
                 tableRender(tableData, null, 'Ticket List');
             });

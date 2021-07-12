@@ -16,6 +16,7 @@ const COMMON_CONST = {
 
 const COLORS = {
     CYAN: { r: 128, g: 222, b: 255 },
+    GRAY: { r: 119, g: 136, b: 153 },
     WHITE: { r: 255, g: 255, b: 255 },
     GREEN: { r: 118, g: 255, b: 3 },
     YELLOW: { r: 255, g: 202, b: 40 },
