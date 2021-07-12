@@ -6,14 +6,27 @@ const exec = require('child_process').exec;
 const pm2 = require('pm2');
 const { tableRender, fonts } = require('./common.js');
 
+function capitalize(word) {
+    const lower = word.toLowerCase();
+    return word.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+function matchPM2Process(pm2list, pathLocation) {
+    let pm2Prismui = _.filter(pm2list, (item) => {
+        return ((_.get(item, 'pm2_env.pm_cwd', '')).includes(`${pathLocation}`));
+    });
+    pm2Prismui = _.first(pm2Prismui) || {};
+    return _.get(pm2Prismui, 'pm2_env.status', '');
+}
+
 function ticketList(prismuiPath, reactPath) {
     pm2.list((err, pm2list) => {
         fs.readdir(prismuiPath, (e, prismfiles) => {
             fs.readdir(reactPath, (e, reactFiles) => {
                 const allDirs = _.union(prismfiles, reactFiles);
-                const cross = chalk.bold.rgb(255, 0, 0)('\u25A0');
-                const tick = chalk.bold.rgb(0, 255, 0)('\u25A0');
-                const warning = chalk.bold.rgb(255, 202, 40)('\u25A0');
+                const cross = chalk.bold.rgb(255, 0, 0)('\u2B24');
+                const tick = chalk.bold.rgb(0, 255, 0)('\u2B24');
+                const warning = chalk.bold.rgb(255, 202, 40)('\u2B24');
                 let hasReact = cross, hasPrismui = cross, tableData = [], prismStatus = '', reactStatus = '';
 
                 tableData.push(["#", "Ticket", "PrismUI", "React"])
@@ -24,24 +37,16 @@ function ticketList(prismuiPath, reactPath) {
                         if (!fs.existsSync(`${prismuiPath}/${dir}/prismui/prism/aphrodite/package.json`)) {
                             hasPrismui = warning;
                         }
-                        let pm2Prismui = _.filter(pm2list, (item) => {
-                            return ((_.get(item, 'pm2_env.pm_cwd', '')).includes(`${prismuiPath}/${dir}`));
-                        });
-                        pm2Prismui = _.first(pm2Prismui) || {};
-                        prismStatus = _.get(pm2Prismui, 'pm2_env.status', '');
+                        prismStatus = matchPM2Process(pm2list, `${prismuiPath}/${dir}`);
                     }
                     if (reactFiles.includes(dir)) {
                         hasReact = tick;
                         if (!fs.existsSync(`${reactPath}/${dir}/prism-ui-ntnx-react-ui-app/services/package.json`)) {
                             hasPrismui = warning;
                         }
-                        let pm2React = _.filter(pm2list, (item) => {
-                            return ((_.get(item, 'pm2_env.pm_cwd', '')).includes(`${reactPath}/${dir}`));
-                        });
-                        pm2React = _.first(pm2React) || {};
-                        reactStatus = (_.get(pm2React, 'pm2_env.status', ''));
+                        reactStatus = matchPM2Process(pm2list, `${reactPath}/${dir}`);
                     }
-                    tableData.push([index, dir, `${hasPrismui} ${prismStatus}`, `${hasReact} ${reactStatus}`]);
+                    tableData.push([index, dir, `${hasPrismui}   ${capitalize(prismStatus)}`, `${hasReact}   ${capitalize(reactStatus)}`]);
                 });
                 tableRender(tableData, null, 'Ticket List');
             });
@@ -51,39 +56,45 @@ function ticketList(prismuiPath, reactPath) {
 }
 
 function ticketInfo(prismuiPath, reactPath) {
-    // prismui
-    let pversion = 'Not Found', proxyHost = 'Not Found';
-    if (fs.existsSync(`${prismuiPath}/prism/aphrodite/package.json`)) {
-        const packagefile = require(`${prismuiPath}/prism/aphrodite/package.json`);
-        pversion = packagefile["dependencies"]["ntnx-react-ui-app"];
-    }
-    if (fs.existsSync(`${prismuiPath}/prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js`)) {
-        const pirsmUIConfigfile = require(`${prismuiPath}/prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js`);
-        proxyHost = pirsmUIConfigfile["app"]["proxyHost"];
-    }
+    pm2.list((err, pm2list) => {
+        // prismui
+        let pversion = 'Not Found', proxyHost = 'Not Found';
+        if (fs.existsSync(`${prismuiPath}/prism/aphrodite/package.json`)) {
+            const packagefile = require(`${prismuiPath}/prism/aphrodite/package.json`);
+            pversion = packagefile["dependencies"]["ntnx-react-ui-app"];
+        }
+        if (fs.existsSync(`${prismuiPath}/prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js`)) {
+            const pirsmUIConfigfile = require(`${prismuiPath}/prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js`);
+            proxyHost = pirsmUIConfigfile["app"]["proxyHost"];
+        }
 
-    console.log(fonts.text('\n PrismUI Repo:'));
-    exec(`cd ${prismuiPath}; git rev-parse --abbrev-ref HEAD;`, (err, gitBranch, stderr) => {
-        console.log(` Git Branch: ${gitBranch}`.trimEnd('\n'));
-        console.log(` NTNX React App Version: ${pversion}`);
-        console.log(` Proxy Host: ${proxyHost}`);
-        // react
-        let rpversion = 'Not Found', mainLink = 'Not Found';
-        if (fs.existsSync(`${reactPath}/services/node_modules/prism-subapps-react-common/package.json`)) {
-            const rpfile = require(`${reactPath}/services/node_modules/prism-subapps-react-common/package.json`);
-            rpversion = rpfile["dependencies"]["networking_api_project"];
-        }
-        if (fs.existsSync(`${reactPath}/services/my-local-dev.js`)) {
-            const ntnxConfFile = require(`${reactPath}/services/my-local-dev.js`);
-            mainLink = ntnxConfFile["aphroditeMain"];
-        }
-        console.log(fonts.text('\n NTNX React Repo:'));
-        exec(`cd ${reactPath}; git rev-parse --abbrev-ref HEAD;`, (err, gitBranch, stderr) => {
+        console.log(fonts.text('\n PrismUI Repo:'));
+        exec(`cd ${prismuiPath}; git rev-parse --abbrev-ref HEAD;`, (err, gitBranch, stderr) => {
             console.log(` Git Branch: ${gitBranch}`.trimEnd('\n'));
-            console.log(` Network SDK Version: ${rpversion}`);
-            console.log(` Prism UI Symlink: ${mainLink}\n\n`);
+            console.log(` NTNX React App Version: ${pversion}`);
+            console.log(` Proxy Host: ${proxyHost}`);
+            console.log(` Status: ${matchPM2Process(pm2list, prismuiPath)}`);
+            
+            // react
+            let rpversion = 'Not Found', mainLink = 'Not Found';
+            if (fs.existsSync(`${reactPath}/services/node_modules/prism-subapps-react-common/package.json`)) {
+                const rpfile = require(`${reactPath}/services/node_modules/prism-subapps-react-common/package.json`);
+                rpversion = rpfile["dependencies"]["networking_api_project"];
+            }
+            if (fs.existsSync(`${reactPath}/services/my-local-dev.js`)) {
+                const ntnxConfFile = require(`${reactPath}/services/my-local-dev.js`);
+                mainLink = ntnxConfFile["aphroditeMain"];
+            }
+            console.log(fonts.text('\n NTNX React Repo:'));
+            exec(`cd ${reactPath}; git rev-parse --abbrev-ref HEAD;`, (err, gitBranch, stderr) => {
+                console.log(` Git Branch: ${gitBranch}`.trimEnd('\n'));
+                console.log(` Network SDK Version: ${rpversion}`);
+                console.log(` Prism UI Symlink: ${mainLink}\n\n`);
+                console.log(` Status: ${matchPM2Process(pm2list, reactPath)}`);
+            })
         })
-    })
+    });
+
 }
 
 

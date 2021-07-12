@@ -83,12 +83,12 @@ module.exports = {
                     alignment: 'left'
                 },
                 {
-                    width: 10,
-                    alignment: 'center'
+                    width: 20,
+                    alignment: 'left'
                 },
                 {
-                    width: 10,
-                    alignment: 'center'
+                    width: 20,
+                    alignment: 'left'
                 }
 
             ]
