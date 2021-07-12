@@ -24,9 +24,9 @@ function ticketList(prismuiPath, reactPath) {
         fs.readdir(prismuiPath, (e, prismfiles) => {
             fs.readdir(reactPath, (e, reactFiles) => {
                 const allDirs = _.union(prismfiles, reactFiles);
-                const cross = chalk.bold.rgb(255, 0, 0)('\u2B24');
-                const tick = chalk.bold.rgb(0, 255, 0)('\u2B24');
-                const warning = chalk.bold.rgb(255, 202, 40)('\u2B24');
+                const cross = chalk.bold.rgb(255, 0, 0)('\2022');
+                const tick = chalk.bold.rgb(0, 255, 0)('\2022');
+                const warning = chalk.bold.rgb(255, 202, 40)('\2022');
                 let hasReact = cross, hasPrismui = cross, tableData = [], prismStatus = '', reactStatus = '';
 
                 tableData.push(["#", "Ticket", "PrismUI", "React"])
