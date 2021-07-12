@@ -796,22 +796,26 @@ function ticket-run() {
 #END
 
 function ticket-stop() {
-  pm2 stop all
+  pm2 stop all --silent
+  ticket-list
 }
 #END
 
 function ticket-start() {
-  pm2 start all
+  pm2 start all --silent
+  ticket-list
 }
 #END
 
 function ticket-restart() {
-  pm2 restart all
+  pm2 restart all --silent
+  ticket-list
 }
 #END
 
 function ticket-terminate() {
-  pm2 delete all
+  pm2 delete all --silent
+  ticket-list
 }
 #END
 
