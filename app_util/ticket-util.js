@@ -16,7 +16,7 @@ function matchPM2Process(pm2list, pathLocation) {
         return ((_.get(item, 'pm2_env.pm_cwd', '')).includes(`${pathLocation}`));
     });
     pm2Prismui = _.first(pm2Prismui) || {};
-    return _.get(pm2Prismui, 'pm2_env.status', '');
+    return _.get(pm2Prismui, 'pm2_env.status', 'Offline');
 }
 
 function ticketList(prismuiPath, reactPath) {
@@ -74,7 +74,7 @@ function ticketInfo(prismuiPath, reactPath) {
             console.log(` NTNX React App Version: ${pversion}`);
             console.log(` Proxy Host: ${proxyHost}`);
             console.log(` Status: ${matchPM2Process(pm2list, prismuiPath)}`);
-            
+
             // react
             let rpversion = 'Not Found', mainLink = 'Not Found';
             if (fs.existsSync(`${reactPath}/services/node_modules/prism-subapps-react-common/package.json`)) {
@@ -89,10 +89,11 @@ function ticketInfo(prismuiPath, reactPath) {
             exec(`cd ${reactPath}; git rev-parse --abbrev-ref HEAD;`, (err, gitBranch, stderr) => {
                 console.log(` Git Branch: ${gitBranch}`.trimEnd('\n'));
                 console.log(` Network SDK Version: ${rpversion}`);
-                console.log(` Prism UI Symlink: ${mainLink}\n\n`);
+                console.log(` Prism UI Symlink: ${mainLink}`);
                 console.log(` Status: ${matchPM2Process(pm2list, reactPath)}`);
             })
-        })
+        });
+        pm2.disconnect();
     });
 
 }

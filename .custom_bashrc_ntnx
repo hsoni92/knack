@@ -559,9 +559,9 @@ function main-complete-setup() {
 #END
 
 function ticket-info() {
+  MYPWD=$(pwd)
   if [ -z "$1" ]
   then
-    MYPWD=$(pwd)
     if [[ $MYPWD == *"$NUTANIX_MAIN_WORKDIR"* ]]
     then
       main-nav
@@ -571,12 +571,14 @@ function ticket-info() {
       node $RC_DIR/app_util/ticket-util.js info "$HOME$NUTANIX_MAIN_WORKDIR/$TICKET_NAME/$NUTANIX_BACKBONE_REPO_NAME" "$HOME$NUTANIX_REACT_WORKDIR/$TICKET_NAME/$NUTANIX_REACT_REPO_NAME"
     else
       _echo_red "ticket-run command needs JIRA Ticket Name or to be run within a Ticket $NUTANIX_BACKBONE_REPO_NAME. Use ticket-list for reference."
+      cd $MYPWD
       return
     fi
   else
     eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
     node $RC_DIR/app_util/ticket-util.js info "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "$HOME$NUTANIX_REACT_WORKDIR/$1/$NUTANIX_REACT_REPO_NAME"
   fi
+  cd $MYPWD
 }
 #END
 
@@ -765,9 +767,9 @@ function ticket-exec() {
 #END
 
 function ticket-run() {
+  MYPWD=$(pwd)
   if [ -z "$1" ]
   then
-    MYPWD=$(pwd)
     if [[ $MYPWD == *"$NUTANIX_MAIN_WORKDIR"* ]]
     then
       main-nav
@@ -788,6 +790,7 @@ function ticket-run() {
     cd prism/aphrodite/
     pm2 start npm --name "prismui-$1" --max-memory-restart 1200M -- run "devPC"
     ticket-info $1
+    cd $MYPWD
   fi
 }
 #END
