@@ -782,13 +782,14 @@ function ticket-run() {
       return
     fi
   else
-    ticket-terminate
+    pm2 delete all --silent
     ticket $1
     main-go-react-app
     pm2 start npm --name "ntnx-react-$1" --max-memory-restart 1200M -- run "dev"
     rntnx-go-main-repo
     cd prism/aphrodite/
     pm2 start npm --name "prismui-$1" --max-memory-restart 1200M -- run "devPC"
+    ticket-list
     ticket-info $1
     cd $MYPWD
   fi
