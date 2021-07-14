@@ -15,9 +15,10 @@
     "password": ""
   },
   "switches": {
-    "load_devvm_bash": "false",
-    "load_ntnx_bash": "false",
-    "load_generic_bash": "true",
-    "github_repo_prefix": "false"
+    "use_remote_cluster_db": false,
+    "load_devvm_bash": false,
+    "load_ntnx_bash": false,
+    "load_generic_bash": true,
+    "github_repo_prefix": false
   }
 }

@@ -141,12 +141,12 @@ function add_cluster(param_list) {
     }
     addClusterRow(param_list, (error, results, fields) => {
         if (error) {
-            if (error.errno == 1062) {
+            if (error.errno == 1062 || error.errno == 19) {
                 console.error(`IP Address ${param_list[0]} already exists`);
                 show_cluster(param_list[0]);
                 return;
             }
-            console.error(`Failed to add ${param_list[0]}`);
+            console.error(`Failed to add ${param_list[0]}: ${error}`);
             return;
         }
         if (results.affectedRows < 1) {
@@ -214,4 +214,4 @@ function arg_parser() {
     }
 }
 
-arg_parser()
+arg_parser();

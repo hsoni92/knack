@@ -22,8 +22,8 @@ const requiredMain = [
 ];
 
 const file_path = __filename;
-config_path = file_path.replace('app_util/configuration-util.js', 'local-config.json')
-config_path_sample = file_path.replace('app_util/configuration-util.js', 'local-config.sample.json')
+config_path = file_path.replace('app_util/configuration-util.js', 'local-config.json');
+config_path_sample = file_path.replace('app_util/configuration-util.js', 'local-config.sample.json');
 
 function terminate(silent = false) {
     if (!silent) {

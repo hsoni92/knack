@@ -1,14 +1,31 @@
 const mysql = require('mysql');
+const sqlite3 = require('sqlite3').verbose();
 const chalk = require('chalk');
 const _ = require('lodash');
 const { table, getBorderCharacters } = require('table');
 
-const pool = mysql.createPool({
-    host: 'freedb.tech',
-    user: 'freedbtech_hsonifreedb',
-    password: 'jonathandavis',
-    database: 'freedbtech_hsonifreedb'
-});
+const file_path = __filename;
+db_path = file_path.replace('app_util/common.js', 'config/hshell.db');
+config_path = file_path.replace('app_util/common.js', 'local-config.json');
+config = require(config_path);
+const isRemoteDBEnabled = _.get(config, 'switches.use_remote_cluster_db', false);
+let pool = null;
+
+if (isRemoteDBEnabled) {
+    // DB4Free Remote Host
+    // Website: https://www.db4free.net/
+    // PHPMyAdmin: https://www.db4free.net/phpMyAdmin
+    // PHPAdmin User: freedbtech_hsonifreedb,
+    // PHPAdmin Password: jonathandavis,
+    pool = mysql.createPool({
+        host: 'db4free.net',
+        user: 'freedbtech_hsoni',
+        password: 'jonathandavis',
+        database: 'freedbtech_hsoni'
+    });
+} else {
+    pool = new sqlite3.Database(db_path, sqlite3.OPEN_READWRITE);
+}
 
 const COMMON_CONST = {
     CLUSTER_TABLE: 'hshell_cluster'
@@ -36,6 +53,7 @@ const fonts = {
 module.exports = {
     fonts,
     pool,
+    isRemoteDBEnabled,
     isJson: (item) => {
         item = typeof item !== "string"
             ? JSON.stringify(item)
@@ -106,45 +124,96 @@ module.exports = {
         console.log("\n");
     },
     getClusterTable: (done) => {
-        pool.getConnection(function (err, connection) {
-            connection.query(`SELECT * FROM ${COMMON_CONST.CLUSTER_TABLE}`, (error, results, fields) => {
-                connection.destroy();
-                return done(error, results, fields);
+        const query = `SELECT * FROM ${COMMON_CONST.CLUSTER_TABLE}`;
+        if (isRemoteDBEnabled) {
+            pool.getConnection(function (err, connection) {
+                connection.query(query, (error, results, fields) => {
+                    connection.destroy();
+                    return done(error, results, fields);
+                });
             });
-        });
+        } else {
+            pool.serialize(() => {
+                pool.all(query, function cb(err, rows) {
+                    pool.close();
+                    return done(err, rows, {});
+                });
+            });
+        }
     },
     getClusterFromIP: (ip, done) => {
-        pool.getConnection(function (err, connection) {
-            connection.query(`SELECT * FROM ${COMMON_CONST.CLUSTER_TABLE} WHERE ip='${ip}'`, (error, results, fields) => {
-                connection.destroy();
-                return done(error, results, fields);
+        const query = `SELECT * FROM ${COMMON_CONST.CLUSTER_TABLE} WHERE ip='${ip}'`;
+        if (isRemoteDBEnabled) {
+            pool.getConnection(function (err, connection) {
+                connection.query(query, (error, results, fields) => {
+                    connection.destroy();
+                    return done(error, results, fields);
+                });
             });
-        });
+        } else {
+            pool.serialize(() => {
+                pool.all(query, function cb(err, rows) {
+                    pool.close();
+                    return done(err, rows, {});
+                });
+            });
+        }
     },
     getIPFromTag: (tag, done) => {
-        pool.getConnection(function (err, connection) {
-            connection.query(`SELECT * FROM ${COMMON_CONST.CLUSTER_TABLE} WHERE tag LIKE '%${tag}%'`, (error, results, fields) => {
-                connection.destroy();
-                return done(error, results, fields);
+        const query = `SELECT * FROM ${COMMON_CONST.CLUSTER_TABLE} WHERE tag LIKE '%${tag}%'`;
+        if (isRemoteDBEnabled) {
+            pool.getConnection(function (err, connection) {
+                connection.query(query, (error, results, fields) => {
+                    connection.destroy();
+                    return done(error, results, fields);
+                });
             });
-        });
+        } else {
+            pool.serialize(() => {
+                pool.all(query, function cb(err, rows) {
+                    pool.close();
+                    return done(err, rows, {});
+                });
+            });
+        }
     },
     deleteClusterFromIP: (ip, done) => {
-        pool.getConnection(function (err, connection) {
-            connection.query(`DELETE FROM ${COMMON_CONST.CLUSTER_TABLE} WHERE ip='${ip}'`, (error, results, fields) => {
-                connection.destroy();
-                return done(error, results, fields);
+        const query = `DELETE FROM ${COMMON_CONST.CLUSTER_TABLE} WHERE ip='${ip}'`;
+        if (isRemoteDBEnabled) {
+            pool.getConnection(function (err, connection) {
+                connection.query(query, (error, results, fields) => {
+                    connection.destroy();
+                    return done(error, results, fields);
+                });
             });
-        });
+        } else {
+            pool.serialize(() => {
+                pool.run(query, function cb(err, rows) {
+                    rows = _.extend(rows, {affectedRows: this.changes });
+                    return done(err, rows, {});
+                });
+            });
+        }
     },
     addClusterRow: (dataArray, done) => {
-        pool.getConnection(function (err, connection) {
-            let values = [dataArray];
-            const query = `INSERT INTO ${COMMON_CONST.CLUSTER_TABLE} (ip, owner, type, tag) VALUES ?;`;
-            connection.query(query, [values], (error, results, fields) => {
-                connection.destroy();
-                return done(error, results, fields);
+        const values = [dataArray];
+        const query = `INSERT INTO ${COMMON_CONST.CLUSTER_TABLE} (ip, owner, type, tag) VALUES ?;`;
+        let placeholders = dataArray.map((item) => `'${item}'`).join(',');
+        const querySQLITE = `INSERT INTO ${COMMON_CONST.CLUSTER_TABLE} (ip, owner, type, tag) VALUES (${placeholders});`;
+        if (isRemoteDBEnabled) {
+            pool.getConnection(function (err, connection) {
+                connection.query(query, [values], (error, results, fields) => {
+                    connection.destroy();
+                    return done(error, results, fields);
+                });
             });
-        });
+        } else {
+            pool.serialize(() => {
+                pool.run(querySQLITE, function cb(err, rows) {
+                    rows = _.extend(rows, {affectedRows: this.changes });
+                    return done(err, rows, {});
+                });
+            });
+        }
     }
 };
