@@ -3,6 +3,7 @@ code_backups/*
 saved_patches/*
 !saved_patches/.placeholder
 config/imeld_path
+config/hshell.db
 data_record/*
 local-config.json
 app_util/node_modules
