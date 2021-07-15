@@ -855,8 +855,8 @@ function ticket-run() {
     fi
     ticket-list
     ticket-info $1
-    cd $MYPWD
   fi
+  cd $MYPWD
 }
 #END
 
