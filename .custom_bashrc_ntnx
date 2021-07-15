@@ -586,7 +586,7 @@ function main-pc-config() {
   main-nav
   if [ -z "$1" ]
   then
-    _echo_yellow "No input provided. Using current config:"
+    _echo_yellow "No input provided. Using default config:"
     config_text="
     'use strict';
     
@@ -602,6 +602,7 @@ function main-pc-config() {
     
     module.exports = env;"
     echo "$config_text" > prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
+    cat prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js | grep proxyHost:
   else
     # Check first if direct IP Input is provided
     INPUT=$1
