@@ -137,14 +137,14 @@ function ubash() {
   cd $RC_DIR
 
   # Ignore the files from locally from github changes
-  if [[ ! -f "$RC_DIR/config/hshell.db" ]]
-  then
-    cp $RC_DIR/file_storage/hshell.db $RC_DIR/config/hshell.db
-  fi
-  if [[ ! -f "$RC_DIR/config/imeld_path" ]]
-  then
-    cp $RC_DIR/file_storage/imeld_path $RC_DIR/config/imeld_path
-  fi
+  # if [[ ! -f "$RC_DIR/config/hshell.db" ]]
+  # then
+  #   cp $RC_DIR/file_storage/hshell.db $RC_DIR/config/hshell.db
+  # fi
+  # if [[ ! -f "$RC_DIR/config/imeld_path" ]]
+  # then
+  #   cp $RC_DIR/file_storage/imeld_path $RC_DIR/config/imeld_path
+  # fi
 
   branch_name=$(git symbolic-ref -q HEAD)
   branch_name=${branch_name##refs/heads/}
