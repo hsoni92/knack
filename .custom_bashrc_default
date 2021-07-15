@@ -136,16 +136,6 @@ function ubash() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR
 
-  # Ignore the files from locally from github changes
-  # if [[ ! -f "$RC_DIR/config/hshell.db" ]]
-  # then
-  #   cp $RC_DIR/file_storage/hshell.db $RC_DIR/config/hshell.db
-  # fi
-  # if [[ ! -f "$RC_DIR/config/imeld_path" ]]
-  # then
-  #   cp $RC_DIR/file_storage/imeld_path $RC_DIR/config/imeld_path
-  # fi
-
   branch_name=$(git symbolic-ref -q HEAD)
   branch_name=${branch_name##refs/heads/}
   branch_name=${branch_name:-HEAD}
@@ -155,6 +145,19 @@ function ubash() {
   git fetch origin > /dev/null 2>&1
   opreset=$(git reset --hard origin/$branch_name)
   sbash
+
+  # Ignore the files from locally from github changes
+  if [[ ! -f "$RC_DIR/config/hshell.db" ]]
+  then
+    echo  "$RC_DIR/config/hshell.db does not exist"
+    # cp $RC_DIR/file_storage/hshell.db $RC_DIR/config/hshell.db
+  fi
+  if [[ ! -f "$RC_DIR/config/imeld_path" ]]
+  then
+    echo  "$RC_DIR/config/imeld_path does not exist"
+    # cp $RC_DIR/file_storage/imeld_path $RC_DIR/config/imeld_path
+  fi
+
   cd $RC_DIR/app_util
   npm install &>/dev/null
   CONFIG_UPDATE_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js update_silent)
