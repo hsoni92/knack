@@ -330,9 +330,12 @@ function ticket-create-linked-repo() {
     THIS_REACT_DIR=$PWD
     rntnx-link-main-repo
     npm install
-    xterm -xrm 'XTerm.vt100.allowTitleOps: false' -T $THIS_REACT_DIR -e "cd $THIS_REACT_DIR && npm run dev" &
+    # xterm -xrm 'XTerm.vt100.allowTitleOps: false' -T $THIS_REACT_DIR -e "cd $THIS_REACT_DIR && npm run dev" &
     cd $THIS_MAIN_DIR
-    main-run-pc
+    _echo_blue "A linked ticket has been created successfully:"
+    ticket-info
+    echo "Run using: ticket-run $1"
+    # main-run-pc
   fi
 }
 #END
@@ -842,11 +845,13 @@ function ticket-run() {
     then
       main-pc-config $2
     fi
-    main-go-react-app
-    pm2 start npm --name "ntnx-react-$1" --max-memory-restart 1200M -- run "dev"
-    rntnx-go-main-repo
     cd prism/aphrodite/
     pm2 start npm --name "prismui-$1" --max-memory-restart 1200M -- run "devPC"
+    if [[ -d ""$HOME$NUTANIX_REACT_WORKDIR/$1/$NUTANIX_REACT_REPO_NAME"" ]]
+    then
+      main-go-react-app
+      pm2 start npm --name "ntnx-react-$1" --max-memory-restart 1200M -- run "dev"
+    fi
     ticket-list
     ticket-info $1
     cd $MYPWD
