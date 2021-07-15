@@ -63,6 +63,11 @@ function ticketList(prismuiPath, reactPath) {
 }
 
 function ticketInfo(prismuiPath, reactPath) {
+    if (!fs.existsSync(prismuiPath)) {
+        console.log(`Path ${prismuiPath} does not exist`);
+        process.exit();
+    }
+
     pm2.list((err, pm2list) => {
         // prismui
         let pversion = 'Not Found', proxyHost = 'Not Found';
@@ -84,23 +89,27 @@ function ticketInfo(prismuiPath, reactPath) {
             console.log(` Status: ${(prismStatus === '') ? 'Offline' : prismStatus}`);
 
             // react
-            let rpversion = 'Not Found', mainLink = 'Not Found';
-            if (fs.existsSync(`${reactPath}/services/node_modules/prism-subapps-react-common/package.json`)) {
-                const rpfile = require(`${reactPath}/services/node_modules/prism-subapps-react-common/package.json`);
-                rpversion = rpfile["dependencies"]["networking_api_project"];
+            if (!fs.existsSync(reactPath)) {
+                let rpversion = 'Not Found', mainLink = 'Not Found';
+                if (fs.existsSync(`${reactPath}/services/node_modules/prism-subapps-react-common/package.json`)) {
+                    const rpfile = require(`${reactPath}/services/node_modules/prism-subapps-react-common/package.json`);
+                    rpversion = rpfile["dependencies"]["networking_api_project"];
+                }
+                if (fs.existsSync(`${reactPath}/services/my-local-dev.js`)) {
+                    const ntnxConfFile = require(`${reactPath}/services/my-local-dev.js`);
+                    mainLink = ntnxConfFile["aphroditeMain"];
+                }
+                console.log(fonts.text('\n NTNX React Repo:'));
+                const reactStatus = matchPM2Process(pm2list, reactPath);
+                exec(`cd ${reactPath}; git rev-parse --abbrev-ref HEAD;`, (err, gitBranch, stderr) => {
+                    console.log(` Git Branch: ${gitBranch}`.trimEnd('\n'));
+                    console.log(` Network SDK Version: ${rpversion}`);
+                    console.log(` Prism UI Symlink: ${mainLink}`);
+                    console.log(` Status: ${(reactStatus === '') ? 'Offline' : reactStatus}\n\n`);
+                });
+            } else {
+                console.log(' React link not present for this ticket.')
             }
-            if (fs.existsSync(`${reactPath}/services/my-local-dev.js`)) {
-                const ntnxConfFile = require(`${reactPath}/services/my-local-dev.js`);
-                mainLink = ntnxConfFile["aphroditeMain"];
-            }
-            console.log(fonts.text('\n NTNX React Repo:'));
-            const reactStatus = matchPM2Process(pm2list, reactPath);
-            exec(`cd ${reactPath}; git rev-parse --abbrev-ref HEAD;`, (err, gitBranch, stderr) => {
-                console.log(` Git Branch: ${gitBranch}`.trimEnd('\n'));
-                console.log(` Network SDK Version: ${rpversion}`);
-                console.log(` Prism UI Symlink: ${mainLink}`);
-                console.log(` Status: ${(reactStatus === '') ? 'Offline' : reactStatus}\n\n`);
-            })
         });
         pm2.disconnect();
     });
@@ -125,14 +134,6 @@ function arg_parser() {
     params = largs;
     const prismuiPath = params[0];
     const reactPath = params[1];
-    if (!fs.existsSync(prismuiPath)) {
-        console.log(`Path ${prismuiPath} does not exist`);
-        process.exit();
-    }
-    if (!fs.existsSync(reactPath)) {
-        console.log(`Path ${reactPath} does not exist`);
-        process.exit();
-    }
 
     switch (command) {
         case valid_inputs[0]:
