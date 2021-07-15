@@ -839,8 +839,9 @@ function ticket-run() {
       return
     fi
   else
-    pm2 delete all --silent
+    eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
     ticket $1
+    pm2 delete all --silent
     if [ ! -z "$2" ]
     then
       main-pc-config $2
