@@ -584,21 +584,75 @@ function ticket-info() {
 
 function main-pc-config() {
   main-nav
-  config_text="
-  'use strict';
-  
-  // Local Config
-  //-------------
-  var env = {
-    app: {
-      proxyHost: '10.15.18.106',
-      userName: 'admin',
-      userPass: 'Nutanix.123'
-    }
-  };
-  
-  module.exports = env;"
-  echo "$config_text" > prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
+  if [ -z "$1" ]
+  then
+    _echo_yellow "No input provided. Using current config:"
+    config_text="
+    'use strict';
+    
+    // Local Config
+    //-------------
+    var env = {
+      app: {
+        proxyHost: '10.15.18.106',
+        userName: 'admin',
+        userPass: 'Nutanix.123'
+      }
+    };
+    
+    module.exports = env;"
+    echo "$config_text" > prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
+  else
+    # Check first if direct IP Input is provided
+    INPUT=$1
+    if valid_ip $INPUT
+    then
+      _echo_yellow "Direct IP provided as input: $INPUT"
+            config_text="
+      'use strict';
+      
+      // Local Config
+      //-------------
+      var env = {
+        app: {
+          proxyHost: '$INPUT',
+          userName: 'admin',
+          userPass: 'Nutanix.123'
+        }
+      };
+      
+      module.exports = env;"
+      echo "$config_text" > prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
+      echo "Using Config:"
+      cat prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js | grep proxyHost:
+    else
+      cluster get_ip_warn $1
+      IP=$(cluster get_ip $1)
+      if [ -z "$IP" ]
+      then
+        echo "No IP retrieved. Abort generating config"
+        return
+      else
+        config_text="
+        'use strict';
+        
+        // Local Config
+        //-------------
+        var env = {
+          app: {
+            proxyHost: '$IP',
+            userName: 'admin',
+            userPass: 'Nutanix.123'
+          }
+        };
+        
+        module.exports = env;"
+        echo "$config_text" > prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
+        echo "Using Config:"
+        cat prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js | grep proxyHost:
+      fi
+    fi
+  fi
 }
 #END
 
@@ -617,12 +671,6 @@ var env = {
 };
 module.exports = env;"
   echo "$config_text" > prism/front_end_development/dev_server/my_local_config.js
-}
-#END
-
-function main-edit-pc-config() {
-  main-nav
-  code prism/aphrodite/anteros/projects/ssp/dev_ui_server/my_local_config.js
 }
 #END
 
@@ -758,6 +806,7 @@ function ticket-exec() {
     echo "ticket-run command needs JIRA Ticket Name. Use ticket-list for reference."
     return
   fi
+  eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
   ticket $1
   main-go-react-app
   xterm -xrm 'XTerm.vt100.allowTitleOps: false' -T $PWD -e "npm run dev" &
@@ -768,6 +817,11 @@ function ticket-exec() {
 
 function ticket-run() {
   MYPWD=$(pwd)
+  if [ ! -z "$2" ]
+  then
+    main-pc-config $2
+  fi
+
   if [ -z "$1" ]
   then
     if [[ $MYPWD == *"$NUTANIX_MAIN_WORKDIR"* ]]
