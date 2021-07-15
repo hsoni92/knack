@@ -853,6 +853,7 @@ function ticket-run() {
       main-go-react-app
       pm2 start npm --name "ntnx-react-$1" --max-memory-restart 1200M -- run "dev"
     fi
+    ticket $1
     ticket-list
     ticket-info $1
   fi
