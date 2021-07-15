@@ -89,7 +89,7 @@ function ticketInfo(prismuiPath, reactPath) {
             console.log(` Status: ${(prismStatus === '') ? 'Offline' : prismStatus}`);
 
             // react
-            if (!fs.existsSync(reactPath)) {
+            if (fs.existsSync(reactPath)) {
                 let rpversion = 'Not Found', mainLink = 'Not Found';
                 if (fs.existsSync(`${reactPath}/services/node_modules/prism-subapps-react-common/package.json`)) {
                     const rpfile = require(`${reactPath}/services/node_modules/prism-subapps-react-common/package.json`);
