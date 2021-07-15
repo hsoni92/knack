@@ -147,8 +147,7 @@ function ubash() {
   sbash
 
   # Ignore the files from locally from github changes
-  if [[ ! -f "$RC_DIR/config/hshell.db" ]]
-  then
+  if [[ ! -f "$RC_DIR/config/hshell.db" ]]; then
     echo  "$RC_DIR/config/hshell.db does not exist"
     # cp $RC_DIR/file_storage/hshell.db $RC_DIR/config/hshell.db
   fi
