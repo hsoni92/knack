@@ -137,8 +137,8 @@ function ubash() {
   cd $RC_DIR
 
   # Ignore the files from locally from github changes
-  git update-index --assume-unchanged config/hshell.db
-  git update-index --assume-unchanged config/imeld_path
+  # git update-index --assume-unchanged config/hshell.db
+  # git update-index --assume-unchanged config/imeld_path
 
   branch_name=$(git symbolic-ref -q HEAD)
   branch_name=${branch_name##refs/heads/}
