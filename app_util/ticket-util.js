@@ -108,7 +108,7 @@ function ticketInfo(prismuiPath, reactPath) {
                     console.log(` Status: ${(reactStatus === '') ? 'Offline' : reactStatus}\n\n`);
                 });
             } else {
-                console.log(fonts.text(' React Repo: Not created', 'YELLOW'));
+                console.log(fonts.text(' React Repo: Not created\n\n', 'YELLOW'));
             }
         });
         pm2.disconnect();
