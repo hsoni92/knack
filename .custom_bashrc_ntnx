@@ -817,11 +817,6 @@ function ticket-exec() {
 
 function ticket-run() {
   MYPWD=$(pwd)
-  if [ ! -z "$2" ]
-  then
-    main-pc-config $2
-  fi
-
   if [ -z "$1" ]
   then
     if [[ $MYPWD == *"$NUTANIX_MAIN_WORKDIR"* ]]
@@ -830,6 +825,10 @@ function ticket-run() {
       cd ..
       TICKET_NAME=${PWD##*/}
       eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$TICKET_NAME/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
+      if [ ! -z "$2" ]
+      then
+        main-pc-config $2
+      fi
       ticket-run $TICKET_NAME
     else
       _echo_red "ticket-run command needs JIRA Ticket Name or to be run within a Ticket $NUTANIX_BACKBONE_REPO_NAME. Use ticket-list for reference."
@@ -838,6 +837,10 @@ function ticket-run() {
   else
     pm2 delete all --silent
     ticket $1
+    if [ ! -z "$2" ]
+    then
+      main-pc-config $2
+    fi
     main-go-react-app
     pm2 start npm --name "ntnx-react-$1" --max-memory-restart 1200M -- run "dev"
     rntnx-go-main-repo
