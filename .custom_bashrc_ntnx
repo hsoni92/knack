@@ -535,6 +535,9 @@ function rntnx-reset() {
   git fetch origin
   git reset --hard origin/$branch_name
 
+  # Delete other branches locally
+  git branch | grep -v "$branch_name" | xargs git branch -D
+
   cp /tmp/my-local-dev.js .
 
   _echo_green "Reseting $NUTANIX_REACT_REPO_NAME repo to: $branch_name, successful!"
