@@ -850,13 +850,13 @@ function ticket-run() {
       main-pc-config $2
     fi
     cd prism/aphrodite/
-    pm2 start npm --name "prismui-$1" --max-memory-restart 1200M -- run "devPC"
+    pm2 start npm --name "PrismUI-$1" --max-memory-restart 1200M -- run "devPC" --silent
     if [[ -d ""$HOME$NUTANIX_REACT_WORKDIR/$1/$NUTANIX_REACT_REPO_NAME"" ]]
     then
       main-go-react-app
-      pm2 start npm --name "ntnx-react-$1" --max-memory-restart 1200M -- run "dev"
+      pm2 start npm --name "RNTNX-$1" --max-memory-restart 1200M -- run "dev" --silent
     fi
-    ticket $1
+    pm2 list
     ticket-list
     ticket-info $1
   fi
@@ -889,7 +889,22 @@ function ticket-terminate() {
 #END
 
 function ticket-log() {
-  pm2 log
+  if [ -z "$1" ]
+  then
+    pm2 log --out
+  else
+    if [ "$1" -eq "main" ];
+    then
+      pm2 log 0 --out
+    elif [ "$1" -eq "main" ];
+    then
+      pm2 log 1 --out
+    else
+      _echo_red "ticket-log only takes enum <main | rntnx> as input"
+      return
+    fi
+  fi
+
 }
 #END
 
