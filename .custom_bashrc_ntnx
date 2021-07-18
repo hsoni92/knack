@@ -893,10 +893,10 @@ function ticket-log() {
   then
     pm2 log --out
   else
-    if [ "$1" -eq "main" ];
+    if [ "$1" == "main" ]
     then
       pm2 log 0 --out
-    elif [ "$1" -eq "main" ];
+    elif [ "$1" == "rntnx" ]
     then
       pm2 log 1 --out
     else
