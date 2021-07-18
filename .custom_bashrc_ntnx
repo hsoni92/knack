@@ -337,8 +337,8 @@ function ticket-create-linked-repo() {
     npm install
     # xterm -xrm 'XTerm.vt100.allowTitleOps: false' -T $THIS_REACT_DIR -e "cd $THIS_REACT_DIR && npm run dev" &
     cd $THIS_MAIN_DIR
-    _echo_blue "A linked ticket has been created successfully:"
     ticket-info
+    _echo_blue "A linked ticket has been created successfully:"
     echo "Run using: ticket-run $1"
     # main-run-pc
   fi
@@ -363,7 +363,8 @@ function ticket-create-main-repo() {
     git checkout prismui-master
     main-npm-setup
     main-pc-config
-    main-run-pc
+    # main-run-pc
+    ticket-info
   fi
 }
 #END
