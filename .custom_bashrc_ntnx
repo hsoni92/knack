@@ -29,6 +29,11 @@ clusterOptions="${clusterOptionsArray[@]}";
 clusterOptions=${clusterOptions// /" "}
 complete -W "${clusterOptions}" 'cluster'
 
+ticketEnumOptionsArray=("list add delete find")
+ticketEnumOptions="${ticketEnumOptionsArray[@]}";
+ticketEnumOptions=${ticketEnumOptions// /" "}
+complete -W "${ticketEnumOptions}" 'ticket-log'
+
 # ------------------------------
 # Custom Functions start here:
 # Params:
