@@ -579,8 +579,13 @@ function ticket-info() {
       main-nav
       cd ..
       TICKET_NAME=${PWD##*/}
-      eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$TICKET_NAME/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
-      node $RC_DIR/app_util/ticket-util.js info "$HOME$NUTANIX_MAIN_WORKDIR/$TICKET_NAME/$NUTANIX_BACKBONE_REPO_NAME" "$HOME$NUTANIX_REACT_WORKDIR/$TICKET_NAME/$NUTANIX_REACT_REPO_NAME"
+      ticket-info $TICKET_NAME
+    elif [[ $MYPWD == *"$NUTANIX_REACT_WORKDIR"* ]]
+    then
+      rntnx-nav
+      cd ..
+      TICKET_NAME=${PWD##*/}
+      ticket-info $TICKET_NAME
     else
       _echo_red "ticket-run command needs JIRA Ticket Name or to be run within a Ticket $NUTANIX_BACKBONE_REPO_NAME. Use ticket-list for reference."
       cd $MYPWD
