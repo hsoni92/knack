@@ -1,3 +1,4 @@
+const hyperlinker = require('hyperlinker');
 const {
     fonts,
     getClusterTable,
@@ -10,11 +11,11 @@ const {
     isHostReachable
 } = require('./common.js');
 
-
+const SYMBOL_DOT = '\u2022';
+const NAV_SYMBOL = '\u21F1';
 function hostStatus(isReachable) {
-    const SYMBOL_DOT = '\u2022';
     return isReachable
-        ? `${fonts.text(SYMBOL_DOT, 'GREEN')}`
+    ? `${fonts.text(SYMBOL_DOT, 'GREEN')}`
         : `${fonts.text(SYMBOL_DOT, 'RED')}`;
 }
 
@@ -35,8 +36,11 @@ const columnsLayout = {
         {
             width: 20,
             alignment: 'left'
+        },
+        {
+            width: 5,
+            alignment: 'left'
         }
-
     ]
 };
 
@@ -70,10 +74,10 @@ function show_all_cluster() {
             return;
         };
         const tableData = [];
-        tableData.push(["IP Address", "Owner", "Type", "Tag", "Host Url"]);
+        tableData.push(["IP Address", "Owner", "Type", "Tag", ""]);
         for (const row of results) {
             const isReachable = await isHostReachable(row.ip);
-            tableData.push([`${hostStatus(isReachable)} ${row.ip}`, row.owner, row.type, row.tag, `http://${row.ip}`]);
+            tableData.push([`${hostStatus(isReachable)} ${row.ip}`, row.owner, row.type, row.tag, ` ${hyperlinker(` ${NAV_SYMBOL}  `, `http://${row.ip}`)}`]);
         };
         tableRender(tableData, columnsLayout, 'Clusters');
     })

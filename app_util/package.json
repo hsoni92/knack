@@ -10,6 +10,7 @@
   "license": "ISC",
   "dependencies": {
     "chalk": "^4.1.1",
+    "hyperlinker": "^1.0.0",
     "lodash": "^4.17.21",
     "mysql": "^2.18.1",
     "ping": "^0.4.1",

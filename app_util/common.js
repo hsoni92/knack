@@ -115,7 +115,6 @@ module.exports = {
                     width: 20,
                     alignment: 'left'
                 }
-
             ]
         };
         if (columnsLayout) {
