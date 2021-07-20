@@ -1161,7 +1161,7 @@ function rntnx-fresh-setup() {
 }
 #END
 
-function ticket-switch() {
+function switch-ticket() {
   MYPWD=$(pwd)
   if [[ $MYPWD == *"$NUTANIX_REACT_WORKDIR"* ]]
   then

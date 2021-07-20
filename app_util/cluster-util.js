@@ -1,4 +1,5 @@
 const {
+    fonts,
     getClusterTable,
     getClusterFromIP,
     getIPFromTag,
@@ -6,7 +7,16 @@ const {
     addClusterRow,
     tableRender,
     validateIPAddress,
+    isHostReachable
 } = require('./common.js');
+
+
+function hostStatus(isReachable) {
+    const SYMBOL_DOT = '\u2022';
+    return isReachable
+        ? `${fonts.text(SYMBOL_DOT, 'GREEN')}`
+        : `${fonts.text(SYMBOL_DOT, 'RED')}`;
+}
 
 const columnsLayout = {
     columns: [
@@ -53,17 +63,18 @@ function param_validation(paramArray, inpusExpectedArray) {
 }
 
 function show_all_cluster() {
-    getClusterTable((error, results, fields) => {
+    getClusterTable(async (error, results, fields) => {
         if (error) {
             console.log("Cluster list failed");
             console.log(error);
             return;
         };
         const tableData = [];
-        tableData.push(["IP Address", "Owner", "Type", "Tag"]);
-        results.forEach(row => {
-            tableData.push([row.ip, row.owner, row.type, row.tag]);
-        });
+        tableData.push(["IP Address", "Owner", "Type", "Tag", "Host Url"]);
+        for (const row of results) {
+            const isReachable = await isHostReachable(row.ip);
+            tableData.push([`${row.ip} ${hostStatus(isReachable)}`, row.owner, row.type, row.tag, `http://${row.ip}`]);
+        };
         tableRender(tableData, columnsLayout);
     })
 }

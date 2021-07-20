@@ -2,6 +2,7 @@ const mysql = require('mysql');
 const sqlite3 = require('sqlite3').verbose();
 const chalk = require('chalk');
 const _ = require('lodash');
+const ping = require('ping');
 const { table, getBorderCharacters } = require('table');
 
 const file_path = __filename;
@@ -49,11 +50,16 @@ const fonts = {
     }
 }
 
-
 module.exports = {
     fonts,
     pool,
     isRemoteDBEnabled,
+    isHostReachable: async (host) => {
+        const response = await ping.promise.probe(host, isAlive => {
+            return isAlive;
+        });
+        return response.alive;
+    },
     isJson: (item) => {
         item = typeof item !== "string"
             ? JSON.stringify(item)
@@ -189,7 +195,7 @@ module.exports = {
         } else {
             pool.serialize(() => {
                 pool.run(query, function cb(err, rows) {
-                    rows = _.extend(rows, {affectedRows: this.changes });
+                    rows = _.extend(rows, { affectedRows: this.changes });
                     return done(err, rows, {});
                 });
             });
@@ -210,7 +216,7 @@ module.exports = {
         } else {
             pool.serialize(() => {
                 pool.run(querySQLITE, function cb(err, rows) {
-                    rows = _.extend(rows, {affectedRows: this.changes });
+                    rows = _.extend(rows, { affectedRows: this.changes });
                     return done(err, rows, {});
                 });
             });
