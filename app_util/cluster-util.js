@@ -75,7 +75,7 @@ function show_all_cluster() {
             const isReachable = await isHostReachable(row.ip);
             tableData.push([`${hostStatus(isReachable)} ${row.ip}`, row.owner, row.type, row.tag, `http://${row.ip}`]);
         };
-        tableRender(tableData, columnsLayout);
+        tableRender(tableData, columnsLayout, 'Clusters');
     })
 }
 
