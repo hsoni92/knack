@@ -73,7 +73,7 @@ function show_all_cluster() {
         tableData.push(["IP Address", "Owner", "Type", "Tag", "Host Url"]);
         for (const row of results) {
             const isReachable = await isHostReachable(row.ip);
-            tableData.push([`${row.ip} ${hostStatus(isReachable)}`, row.owner, row.type, row.tag, `http://${row.ip}`]);
+            tableData.push([`${hostStatus(isReachable)} ${row.ip}`, row.owner, row.type, row.tag, `http://${row.ip}`]);
         };
         tableRender(tableData, columnsLayout);
     })
