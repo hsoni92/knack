@@ -340,6 +340,7 @@ function ticket-create-linked-repo() {
     ticket-info
     _echo_blue "A linked ticket has been created successfully:"
     echo "Run using: ticket-run $1"
+    sbash
     # main-run-pc
   fi
 }
@@ -363,6 +364,7 @@ function ticket-create-main-repo() {
     git checkout prismui-master
     main-npm-setup
     main-pc-config
+    sbash
     # main-run-pc
     ticket-info
   fi
@@ -412,6 +414,7 @@ function ticket-delete-subroutine() {
     fi
   done
   wait
+  sbash
   output=$(printf "\n %s" "${LOG_ARRAY[@]}")
   output=${output:1}
   zen-alert "Ticket-Delete operation finished" "Deletion Logs:\n\n$output"
@@ -452,6 +455,7 @@ function ticket-list() {
 #END
 
 function ticket-refresh() {
+  wait_ntnx_remote
   if [ -z "$1" ]
   then
     echo "ticket-refresh command needs JIRA Ticket Name. Use ticket-list for reference."
@@ -474,6 +478,7 @@ function ticket-refresh() {
 #END
 
 function main-npm-setup() {
+  wait_ntnx_remote
 	main-nav
 	cd prism/aphrodite/
 	npm run firstTimeSetup
@@ -491,6 +496,7 @@ function main-clone() {
 #END
 
 function main-reset() {
+  wait_ntnx_remote
   # Get Branch Name:
   branch_name=$(git symbolic-ref -q HEAD)
   branch_name=${branch_name##refs/heads/}
@@ -701,6 +707,7 @@ function main-pe-config() {
 #END
 
 function main-run-pc() {
+  wait_ntnx_remote
   main-nav
   if [ -z "$1" ]
   then
@@ -823,7 +830,7 @@ function ticket-code() {
 function ticket-exec() {
   if [ -z "$1" ]
   then
-    echo "ticket-run command needs JIRA Ticket Name. Use ticket-list for reference."
+    echo "ticket-exec command needs JIRA Ticket Name. Use ticket-list for reference."
     return
   fi
   eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
@@ -836,6 +843,7 @@ function ticket-exec() {
 #END
 
 function ticket-run() {
+  wait_ntnx_remote
   MYPWD=$(pwd)
   if [ -z "$1" ]
   then

@@ -420,6 +420,7 @@ function backup-delete() {
   echo ""
   cd $THISDIR
   backup-list "Backups Remaining"
+  sbash
 }
 #END
 
@@ -522,25 +523,14 @@ function rping() {
 
 function bye() {
   systemctl poweroff -i
-  #END
 }
+#END
 
 # Docker Utils
 # =================================
 
-function docker-ssh() {
+function docker-login() {
   echo "Exit using: Ctrl+p, Ctrl+q"
   docker exec -it $1 bash
-}
-#END
-
-function docker-list() {
-  docker ps
-}
-#END
-
-function docker-delete() {
-  docker container stop $1
-  docker container rm $1
 }
 #END
