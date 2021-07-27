@@ -947,7 +947,7 @@ function main-conflict-resolver() {
   echo "Patch URL: $1"
   echo "Branch: $BRANCH_NAME"
   echo ""
-  eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
+  eval $(_has_subtring "$1" "git pull" "The gerrit download url should be a git checkout")
 
   wait_ntnx_remote
 
@@ -1007,7 +1007,7 @@ function main-get-patch() {
 
   if [ "$#" -eq 1 ]
   then
-    eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
+    eval $(_has_subtring "$1" "git pull" "The gerrit download url should be a git checkout")
     wait_ntnx_remote
     _echo_yellow "Copying pre-cloned: $NUTANIX_BACKBONE_REPO_NAME repo from: $HOME$NUTANIX_CLONED_MAIN_DIR"
     cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
@@ -1021,7 +1021,7 @@ function main-get-patch() {
     echo $1
     echo "=============================="
     eval $1
-    git rebase prismui-master
+    # git rebase prismui-master
     echo "Patch downloaded and rebased from: $1"
   fi
 }
@@ -1034,7 +1034,7 @@ function main-get-patch-branch() {
   fi
   if [ "$#" -eq 2 ]
   then
-    eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
+    eval $(_has_subtring "$1" "git pull" "The gerrit download url should be a git checkout")
     wait_ntnx_remote
     echo "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
     cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
@@ -1048,7 +1048,7 @@ function main-get-patch-branch() {
     echo $1
     echo "=============================="
     eval $1
-    git rebase $2
+    # git rebase $2
     echo "Patch downloaded and rebased from: $1"
   fi
 }
