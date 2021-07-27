@@ -1111,9 +1111,7 @@ function gerrit-push() {
     branch_name=$(git symbolic-ref -q HEAD)
     branch_name=${branch_name##refs/heads/}
     branch_name=${branch_name:-HEAD}
-    echo "Branch: $branch_name"
-    return
-    _echo_red "gerrit-push command needs changeID to push"
+    eval $(_has_subtring "$branch_name" "HEAD" "The branch is detached with FETCH HEAD. gerrit-push command needs a branch to push.")
     
     _echo_yellow "Pushing gerrit change to branch: $branch_name"
     git commit --amend --no-edit
