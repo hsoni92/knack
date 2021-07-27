@@ -22,7 +22,7 @@ then
   complete -W "${_main_workdir_options}" 'ticket-delete'
   complete -W "${_main_workdir_options}" 'ticket-code'
   complete -W "${_main_workdir_options}" 'ticket-info'
-  complete -W "${_main_workdir_options}" "<Gerrit downlod url>" "install" 'ticket-main-patch'
+  complete -W "${_main_workdir_options}" 'ticket-main-patch'
 fi
 
 clusterOptionsArray=("list add delete find")
