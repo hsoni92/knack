@@ -1104,15 +1104,22 @@ module.exports = {
 #END
 
 function gerrit-push() {
+  wait_ntnx_remote
   if [ -z "$1" ]
   then
-    _echo_red "gerrit-push command needs changeID to push"
+    # Get Branch Name:
+    branch_name=$(git symbolic-ref -q HEAD)
+    branch_name=${branch_name##refs/heads/}
+    branch_name=${branch_name:-HEAD}
+    _echo_yellow "Pushing gerrit change to branch: $branch_name"
+    git commit --amend --no-edit
+    _echo_yellow "git push origin HEAD:refs/for/$branch_name"
+    git push origin HEAD:refs/for/$branch_name
   else
-    wait_ntnx_remote
     _echo_yellow "Pushing gerrit change to ref: $1"
     git commit --amend --no-edit
-    _echo_yellow "git push origin HEAD:refs/changes/$1"
-    git push origin HEAD:refs/changes/$1
+    _echo_yellow "git push origin HEAD:refs/for/$1"
+    git push origin HEAD:refs/for/$1
   fi
 }
 #END
