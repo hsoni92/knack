@@ -22,6 +22,7 @@ then
   complete -W "${_main_workdir_options}" 'ticket-delete'
   complete -W "${_main_workdir_options}" 'ticket-code'
   complete -W "${_main_workdir_options}" 'ticket-info'
+  complete -W "${_main_workdir_options}" "<Gerrit downlod url>" "install" 'ticket-main-patch'
 fi
 
 clusterOptionsArray=("list add delete find")
@@ -885,6 +886,7 @@ function ticket-main-patch() {
     _echo_yellow "Installation skipped"
     return
   else
+    _echo_green "Installation initialized"
     main-npm-setup
   fi
 }
