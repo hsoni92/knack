@@ -830,7 +830,7 @@ function ticket-code() {
 function ticket-exec() {
   if [ -z "$1" ]
   then
-    echo "ticket-exec command needs JIRA Ticket Name. Use ticket-list for reference."
+    _echo_red "ticket-exec command needs JIRA Ticket Name. Use ticket-list for reference."
     return
   fi
   eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
@@ -839,6 +839,54 @@ function ticket-exec() {
   xterm -xrm 'XTerm.vt100.allowTitleOps: false' -T $PWD -e "npm run dev" &
   rntnx-go-main-repo
   main-run-pc
+}
+#END
+
+function ticket-main-patch() {
+  if [ -z "$1" ]
+  then
+    _echo_red "ticket-main-patch command needs <JIRA Ticket Name> <Gerrit download url(git checkout)> <install (optional)>"
+    echo "Use: ticket-list for reference."
+    return
+  fi
+
+  if [ -z "$2" ]
+  then
+    _echo_red "ticket-main-patch command needs <JIRA Ticket Name> <Gerrit download url(git checkout)> <install (optional)>"
+    echo "Use: ticket-list for reference."
+    return
+  fi
+
+  if [ -z "$3" ]
+  then
+    _echo_yellow "Installation step skipped"
+  else
+    eval $(_has_subtring "$3" "install" "installation keyword incorrect, use: install")
+    _echo_green "Installation step queued"
+  fi
+
+  eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
+  eval $(_has_subtring "$2" "git checkout" "The gerrit download url should be a git checkout")
+
+  ticket $1
+  main-reset
+  echo "Use Password: $GERRIT_PASSWORD"
+  # Patch checkout command below as args -- copied from gerrit/download
+  git remote -v
+  echo "Remote URL:"
+  echo "=============================="
+  echo $2
+  echo "=============================="
+  eval $2
+  # git rebase prismui-master
+  echo "Patch downloaded and rebased from: $1"
+  if [ -z "$3" ]
+  then
+    _echo_yellow "Installation skipped"
+    return
+  else
+    main-npm-setup
+  fi
 }
 #END
 
@@ -1014,7 +1062,7 @@ function main-get-patch() {
     cd $NUTANIX_BACKBONE_REPO_NAME
     git checkout prismui-master
     echo "Use Password: $GERRIT_PASSWORD"
-    # Patch pull command below as args -- copied from gerrit/download
+    # Patch checkout command below as args -- copied from gerrit/download
     git remote -v
     echo "Remote URL:"
     echo "=============================="
