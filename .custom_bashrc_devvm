@@ -26,11 +26,17 @@ function hdev-setkey() {
 #END
 
 function hdev-mount() {
+  wait_ntnx_remote
+
+  hdev-unmount
   # Update nutest workdir if you want to point to someother nutest dir
   # NUTEST_WORKDIR="onprem-vpn-upgrade"
   NUTEST_WORKDIR="adv-net"
   # generating .pem file from remote machine
   # openssl rsa -in /home/$USER/.ssh/id_rsa -outform pem > /home/$USER/hdev-mount-key.pem
+  IFS=$'\n' read -d '' -r -a lines < "$RC_DIR/config/mount_paths"
+  printf "line 1: %s\n" "${lines[0]}"
+  return
 
   declare -a arrMountPaths=(
     "/mnt/devvm"
@@ -98,14 +104,15 @@ function hdev-unmount() {
     LOCAL_MOUNT_PATH="/mnt/${arrMountPaths[i]}"
     # # Use for Force Unmount and Mount
     sudo umount -f -l $LOCAL_MOUNT_PATH >/dev/null 2>/dev/null
-    if is_mounted $LOCAL_MOUNT_PATH; then
-      # sudo umount -f $LOCAL_MOUNT_PATH
-      # fusermount -u $LOCAL_MOUNT_PATH
-      echo "Unmounted: $LOCAL_MOUNT_PATH"
+    if is_mounted $LOCAL_MOUNT_PATH
+      echo "Unmount failed: $LOCAL_MOUNT_PATH"
+    then
+      echo "Unmount succeeded: $LOCAL_MOUNT_PATH, cleaning up.."
+      rm -rf $LOCAL_MOUNT_PATH
+    else
     fi
   done
   cd $MYPWD
-
   hdev-mounted-dirs
 }
 #END

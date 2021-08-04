@@ -206,6 +206,7 @@ function refresh-all-subroutine() {
 }
 
 function refresh-all() {
+  wait_ntnx_remote
   _echo_blue "Refreshing $NUTANIX_REACT_REPO_NAME and $NUTANIX_BACKBONE_REPO_NAME repositories in background. Please wait..."
   (refresh-all-subroutine &)
 }
