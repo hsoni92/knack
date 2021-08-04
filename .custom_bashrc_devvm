@@ -105,11 +105,11 @@ function hdev-unmount() {
     # # Use for Force Unmount and Mount
     sudo umount -f -l $LOCAL_MOUNT_PATH >/dev/null 2>/dev/null
     if is_mounted $LOCAL_MOUNT_PATH
-      echo "Unmount failed: $LOCAL_MOUNT_PATH"
     then
+      echo "Unmount failed: $LOCAL_MOUNT_PATH"
+    else
       echo "Unmount succeeded: $LOCAL_MOUNT_PATH, cleaning up.."
       rm -rf $LOCAL_MOUNT_PATH
-    else
     fi
   done
   cd $MYPWD

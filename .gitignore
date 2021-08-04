@@ -4,6 +4,7 @@ saved_patches/*
 !saved_patches/.placeholder
 config/imeld_path
 config/hshell.db
+config/mount_paths
 data_record/*
 local-config.json
 app_util/node_modules
