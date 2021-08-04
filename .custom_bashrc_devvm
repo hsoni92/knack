@@ -53,7 +53,6 @@ function hdev-mount() {
     LOCAL_TEMP="${PATH_ARR_TEMP[1]}"
     arrRemotePaths+=("/home/$DEV_VM_USER/nutanix/workdir-nutest/$REMOTE_TEMP")
     arrLocalPaths+=("/mnt/$LOCAL_TEMP")
-  fi
   done
 
   # Sanity Checks
