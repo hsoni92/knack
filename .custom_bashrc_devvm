@@ -34,34 +34,37 @@ function hdev-mount() {
   NUTEST_WORKDIR="adv-net"
   # generating .pem file from remote machine
   # openssl rsa -in /home/$USER/.ssh/id_rsa -outform pem > /home/$USER/hdev-mount-key.pem
+
   IFS=$'\n' read -d '' -r -a arrAllPaths < "$RC_DIR/config/mount_paths"
-  printf "line 1: %s\n" "${arrAllPaths[0]} ${#arrAllPaths[@]}"
+  COUNT=${#arrAllPaths[@]}
+  if [ $COUNT -eq 0 ]
+  then
+    _echo_red "No mount paths present"
   return
+  fi
 
-  declare -a arrLocalPaths=(
-    "/mnt/devvm"
-    "/mnt/nutest"
-    "/mnt/onpremui"
-    "/mnt/vpn"
-    "/mnt/gateway_upgrade"
-    "/mnt/ui"
-    "/mnt/settings"
-    # "/mnt/testcases"
-    # "/mnt/workflows"
-  )
-  declare -a arrRemotePaths=(
-    "/home/$DEV_VM_USER/"
-    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/"
-    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/testcases/xi_networking/onprem_ui/"
-    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/testcases/xi_networking/onprem_ui/vpn/"
-    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/testcases/xi_networking/vpn/gateway_upgrade/"
-    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/workflows/xi_networking/ui/"
-    "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/workflows/manageability/ui/pe/settings/"
-    # "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/testcases/"
-    # "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/workflows/"
-  )
+  arrRemotePaths=()
+  arrLocalPaths=()
+  for ((i=0; i<$COUNT; i++))
+    do
+    PATH_SET="${arrAllPaths[i]}"
+    PATH_ARR_TEMP=($PATH_SET)
+    REMOTE_TEMP="${PATH_ARR_TEMP[0]}"
+    LOCAL_TEMP="${PATH_ARR_TEMP[1]}"
+    arrRemotePaths+=("/home/$DEV_VM_USER/nutanix/workdir-nutest/$REMOTE_TEMP")
+    arrLocalPaths+=("/mnt/$LOCAL_TEMP")
+  fi
+  done
 
-  COUNT=${#arrLocalPaths[@]}
+  # Sanity Checks
+  COUNT_LOCAL=${#arrLocalPaths[@]}
+  COUNT_REMOTE=${#arrRemotePaths[@]}
+  if [ $COUNT_REMOTE -ne $COUNT_LOCAL ]
+  then
+    _echo_red "Remote and Local mounts paths do not match"
+  return
+  fi
+
   for ((i=0; i<$COUNT; i++))
   do
     LOCAL_MOUNT_PATH=${arrLocalPaths[i]}
