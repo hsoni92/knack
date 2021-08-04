@@ -34,11 +34,11 @@ function hdev-mount() {
   NUTEST_WORKDIR="adv-net"
   # generating .pem file from remote machine
   # openssl rsa -in /home/$USER/.ssh/id_rsa -outform pem > /home/$USER/hdev-mount-key.pem
-  IFS=$'\n' read -d '' -r -a lines < "$RC_DIR/config/mount_paths"
-  printf "line 1: %s\n" "${lines[0]}"
+  IFS=$'\n' read -d '' -r -a arrAllPaths < "$RC_DIR/config/mount_paths"
+  printf "line 1: %s\n" "${arrAllPaths[0]} ${#arrAllPaths[@]}"
   return
 
-  declare -a arrMountPaths=(
+  declare -a arrLocalPaths=(
     "/mnt/devvm"
     "/mnt/nutest"
     "/mnt/onpremui"
@@ -61,10 +61,10 @@ function hdev-mount() {
     # "/home/$DEV_VM_USER/nutanix/workdir-nutest/$NUTEST_WORKDIR/nutest/workflows/"
   )
 
-  COUNT=${#arrMountPaths[@]}
+  COUNT=${#arrLocalPaths[@]}
   for ((i=0; i<$COUNT; i++))
   do
-    LOCAL_MOUNT_PATH=${arrMountPaths[i]}
+    LOCAL_MOUNT_PATH=${arrLocalPaths[i]}
     REMOTE_MOUNT_PATH=${arrRemotePaths[i]}
 
     # Create mount point if not exists
