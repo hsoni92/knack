@@ -5,6 +5,7 @@ function install-dependencies() {
   FLAG_NEEDS_INSTALL=false
   # apt-get install
   declare -a commandsArray=(
+    "sshfs"
     "curl"
     "git"
     "xterm"

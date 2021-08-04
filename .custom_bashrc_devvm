@@ -21,6 +21,8 @@ function hdev() {
 function hdev-setkey() {
   # Setup key for passwordless login
   ssh-copy-id $DEV_VM_USER@$DEV_VM_IP
+  # generating .pem file from remote machine
+  # openssl rsa -in /home/$USER/.ssh/id_rsa -outform pem > /home/$USER/hdev-mount-key.pem
   # ssh-copy-id -i ~/.ssh/id_rsa.pub $DEV_VM_USER@$DEV_VM_IP
 }
 #END
@@ -34,12 +36,8 @@ function hdev-mount() {
   wait_ntnx_remote
 
   hdev-unmount
-  # Update nutest workdir if you want to point to someother nutest dir
-  # NUTEST_WORKDIR="onprem-vpn-upgrade"
-  NUTEST_WORKDIR="adv-net"
-  # generating .pem file from remote machine
-  # openssl rsa -in /home/$USER/.ssh/id_rsa -outform pem > /home/$USER/hdev-mount-key.pem
 
+  # mount_paths file format: remote path starting from dir within workdir-nutest/ and local path to mount within mnt/
   IFS=$'\n' read -d '' -r -a arrAllPaths < "$RC_DIR/config/mount_paths"
   COUNT=${#arrAllPaths[@]}
   if [ $COUNT -eq 0 ]
@@ -87,12 +85,12 @@ function hdev-mount() {
 
       # # Use for Force Unmount and Mount
       sudo umount -f $LOCAL_MOUNT_PATH
-      sshfs -o IdentityFile=~/.ssh/hdev-mount-key.pem $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH
+      sshfs $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH -o reconnect, IdentityFile=~/.ssh/hdev-mount-key.pem
 
       # # Use for skip Force Unmount and Mount
       # _echo_red "Already mounted. -- Skipped"
     else
-      sshfs -o IdentityFile=~/.ssh/hdev-mount-key.pem $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH
+      sshfs $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH -o reconnect, IdentityFile=~/.ssh/hdev-mount-key.pem
     fi
   done
 
