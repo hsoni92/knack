@@ -25,6 +25,11 @@ function hdev-setkey() {
 }
 #END
 
+function hdev-path() {
+  code "$RC_DIR/config/mount_paths"
+}
+#END
+
 function hdev-mount() {
   wait_ntnx_remote
 
@@ -114,8 +119,8 @@ function hdev-unmount() {
       sudo rm -rf $LOCAL_MOUNT_PATH
     fi
   done
-  cd $MYPWD
   hdev-mounted-dirs
+  cd $MYPWD
 }
 #END
 
