@@ -109,7 +109,7 @@ function hdev-unmount() {
       echo "Unmount failed: $LOCAL_MOUNT_PATH"
     else
       echo "Unmount succeeded: $LOCAL_MOUNT_PATH, cleaning up.."
-      rm -rf $LOCAL_MOUNT_PATH
+      sudo rm -rf $LOCAL_MOUNT_PATH
     fi
   done
   cd $MYPWD
