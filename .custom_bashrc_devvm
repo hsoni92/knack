@@ -81,17 +81,12 @@ function hdev-mount() {
     fi
 
     _echo_yellow "Mounting: $LOCAL_MOUNT_PATH"
-    if grep -qs $LOCAL_MOUNT_PATH /proc/mounts; then
-
-      # # Use for Force Unmount and Mount
+    if grep -qs $LOCAL_MOUNT_PATH /proc/mounts
+    then
+      # Use for Force Unmount and Mount
       sudo umount -f $LOCAL_MOUNT_PATH
-      sshfs $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH -o reconnect, IdentityFile=~/.ssh/hdev-mount-key.pem
-
-      # # Use for skip Force Unmount and Mount
-      # _echo_red "Already mounted. -- Skipped"
-    else
-      sshfs $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH -o reconnect, IdentityFile=~/.ssh/hdev-mount-key.pem
     fi
+    sshfs $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,IdentityFile=~/.ssh/hdev-mount-key.pem
   done
 
   hdev-list
