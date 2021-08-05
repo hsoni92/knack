@@ -106,21 +106,38 @@ function ssh-util-pub() {
 #END
 
 function setup_ignored_files() {
-    declare -a expectedFileLocations=(
-    "sshfs"
-    "curl"
-    "git"
-    "xterm"
-    "xclip"
-    "snap"
-    "jq"
-    "meld"
-    "figlet"
+  declare -a expectedFileLocations=(
+    "$RC_DIR/config/hshell.db"
+    "$RC_DIR/config/imeld_path"
+    "$RC_DIR/config/mount_paths"
+    "$RC_DIR/local-config.json"
   )
-  FILE=/etc/docker
-  if [ ! -f "$FILE" ]; then
-    echo "$FILE does not exist."
+  declare -a sourceFileLocations=(
+    "$RC_DIR/file_storage/hshell.db"
+    "$RC_DIR/file_storage/imeld_path"
+    "$RC_DIR/file_storage/mount_paths"
+    "$RC_DIR/local-config.sample.json"
+  )
+
+  # Sanity Checks
+  COUNT_EXPECTED=${#expectedFileLocations[@]}
+  COUNT_SOURCE=${#sourceFileLocations[@]}
+  if [ $COUNT_EXPECTED -ne $COUNT_SOURCE ]
+  then
+    _echo_red " Error: Could not validate ignored files"
+  return
   fi
+
+  for ((i=0; i<$COUNT_EXPECTED; i++))
+  do
+    EXP_PATH=${expectedFileLocations[i]}
+    SRC_PATH=${sourceFileLocations[i]}
+    if [ ! -f "$EXP_PATH" ]
+    then
+      echo " Auto resolved config files: $EXP_PATH"
+      cp $SRC_PATH $EXP_PATH
+    fi
+  done
 }
 
 function render-shellheader() {
@@ -172,6 +189,7 @@ function ubash() {
     cp $RC_DIR/file_storage/imeld_path $RC_DIR/config/imeld_path
   fi
   sbash
+  setup_ignored_files
 
   cd $RC_DIR/app_util
   npm install &>/dev/null
