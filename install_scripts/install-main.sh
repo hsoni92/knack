@@ -49,7 +49,7 @@ function install-dependencies() {
     if ! command -v $COMMAND &> /dev/null
     then
       echo " $COMMAND was not found. Installing..."
-      apt-get install $COMMAND -y
+      sudo apt-get install $COMMAND -y
     else
       if [ -z "$1" ]
       then
