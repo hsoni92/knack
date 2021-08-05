@@ -16,7 +16,7 @@
 # None
 
 # Source for fetching constants
-source $RC_DIR$CONFIG_DIR/config.sh
+source $RC_DIR/config/config.sh
 
 # Config JSON 
 CONFIG_JSON="$HOME/custom-bash/local-config.json"

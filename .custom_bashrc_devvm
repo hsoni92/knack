@@ -7,7 +7,7 @@
 RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 
 # Source for fetching constants
-source $RC_DIR$CONFIG_DIR/config.sh
+source $RC_DIR/config/config.sh
 
 # DEV VM commands
 # ----------------------------------------------------------
@@ -28,7 +28,7 @@ function hdev-setkey() {
 #END
 
 function hdev-path() {
-  code "$RC_DIR$CONFIG_DIR/mount_paths"
+  code "$RC_DIR/config/mount_paths"
 }
 #END
 
@@ -38,7 +38,7 @@ function hdev-mount() {
   hdev-unmount
 
   # mount_paths file format: remote path starting from dir within workdir-nutest/ and local path to mount within mnt/
-  IFS=$'\n' read -d '' -r -a arrAllPaths < "$RC_DIR$CONFIG_DIR/mount_paths"
+  IFS=$'\n' read -d '' -r -a arrAllPaths < "$RC_DIR/config/mount_paths"
   COUNT=${#arrAllPaths[@]}
   if [ $COUNT -eq 0 ]
   then

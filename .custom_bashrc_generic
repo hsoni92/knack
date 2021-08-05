@@ -7,7 +7,7 @@
 RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 
 # Source for fetching constants
-source $RC_DIR$CONFIG_DIR/config.sh
+source $RC_DIR/config/config.sh
 
 # Custom Autocomplete Setup:
 # ------------------------------
@@ -165,7 +165,7 @@ function imeld() {
   if [ "$OCCURANCES" == "1" ]
   then
     MYPWD=$(pwd)
-    OTHER_DIR_PATH=$(cat $RC_DIR$CONFIG_DIR/imeld_path)
+    OTHER_DIR_PATH=$(cat $RC_DIR/config/imeld_path)
     echo "Using Other Path: $OTHER_DIR_PATH"
     cd $OTHER_DIR_PATH
     OTHER_DIR_FILEPATH=$(find $(pwd) -type f -not -path '*/\.*' | sort | grep $1)
@@ -181,14 +181,14 @@ function imeld() {
 
 function imeld-path() {
   echo "Path for imeld:"
-  _echo_green $(cat $RC_DIR$CONFIG_DIR/imeld_path)
+  _echo_green $(cat $RC_DIR/config/imeld_path)
 }
 #END
 
 function imeld-set() {
-  echo "$1" > $RC_DIR$CONFIG_DIR/imeld_path
+  echo "$1" > $RC_DIR/config/imeld_path
   echo "Path Added for imeld:"
-  _echo_green $(cat $RC_DIR$CONFIG_DIR/imeld_path)
+  _echo_green $(cat $RC_DIR/config/imeld_path)
 }
 #END
 
