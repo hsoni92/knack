@@ -94,7 +94,10 @@ async function show_cluster() {
             total_gb = total_gb + total_space_gigabytes;
             available_gb = available_gb + available_space_gigabytes;
         });
-        console.log(fonts.text(`\nTotal Capacity:`), `${total_gb} GB`, fonts.text(`Available:`), `${available_gb} GB`);
+        const unused = (total_gb === available_gb);
+        total_gb = Math.round(total_gb);
+        available_gb = Math.round(available_gb);
+        console.log(fonts.text(`\nTotal Capacity:`), `${total_gb}GB`, fonts.text(`Available:`), `${unused ? '' : '~' }${available_gb}GB`);
         tableRender(tableData, columnsLayout, "Nodes");
         return;
     }
