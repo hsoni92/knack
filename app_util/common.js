@@ -3,6 +3,8 @@ const sqlite3 = require('sqlite3').verbose();
 const chalk = require('chalk');
 const _ = require('lodash');
 const ping = require('ping');
+const axios = require('axios');
+const qs = require('qs');
 const { table, getBorderCharacters } = require('table');
 
 const file_path = __filename;
@@ -13,11 +15,6 @@ const isRemoteDBEnabled = _.get(config, 'switches.use_remote_cluster_db', false)
 let pool = null;
 
 if (isRemoteDBEnabled) {
-    // DB4Free Remote Host
-    // Website: https://www.db4free.net/
-    // PHPMyAdmin: https://www.db4free.net/phpMyAdmin
-    // PHPAdmin User: freedbtech_hsonifreedb,
-    // PHPAdmin Password: jonathandavis,
     pool = mysql.createPool({
         host: 'db4free.net',
         user: 'freedbtech_hsoni',
@@ -27,6 +24,24 @@ if (isRemoteDBEnabled) {
 } else {
     pool = new sqlite3.Database(db_path, sqlite3.OPEN_READWRITE);
 }
+
+const artemisAction = async (body,
+    BASE_URL = 'https://hdesign.in/api/artemis-v1/actions.php') => {
+    try {
+        const res = await axios.post(`${BASE_URL}`, qs.stringify(body));
+        const data = _.get(res, 'data', []);
+
+        return {
+            data,
+        };
+    } catch (e) {
+        console.error(e);
+        return {
+            data: [],
+            error: e
+        };
+    }
+};
 
 const COMMON_CONST = {
     CLUSTER_TABLE: 'hshell_cluster'
@@ -220,5 +235,13 @@ module.exports = {
                 });
             });
         }
+    },
+    artemisActionDirect: async (action, option = null) => {
+        let body = { action, username: 'hsoni93', password: 'jonathandavis' };
+        if (option !== null) {
+            body = _.extend(body, option);
+        }
+        const response = await artemisAction(body);
+        return (response);
     }
 };

@@ -52,6 +52,12 @@ if [ "$LOAD_DEVVM_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_devvm
 fi
 
+# Source custom bash as per flags in config.sh
 if [ "$LOAD_NTNX_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_ntnx
+fi
+
+# Source custom bash as per flags in config.sh
+if [ "$LOAD_ARTEMIS_BASH" = true ] ; then
+  source $RC_DIR/.custom_bashrc_artemis
 fi

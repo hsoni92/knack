@@ -1,3 +1,5 @@
 module.exports = {
-    TODO: ''
+    ARTEMIS_ACTIONS: {
+        LIST_NODE: 'list-node'
+    }
 };

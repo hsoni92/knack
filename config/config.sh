@@ -32,6 +32,9 @@ CONFIG_JSON="$HOME/custom-bash/local-config.json"
 
 # Switches:
 # =======================================================================
+value=($(jq -r '.switches.load_artemis_bash' $CONFIG_JSON))
+LOAD_ARTEMIS_BASH=${value[@]}
+
 value=($(jq -r '.switches.load_ntnx_bash' $CONFIG_JSON))
 LOAD_NTNX_BASH=${value[@]}
 

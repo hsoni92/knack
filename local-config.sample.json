@@ -14,8 +14,13 @@
     "username": "",
     "password": ""
   },
+  "artemis": {
+    "username": "hsoni93",
+    "password": "jonathandavis"
+  },
   "switches": {
     "use_remote_cluster_db": false,
+    "load_artemis_bash": true,
     "load_devvm_bash": false,
     "load_ntnx_bash": false,
     "load_generic_bash": true,

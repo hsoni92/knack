@@ -156,6 +156,7 @@ hdev-mounted-dirs() {
 is_mounted() {
   mountpoint -q "$1"
 }
+#END
 
 function nutest-clone() {
   git clone ssh://himanshu.soni@gerrit.eng.nutanix.com:29418/nutest
