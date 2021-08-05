@@ -59,6 +59,7 @@ NUTANIX_MAIN_CLONEDIR="/nutanix/main-cloned"
 BACKUP_DIR="/code_backups"
 PATCH_DIR="/saved_patches"
 FILE_STORAGE="/file_storage"
+CONFIG_DIR="/config"
 
 # Repo Names
 NUTANIX_BACKBONE_REPO_NAME="prismui"

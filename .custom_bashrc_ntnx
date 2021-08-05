@@ -7,7 +7,7 @@
 RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 
 # Source for fetching constants
-source $RC_DIR/config/config.sh
+source $RC_DIR$CONFIG_DIR/config.sh
 
 # Custom Autocomplete Setup:
 # ------------------------------

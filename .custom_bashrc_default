@@ -8,7 +8,7 @@
 # None
 
 # Source for fetching constants
-source $RC_DIR/config/config.sh
+source $RC_DIR$CONFIG_DIR/config.sh
 
 # Just sourcing the install-dependencies function
 source $RC_DIR/install_scripts/install-main.sh
@@ -105,6 +105,24 @@ function ssh-util-pub() {
 }
 #END
 
+function setup_ignored_files() {
+    declare -a expectedFileLocations=(
+    "sshfs"
+    "curl"
+    "git"
+    "xterm"
+    "xclip"
+    "snap"
+    "jq"
+    "meld"
+    "figlet"
+  )
+  FILE=/etc/docker
+  if [ ! -f "$FILE" ]; then
+    echo "$FILE does not exist."
+  fi
+}
+
 function render-shellheader() {
   echo ""
   echo ""
@@ -145,13 +163,13 @@ function ubash() {
   git fetch origin > /dev/null 2>&1
   opreset=$(git reset --hard origin/$branch_name)
   # Ignore the files from locally from github changes
-  if [[ ! -f "$RC_DIR/config/hshell.db" ]]; then
-    # echo  "$RC_DIR/config/hshell.db does not exist"
-    cp $RC_DIR/file_storage/hshell.db $RC_DIR/config/hshell.db
+  if [[ ! -f "$RC_DIR$CONFIG_DIR/hshell.db" ]]; then
+    # echo  "$RC_DIR$CONFIG_DIR/hshell.db does not exist"
+    cp $RC_DIR/file_storage/hshell.db $RC_DIR$CONFIG_DIR/hshell.db
   fi
-  if [[ ! -f "$RC_DIR/config/imeld_path" ]]; then
-    # echo  "$RC_DIR/config/imeld_path does not exist"
-    cp $RC_DIR/file_storage/imeld_path $RC_DIR/config/imeld_path
+  if [[ ! -f "$RC_DIR$CONFIG_DIR/imeld_path" ]]; then
+    # echo  "$RC_DIR$CONFIG_DIR/imeld_path does not exist"
+    cp $RC_DIR/file_storage/imeld_path $RC_DIR$CONFIG_DIR/imeld_path
   fi
   sbash
 
