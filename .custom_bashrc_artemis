@@ -16,6 +16,6 @@ complete -W "${artemisEnumOptions}" 'artemis'
 
 
 function artemis() {
-  node $RC_DIR/app_util/artemis-util.js $1
+  node $RC_DIR/app_util/artemis-util.js $@
 }
 # END
