@@ -1,24 +1,24 @@
 
-process.env["NODE_TLS_REJECT_UNAUTHORIZED"] = 0;
 var path = require('path');
 const colors = require('colors');
 var request = require('request');
 var fs = require('fs');
 
-const compositeObject = {
-  sourceFilePath: '',
-  destinationPath: '',
-  accessToken: "KQH0b4WTCQAAAAAAAAAADrwX3t--jZ7_Kv-mqI7FYkKPCOauxr5mhyQqAp9sHJ2u",
-  loginURL: "https://www.dropbox.com/h",
-  email: 'h@gmail.com',
-  password: "j************s",
-}
+// const compositeObject = {
+//   sourceFilePath: '',
+//   destinationPath: '',
+//   accessToken: "",
+//   email: '',
+//   alias: '',
+//   password: "************",
+// }
 
 module.exports = {
   uploadFile: (compositeObject) => {
+    const loginURL = "https://www.dropbox.com/h";
     const {
       sourceFilePath, destinationPath, accessToken,
-      loginURL, email, password } = compositeObject;
+      email, password, alias } = compositeObject;
 
     if (!fs.existsSync(sourceFilePath)) {
       console.log(`\nFile: ${sourceFilePath} does not exist. Please provide a valid file path.\n`.red);
@@ -29,7 +29,7 @@ module.exports = {
     const dropboxArg = {
       path: `/${destinationPath}`,
       mode: 'overwrite',
-      autorename: 'overwrite',
+      autorename: true,
       mute: false,
     }
 
@@ -45,6 +45,8 @@ module.exports = {
     };
 
     request(options, function (err, res, body) {
+      process.env["NODE_TLS_REJECT_UNAUTHORIZED"] = 0;
+
       const isSuccessful = (err === null && res.statusCode === 200);
       const resultObject = {};
       const respBody = JSON.parse(body);

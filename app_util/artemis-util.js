@@ -1,14 +1,19 @@
 const hyperlinker = require('hyperlinker');
+const _ = require('lodash');
 const {
     fonts,
     artemisActionDirect,
     tableRender,
     isHostReachable
 } = require('./common.js');
+const {
+    uploadFile
+} = require('./dropbox-common.js');
 
 const {
     ARTEMIS_ACTIONS
 } = require('./constants.js');
+const { result } = require('lodash');
 
 const SYMBOL_DOT = '\u2022';
 const NAV_SYMBOL = '\u21F1';
@@ -70,7 +75,13 @@ function param_validation(paramArray, inpusExpectedArray) {
 async function show_cluster() {
     const tableData = [];
     let { data } = await artemisActionDirect(ARTEMIS_ACTIONS.LIST_NODE, { status: true });
-    const { rows } = data;
+    const { rows, status, message, error } = data;
+
+    if (status === 'failed') {
+        console.log(message);
+        error ? console.log(`Error: ${error}`) : '';
+        process.exit();
+    }
 
     tableData.push(["Alias", "Available", "Capacity"]);
     let total_gb = 0;
@@ -78,8 +89,8 @@ async function show_cluster() {
 
     if (rows.length > 0) {
         rows.forEach(row => {
-            const { dbReference, total_space, available_space, total_space_gigabytes, available_space_gigabytes } = row;
-            tableData.push([`${statusIcon(true)} ${dbReference.alias}`, available_space, total_space]);
+            const { dbReference, total_space, available_space, total_space_gigabytes, available_space_gigabytes, status } = row;
+            tableData.push([`${statusIcon((status === 'success'))} ${dbReference.alias}`, available_space, total_space]);
             total_gb = total_gb + total_space_gigabytes;
             available_gb = available_gb + available_space_gigabytes;
         });
@@ -90,8 +101,60 @@ async function show_cluster() {
     console.log(data);
 }
 
-function push_file(local, remote) {
-    // TODO
+async function push_file(local, remote = "", nodeAlias = null) {
+    let node_list = await artemisActionDirect(ARTEMIS_ACTIONS.LIST_NODE, { status: true });
+    node_list = _.get(node_list, 'data.rows');
+    node_list = node_list.map(item => {
+        return _.get(item, 'dbReference.alias');
+    });
+    console.log(node_list);
+    if (nodeAlias === null || nodeAlias === "") {
+        nodeAlias = node_list[Math.floor((Math.random() * (node_list.length - 1)) + 0)];
+    }
+    let { data } = await artemisActionDirect(ARTEMIS_ACTIONS.GET_NODE, { status: true, node: nodeAlias });
+    const { node, status, message, error } = data;
+
+    if (status === 'failed') {
+        console.log(message);
+        error ? console.log(`Error: ${error}`) : '';
+        process.exit();
+    }
+
+    const compositeObject = {
+        sourceFilePath: local,
+        destinationPath: remote,
+        accessToken: node.dbReference.access_token,
+        alias: node.dbReference.alias,
+        email: node.dbReference.email,
+        password: "j************s",
+    }
+
+    await uploadFile(compositeObject);
+}
+
+async function search(query) {
+    console.log('\n');
+    console.log(fonts.text(` Seaching Cluster:`), query);
+    console.log('\n');
+
+    let { data } = await artemisActionDirect(ARTEMIS_ACTIONS.SEARCH_NODE, { query });
+    const { status, message, error, searchResults } = data;
+    if (status === 'failed') {
+        console.log(message);
+        error ? console.log(`Error: ${error}`) : '';
+        process.exit();
+    }
+
+    searchResults.forEach(searchResult => {
+        const { results, alias, email } = searchResult;
+        if (results.length > 0) {
+            const nodeName = ` ${alias}[${email}]`.bold;
+            results.forEach(result => {
+                console.log(`${nodeName}: ${result}`);
+            });
+        }
+    });
+    console.log('\n');
 }
 
 
@@ -102,7 +165,8 @@ function arg_parser() {
         'list',
         'push',
         'pull',
-        'status'
+        'status',
+        'search'
     ];
     const validInputStr = valid_inputs.join("\n");
     if (nargs === 0) {
@@ -118,17 +182,21 @@ function arg_parser() {
             show_cluster();
             break;
         case valid_inputs[1]:
-            // Example: /home/xyz.zip /BUILD
+            // Example: /home/xyz.zip /BUILD atlas_0908
             const localPath = params[0] || "";
             const remotePath = params[1] || "";
-            param_validation([localPath, remotePath], ["Local Path", "Remote Path"]);
-            push_file(tagw.trim())
+            const node = params[2] || "";
+            param_validation([localPath], ["Local Path"]);
+            push_file(localPath.trim(), remotePath.trim(), node.trim())
             break;
         case valid_inputs[2]:
             break;
         case valid_inputs[3]:
             break;
         case valid_inputs[4]:
+            const query = params[0] || "";
+            param_validation([query], ["Query"]);
+            search(query)
             break;
         default:
             console.log(`Unidentified command: '${command}'\n\nAvailable Commands:\n\n${validInputStr}\n\n`);

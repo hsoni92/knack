@@ -16,7 +16,8 @@
   },
   "artemis": {
     "username": "",
-    "password": ""
+    "password": "",
+    "endpoint": ""
   },
   "switches": {
     "use_remote_cluster_db": false,

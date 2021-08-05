@@ -9,7 +9,7 @@ RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 # Source for fetching constants
 source $RC_DIR/config/config.sh
 
-artemisEnumOptionsArray=("list push pull")
+artemisEnumOptionsArray=("list push pull search status")
 artemisEnumOptions="${artemisEnumOptionsArray[@]}";
 artemisEnumOptions=${artemisEnumOptions// /" "}
 complete -W "${artemisEnumOptions}" 'artemis'

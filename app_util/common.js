@@ -25,20 +25,23 @@ if (isRemoteDBEnabled) {
     pool = new sqlite3.Database(db_path, sqlite3.OPEN_READWRITE);
 }
 
-const artemisAction = async (body,
-    BASE_URL = 'https://hdesign.in/api/artemis-v1/actions.php') => {
+const artemisAction = async (body) => {
+    const BASE_URL = _.get(config, 'artemis.endpoint', '');
     try {
         const res = await axios.post(`${BASE_URL}`, qs.stringify(body));
-        const data = _.get(res, 'data', []);
+        const data = _.get(res, 'data', {});
 
         return {
             data,
         };
     } catch (e) {
-        console.error(e);
+        // console.error(e);
         return {
-            data: [],
-            error: e
+            data: {
+                status: "failed",
+                message: `Endpoint exception: ${BASE_URL}`,
+                error: e
+            }
         };
     }
 };
@@ -237,7 +240,9 @@ module.exports = {
         }
     },
     artemisActionDirect: async (action, option = null) => {
-        let body = { action, username: 'hsoni93', password: 'jonathandavis' };
+        const username = _.get(config, 'artemis.username', '');
+        const password = _.get(config, 'artemis.password', '');
+        let body = { action, username, password };
         if (option !== null) {
             body = _.extend(body, option);
         }
