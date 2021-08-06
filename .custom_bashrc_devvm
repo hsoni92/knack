@@ -58,6 +58,10 @@ function hdev-mount() {
     arrLocalPaths+=("/mnt/$LOCAL_TEMP")
   done
 
+  # Add some default paths to be mounted always
+  arrRemotePaths+=("/home/$DEV_VM_USER")
+  arrLocalPaths+=("/mnt/home")
+
   # Sanity Checks
   COUNT_LOCAL=${#arrLocalPaths[@]}
   COUNT_REMOTE=${#arrRemotePaths[@]}
