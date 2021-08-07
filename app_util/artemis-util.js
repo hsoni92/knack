@@ -105,6 +105,7 @@ async function show_cluster() {
 }
 
 async function push_file(local, remote = null, nodeAlias = null) {
+    console.log(`Uploading: ${local}`);
     let node_list = await artemisActionDirect(ARTEMIS_ACTIONS.LIST_NODE, { status: true });
     node_list = _.get(node_list, 'data.rows');
     node_list = node_list.map(item => {
