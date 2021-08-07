@@ -135,6 +135,7 @@ async function push_file(local, remote = null, nodeAlias = null) {
     // Append file name with remote path
     const filename = path.basename(local);
     remote = `${remote}${filename}`;
+    console.log(`Pushing to: ${remote}`);
 
     const compositeObject = {
         sourceFilePath: local,
