@@ -16,6 +16,10 @@ complete -W "${artemisEnumOptions}" 'artemis'
 
 
 function artemis() {
+  if [ "$1" === "push"]
+  then
+    2=$(realpath "$2")
+  fi
   node $RC_DIR/app_util/artemis-util.js $@
 }
 # END

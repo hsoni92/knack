@@ -97,22 +97,22 @@ async function show_cluster() {
         const unused = (total_gb === available_gb);
         total_gb = Math.round(total_gb);
         available_gb = Math.round(available_gb);
-        console.log(fonts.text(`\nTotal Capacity:`), `${total_gb}GB`, fonts.text(`Available:`), `${unused ? '' : '~' }${available_gb}GB`);
+        console.log(fonts.text(`\nTotal Capacity:`), `${total_gb}GB`, fonts.text(`Available:`), `${unused ? '' : '~'}${available_gb}GB`);
         tableRender(tableData, columnsLayout, "Nodes");
         return;
     }
     console.log(data);
 }
 
-async function push_file(local, remote = "", nodeAlias = null) {
+async function push_file(local, remote = null, nodeAlias = null) {
     let node_list = await artemisActionDirect(ARTEMIS_ACTIONS.LIST_NODE, { status: true });
     node_list = _.get(node_list, 'data.rows');
     node_list = node_list.map(item => {
         return _.get(item, 'dbReference.alias');
     });
-    console.log(node_list);
     if (nodeAlias === null || nodeAlias === "") {
-        nodeAlias = node_list[Math.floor((Math.random() * (node_list.length - 1)) + 0)];
+        nodeAlias = node_list[_.random(0, (node_list.length - 1))];
+        console.log(`Node not specified, selected random node: ${nodeAlias} out of ${node_list}`);
     }
     let { data } = await artemisActionDirect(ARTEMIS_ACTIONS.GET_NODE, { status: true, node: nodeAlias });
     const { node, status, message, error } = data;
@@ -121,6 +121,11 @@ async function push_file(local, remote = "", nodeAlias = null) {
         console.log(message);
         error ? console.log(`Error: ${error}`) : '';
         process.exit();
+    }
+
+    if (remote === null) {
+        remote = "home";
+        console.log(`Remote path not specified, pushing to /home`);
     }
 
     const compositeObject = {
