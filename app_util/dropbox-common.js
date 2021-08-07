@@ -82,8 +82,7 @@ module.exports = {
       email, password, alias } = compositeObject;
 
     const dropboxArg = {
-      path: `${remotePath}`,
-      mute: false
+      path: `${remotePath}`
     }
 
     options = {
@@ -93,8 +92,7 @@ module.exports = {
         "Content-Type": "application/octet-stream",
         "Authorization": `Bearer ${accessToken}`,
         "Dropbox-API-Arg": JSON.stringify(dropboxArg),
-      },
-      body: content
+      }
     };
 
     request(options, function (err, res, body) {
@@ -102,14 +100,14 @@ module.exports = {
 
       const isSuccessful = (err === null && res.statusCode === 200);
       const resultObject = {};
-      const respBody = JSON.parse(body);
-      resultObject.dropboxPath = respBody.path_display;
-      resultObject.modificationTime = respBody.client_modified;
-      resultObject.fileSize = respBody.size;
-      resultObject.hash = respBody.content_hash;
+      // const respBody = JSON.parse(body);
+      // resultObject.dropboxPath = respBody.path_display;
+      // resultObject.modificationTime = respBody.client_modified;
+      // resultObject.fileSize = respBody.size;
+      // resultObject.hash = respBody.content_hash;
       resultObject.status = isSuccessful ? "success".green : "failed".red;
 
-      console.log(`\nUpload Status: ${resultObject.status}\n`.bold);
+      console.log(`\nDownload Status: ${resultObject.status}\n`.bold);
       if (isSuccessful) {
         Object.keys(resultObject).forEach(function (key) {
           var val = resultObject[key];
