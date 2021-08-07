@@ -1,4 +1,5 @@
 const hyperlinker = require('hyperlinker');
+const path = require('path');
 const _ = require('lodash');
 const {
     fonts,
