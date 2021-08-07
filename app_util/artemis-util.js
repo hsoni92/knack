@@ -191,7 +191,7 @@ async function pull_file(query) {
         const { results, alias, email, access_token } = searchResult;
         if (results.length > 0) {
             const nodeName = ` ${alias}[${email}]`.bold;
-            results.forEach(result => {
+            for (const results of results) {
                 console.log(`${nodeName}: ${result}`);
                 const compositeObject = {
                     remotePath: result,
@@ -201,7 +201,7 @@ async function pull_file(query) {
                     password: "j************s",
                 }
                 await downloadFile(compositeObject);
-            });
+            };
         }
     };
     console.log('\n');
