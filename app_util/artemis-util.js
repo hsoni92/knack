@@ -187,7 +187,7 @@ async function pull_file(query) {
         process.exit();
     }
 
-    searchResults.forEach(searchResult => {
+    for (const searchResult of searchResults) {
         const { results, alias, email, access_token } = searchResult;
         if (results.length > 0) {
             const nodeName = ` ${alias}[${email}]`.bold;
@@ -203,7 +203,7 @@ async function pull_file(query) {
                 await downloadFile(compositeObject);
             });
         }
-    });
+    };
     console.log('\n');
 }
 
