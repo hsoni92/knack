@@ -240,9 +240,9 @@ function arg_parser() {
             push_file(localPath.trim(), remotePath.trim(), node.trim());
             break;
         case valid_inputs[2]:
-            const query = params[0] || "";
-            param_validation([query], ["Query"]);
-            pull_file(query);
+            const path_pattern = params[0] || "";
+            param_validation([path_pattern], ["Query"]);
+            search(path_pattern);
             break;
         case valid_inputs[3]:
             break;
