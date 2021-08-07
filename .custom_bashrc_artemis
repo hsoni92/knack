@@ -16,7 +16,7 @@ complete -W "${artemisEnumOptions}" 'artemis'
 
 
 function artemis() {
-  if [ "$1" -eq "push" ]
+  if [ "$1" == "push" ]
   then
     2=$(realpath "$2")
   fi
