@@ -123,7 +123,7 @@ async function push_file(local, remote = null, nodeAlias = null) {
         process.exit();
     }
 
-    if (remote === null) {
+    if (remote === null || remote === "") {
         remote = "home";
         console.log(`Remote path not specified, pushing to /home`);
     }
