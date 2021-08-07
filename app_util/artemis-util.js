@@ -8,13 +8,14 @@ const {
     isHostReachable
 } = require('./common.js');
 const {
-    uploadFile
+    uploadFile,
+    downloadFile
 } = require('./dropbox-common.js');
 
 const {
     ARTEMIS_ACTIONS
 } = require('./constants.js');
-const { result } = require('lodash');
+const { result, pull } = require('lodash');
 
 const SYMBOL_DOT = '\u2022';
 const NAV_SYMBOL = '\u21F1';
@@ -173,6 +174,39 @@ async function search(query) {
     console.log('\n');
 }
 
+async function pull_file(query) {
+    console.log('\n');
+    console.log(fonts.text(` Seaching Cluster:`), query);
+    console.log('\n');
+
+    let { data } = await artemisActionDirect(ARTEMIS_ACTIONS.SEARCH_NODE, { query });
+    const { status, message, error, searchResults } = data;
+    if (status === 'failed') {
+        console.log(message);
+        error ? console.log(`Error: ${error}`) : '';
+        process.exit();
+    }
+
+    searchResults.forEach(searchResult => {
+        const { results, alias, email, access_token } = searchResult;
+        if (results.length > 0) {
+            const nodeName = ` ${alias}[${email}]`.bold;
+            results.forEach(result => {
+                console.log(`${nodeName}: ${result}`);
+                const compositeObject = {
+                    remotePath: result,
+                    accessToken: access_token,
+                    alias,
+                    email,
+                    password: "j************s",
+                }
+                await downloadFile(compositeObject);
+            });
+        }
+    });
+    console.log('\n');
+}
+
 
 function arg_parser() {
     const largs = process.argv.slice(2);
@@ -203,16 +237,19 @@ function arg_parser() {
             const remotePath = params[1] || "";
             const node = params[2] || "";
             param_validation([localPath], ["Local Path"]);
-            push_file(localPath.trim(), remotePath.trim(), node.trim())
+            push_file(localPath.trim(), remotePath.trim(), node.trim());
             break;
         case valid_inputs[2]:
+            const query = params[0] || "";
+            param_validation([query], ["Query"]);
+            pull_file(query);
             break;
         case valid_inputs[3]:
             break;
         case valid_inputs[4]:
             const query = params[0] || "";
             param_validation([query], ["Query"]);
-            search(query)
+            search(query);
             break;
         default:
             console.log(`Unidentified command: '${command}'\n\nAvailable Commands:\n\n${validInputStr}\n\n`);
