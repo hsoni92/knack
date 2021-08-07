@@ -125,13 +125,12 @@ async function push_file(local, remote = null, nodeAlias = null) {
         process.exit();
     }
 
-    if (remote === null || remote === "") {
-        remote = "home";
-        console.log(`Remote path not specified, pushing to /home`);
+    if (remote !== "") {
+        if (!_.endsWith(remote, "/")) {
+            remote = `${remote}/`
+        }
     }
-    if (!_.endsWith(remote, "/")) {
-        remote = `${remote}/`
-    }
+
     // Append file name with remote path
     const filename = path.basename(local);
     remote = `${remote}${filename}`;
