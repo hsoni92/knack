@@ -29,6 +29,27 @@ module.exports = {
       return
     }
 
+    dropbox({
+      resource: 'files/upload',
+      parameters: {
+        path: destinationPath
+      },
+      readStream: fs.createReadStream(sourceFilePath)
+    }, (err, result, response) => {
+      console.log(result);
+    });
+  },
+  uploadFileLegacy: (compositeObject) => {
+    const loginURL = "https://www.dropbox.com/h";
+    const {
+      sourceFilePath, destinationPath, accessToken,
+      email, password, alias } = compositeObject;
+
+    if (!fs.existsSync(sourceFilePath)) {
+      console.log(`\nFile: ${sourceFilePath} does not exist. Please provide a valid file path.\n`.red);
+      return
+    }
+
     const content = fs.readFileSync(sourceFilePath);
     const dropboxArg = {
       path: `/${destinationPath}`,
