@@ -29,6 +29,11 @@ module.exports = {
       return
     }
 
+    // create session ref:
+    const dropbox = dropboxV2Api.authenticate({
+      token: accessToken
+    });
+
     dropbox({
       resource: 'files/upload',
       parameters: {
