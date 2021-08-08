@@ -37,7 +37,7 @@ module.exports = {
     dropbox({
       resource: 'files/upload',
       parameters: {
-        path: destinationPath
+        path: `/${destinationPath}`
       },
       readStream: fs.createReadStream(sourceFilePath)
     }, (err, result, response) => {
