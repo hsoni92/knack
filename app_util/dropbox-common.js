@@ -42,6 +42,7 @@ module.exports = {
       readStream: fs.createReadStream(sourceFilePath)
     }, (err, result, response) => {
       console.log(result);
+      console.log(response);
     });
   },
   uploadFileLegacy: (compositeObject) => {
