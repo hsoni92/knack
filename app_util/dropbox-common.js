@@ -6,6 +6,7 @@ var path = require('path');
 const colors = require('colors');
 var request = require('request');
 var fs = require('fs');
+const dropboxV2Api = require('dropbox-v2-api');
 
 // const compositeObject = {
 //   sourceFilePath: '',
@@ -80,47 +81,20 @@ module.exports = {
     const {
       remotePath, accessToken,
       email, password, alias } = compositeObject;
+    const filename = path.basename(remotePath);
 
-    const dropboxArg = {
-      path: `${remotePath}`
-    }
+    // create session ref:
+    const dropbox = dropboxV2Api.authenticate({
+      token: accessToken
+    });
 
-    options = {
-      method: "POST",
-      url: 'https://content.dropboxapi.com/2/files/download',
-      headers: {
-        "Content-Type": "application/octet-stream",
-        "Authorization": `Bearer ${accessToken}`,
-        "Dropbox-API-Arg": JSON.stringify(dropboxArg),
+    dropbox({
+      resource: 'files/download',
+      parameters: {
+        path: remotePath
       }
-    };
-
-    request(options, function (err, res, body) {
-      process.env["NODE_TLS_REJECT_UNAUTHORIZED"] = 0;
-
-      const isSuccessful = (err === null && res.statusCode === 200);
-      const resultObject = {};
-      // const respBody = JSON.parse(body);
-      // resultObject.dropboxPath = respBody.path_display;
-      // resultObject.modificationTime = respBody.client_modified;
-      // resultObject.fileSize = respBody.size;
-      // resultObject.hash = respBody.content_hash;
-      resultObject.status = isSuccessful ? "success".green : "failed".red;
-
-      console.log(`\nDownload Status: ${resultObject.status}\n`.bold);
-      if (isSuccessful) {
-        Object.keys(resultObject).forEach(function (key) {
-          var val = resultObject[key];
-          console.log(`${key}: ${val}`);
-        });
-        console.log("\nAccess file from dropbox at:\n".bold)
-        console.log(`Login: ${loginURL}`);
-        console.log(`Dropbox Creds: ${email} / ${password}\n`);
-      } else {
-        console.log(`Error: ${err}`);
-        console.log(`Status Code: ${res.statusCode}`);
-      }
-      console.log("\n\n");
-    })
+    }, (err, result, response) => {
+      console.log(result);
+    }).pipe(fs.createWriteStream(`./${filename}`));
   }
 };

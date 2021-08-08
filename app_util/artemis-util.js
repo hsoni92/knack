@@ -15,7 +15,6 @@ const {
 const {
     ARTEMIS_ACTIONS
 } = require('./constants.js');
-const { result, pull } = require('lodash');
 
 const SYMBOL_DOT = '\u2022';
 const NAV_SYMBOL = '\u21F1';
