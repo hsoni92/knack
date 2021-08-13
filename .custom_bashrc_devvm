@@ -200,8 +200,8 @@ function sendfiler() {
 function filer-log() {
   MYPWD=$(pwd)
   cd $HOME/Downloads
-  rm $1*
-  wget http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/saved-logs/$1
-  code $1
+  rm $1.log*
+  wget http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/saved-logs/$1.log
+  code $1.log
   cd $MYPWD
 }
