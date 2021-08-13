@@ -192,22 +192,16 @@ function nutest-get-patch() {
 
 function sendfiler() {
   echo "Arg[0]:<file> Arg[1]:folder in filer"
-  sudo scp $1 $DEV_VM_USER@$DEV_VM_IP:/mnt/Users/himanshu-soni/$2
-  echo "http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/$2/"
+  sudo scp $1 $DEV_VM_USER@$DEV_VM_IP:/mnt/Users/himanshu-soni/files
+  echo "http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/files/"
 }
 #END
 
-
-function filergerrit() {
-  echo "Arg[0]:<file> Arg[1]:folder in filer"
-  ssh $DEV_VM_USER@$DEV_VM_IP "mkdir -p /mnt/Users/himanshu-soni/gerrit-review/$1"
-  sudo scp $2 $DEV_VM_USER@$DEV_VM_IP:/mnt/Users/himanshu-soni/gerrit-review/$1
-  echo "http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/gerrit-review/$1"
+function filer-log() {
+  MYPWD=$(pwd)
+  cd $HOME/Downloads
+  rm $1*
+  wget http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/saved-logs/$1
+  code $1
+  cd $MYPWD
 }
-#END
-
-function send-hdev() {
-  sudo scp $1 $DEV_VM_USER@$DEV_VM_IP:/home/$DEV_VM_USER/received_files/$1
-  echo "Sent to HDEV:/home/$DEV_VM_USER/received_files"
-}
-#END
