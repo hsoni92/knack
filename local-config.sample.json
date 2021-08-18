@@ -27,5 +27,5 @@
     "load_generic_bash": true,
     "github_repo_prefix": false
   },
-  "branch": "production"
+  "branch": "main"
 }
