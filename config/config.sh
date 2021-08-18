@@ -47,6 +47,9 @@ GITHUB_REPO_PREFIX=${value[@]}
 value=($(jq -r '.switches.load_devvm_bash' $CONFIG_JSON))
 LOAD_DEVVM_BASH=${value[@]}
 
+value=($(jq -r '.branch' $CONFIG_JSON))
+CURRENT_BRANCH=${value[@]}
+
 # Path Variables here:
 # =======================================================================
 NUTANIX_COMMIT_DIR="/nutanix/commitdir"
