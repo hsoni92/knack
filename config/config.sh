@@ -25,7 +25,7 @@ GREENBG='\033[1;42m' #GREEN Color
 YELLOWBG='\033[1;103m' #YELLOW Color
 BLUEBG='\033[1;104m' #BLUE Color
 
-SHELL_NAME="HShell"
+SHELL_NAME="Icarus CLI"
 
 ALL_REQUIRED_CONSTANTS_SET=true
 CONFIG_JSON="$HOME/custom-bash/local-config.json"

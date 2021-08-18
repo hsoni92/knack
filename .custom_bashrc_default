@@ -171,14 +171,10 @@ function ubash() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR
 
-  branch_name=$(git symbolic-ref -q HEAD)
-  branch_name=${branch_name##refs/heads/}
-  branch_name=${branch_name:-HEAD}
-
   render-shellheader
 
   git fetch origin > /dev/null 2>&1
-  opreset=$(git reset --hard origin/$branch_name)
+  opreset=$(git reset --hard origin/$CURRENT_BRANCH)
   # Ignore the files from locally from github changes
   if [[ ! -f "$RC_DIR/config/hshell.db" ]]; then
     # echo  "$RC_DIR/config/hshell.db does not exist"
@@ -191,6 +187,10 @@ function ubash() {
   sbash
   setup_ignored_files
 
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
+
   cd $RC_DIR/app_util
   npm install &>/dev/null
   CONFIG_UPDATE_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js update_silent)
@@ -199,6 +199,7 @@ function ubash() {
   buildversion=$(git log --pretty=format:"%h" -1)
   builddate=$(git log --pretty=format:"%ad" -1)
   ubash-install
+  printf " ${BLUE}Branch ${NC}: $branch_name\n"
   printf " ${BLUE}Configuration ${NC}: $CONFIG_UPDATE_RESPONSE\n"
   printf " ${BLUE}Configuration Status ${NC}: $CONFIG_VALIDATION_RESPONSE\n"
   printf " ${BLUE}Updated to latest build ${NC}: $buildversion / $builddate\n\n\n\n"
