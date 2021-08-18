@@ -25,7 +25,7 @@ GREENBG='\033[1;42m' #GREEN Color
 YELLOWBG='\033[1;103m' #YELLOW Color
 BLUEBG='\033[1;104m' #BLUE Color
 
-SHELL_NAME="HShell"
+SHELL_NAME="ICARUS CLI"
 
 ALL_REQUIRED_CONSTANTS_SET=true
 CONFIG_JSON="$HOME/custom-bash/local-config.json"
@@ -46,6 +46,9 @@ GITHUB_REPO_PREFIX=${value[@]}
 
 value=($(jq -r '.switches.load_devvm_bash' $CONFIG_JSON))
 LOAD_DEVVM_BASH=${value[@]}
+
+value=($(jq -r '.branch' $CONFIG_JSON))
+CURRENT_BRANCH=${value[@]}
 
 # Path Variables here:
 # =======================================================================
