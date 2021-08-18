@@ -162,9 +162,10 @@ function ubash() {
   cd $RC_DIR
 
   # Set branch from local-config.json
-  get_remote_branches=$(git remote update origin --prune)
-  get_checkout_branche=$(git checkout $CURRENT_BRANCH)
+  git remote update origin --prune > /dev/null 2>&1
+  git checkout $CURRENT_BRANCH > /dev/null 2>&1
 
+  # Get Branch Name 
   branch_name=$(git symbolic-ref -q HEAD)
   branch_name=${branch_name##refs/heads/}
   branch_name=${branch_name:-HEAD}
