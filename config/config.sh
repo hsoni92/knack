@@ -19,13 +19,14 @@ GREEN='\033[1;92m' #GREEN Color
 YELLOW='\033[1;93m' #YELLOW Color
 BLUE='\033[1;36m' #BLUE Color
 NC='\033[0m' # No Color
+BOLD='\033[1m' # Bold No Color
 
 REDBG='\033[0;101m' #RED Color
 GREENBG='\033[1;42m' #GREEN Color
 YELLOWBG='\033[1;103m' #YELLOW Color
 BLUEBG='\033[1;104m' #BLUE Color
 
-SHELL_NAME="I C A R U S CLI"
+SHELL_NAME="I C A R U S"
 
 ALL_REQUIRED_CONSTANTS_SET=true
 CONFIG_JSON="$HOME/custom-bash/local-config.json"
