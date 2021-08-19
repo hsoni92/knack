@@ -45,24 +45,25 @@ fi
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_GENERIC_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_generic
+  FUNCTIONS_LIST=$(node $RC_DIR/app_util/file-parser-util.js parse-function-list $RC_DIR/.custom_bashrc_generic)
+  arrFUNC=($FUNCTIONS_LIST)
+  group_lazy_load $RC_DIR/.custom_bashrc_generic ${arrFUNC[*]}
 fi
 
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_DEVVM_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_devvm
+  FUNCTIONS_LIST=$(node $RC_DIR/app_util/file-parser-util.js parse-function-list $RC_DIR/.custom_bashrc_devvm)
+  arrFUNC=($FUNCTIONS_LIST)
+  group_lazy_load $RC_DIR/.custom_bashrc_devvm ${arrFUNC[*]}
 fi
 
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_NTNX_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_ntnx
-  NTNX_FUNCTIONS=$(node $RC_DIR/app_util/file-parser-util.js parse-function-list $RC_DIR/.custom_bashrc_ntnx)
-  arrNTNX_FUNC=($NTNX_FUNCTIONS)
-  COUNT=${#arrNTNX_FUNC[@]}
-  for ((i=0; i<$COUNT; i++))
-  do
-    lazy_load $RC_DIR/.custom_bashrc_ntnx ${arrNTNX_FUNC[i]}
-  done
-  fi
+  FUNCTIONS_LIST=$(node $RC_DIR/app_util/file-parser-util.js parse-function-list $RC_DIR/.custom_bashrc_ntnx)
+  arrFUNC=($FUNCTIONS_LIST)
+  group_lazy_load $RC_DIR/.custom_bashrc_ntnx ${arrFUNC[*]}
 fi
 
 # Source custom bash as per flags in config.sh
@@ -70,4 +71,4 @@ if [ "$LOAD_ARTEMIS_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_artemis
 fi
 
-unset -f lazy_load
+unset -f group_lazy_load
