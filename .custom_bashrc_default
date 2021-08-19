@@ -141,7 +141,9 @@ function setup_ignored_files() {
 }
 
 function render-shellheader() {
+  echo ""
   echo " $SHELL_NAME"
+  echo ""
 }
 
 # Basic Functions
