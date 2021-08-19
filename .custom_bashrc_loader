@@ -69,6 +69,9 @@ fi
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_ARTEMIS_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_artemis
+  FUNCTIONS_LIST=$(node $RC_DIR/app_util/file-parser-util.js parse-function-list $RC_DIR/.custom_bashrc_artemis)
+  arrFUNC=($FUNCTIONS_LIST)
+  group_lazy_load $RC_DIR/.custom_bashrc_artemis ${arrFUNC[*]}
 fi
 
 unset -f group_lazy_load
