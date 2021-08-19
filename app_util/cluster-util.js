@@ -15,7 +15,7 @@ const SYMBOL_DOT = '\u2022';
 const NAV_SYMBOL = '\u21F1';
 function hostStatus(isReachable) {
     return isReachable
-    ? `${fonts.text(SYMBOL_DOT, 'GREEN')}`
+        ? `${fonts.text(SYMBOL_DOT, 'GREEN')}`
         : `${fonts.text(SYMBOL_DOT, 'RED')}`;
 }
 
@@ -66,7 +66,7 @@ function param_validation(paramArray, inpusExpectedArray) {
     }
 }
 
-function show_all_cluster() {
+function show_all_cluster(status = false) {
     getClusterTable(async (error, results, fields) => {
         if (error) {
             console.log("Cluster list failed");
@@ -76,8 +76,12 @@ function show_all_cluster() {
         const tableData = [];
         tableData.push(["IP Address", "Owner", "Type", "Tag", ""]);
         for (const row of results) {
-            const isReachable = await isHostReachable(row.ip);
-            tableData.push([`${hostStatus(isReachable)} ${row.ip}`, row.owner, row.type, row.tag, ` ${hyperlinker(` ${NAV_SYMBOL}  `, `http://${row.ip}`)}`]);
+            if (status) {
+                const isReachable = await isHostReachable(row.ip);
+                tableData.push([`${hostStatus(isReachable)} ${row.ip}`, row.owner, row.type, row.tag, ` ${hyperlinker(` ${NAV_SYMBOL}  `, `http://${row.ip}`)}`]);
+            } else {
+                tableData.push([row.ip, row.owner, row.type, row.tag, ` ${hyperlinker(` ${NAV_SYMBOL}  `, `http://${row.ip}`)}`]);
+            }
         };
         tableRender(tableData, columnsLayout, 'Clusters');
     })
@@ -135,12 +139,13 @@ function get_ip_from_tag(tag) {
     })
 }
 
-function delete_cluster(ip) {
-    deleteClusterFromIP(ip, (error, results, fields) => {
-        if (error) throw error;
-        console.log(`${results.affectedRows} rows deleted.`)
-        show_all_cluster();
-    })
+function delete_cluster(ips) {
+    ips.forEach(ip => {
+        deleteClusterFromIP(ip, (error, results, fields) => {
+            if (error) throw error;
+            console.log(`${results.affectedRows} row(s) deleted for ${ip}`)
+        })
+    });
 }
 
 
@@ -181,7 +186,8 @@ function arg_parser() {
         'get_ip_warn',
         'get_ip',
         'add',
-        'delete'
+        'delete',
+        'status'
     ];
     const validInputStr = valid_inputs.join("\n");
     if (nargs === 0) {
@@ -220,7 +226,10 @@ function arg_parser() {
             // Example: 10.5.4.3
             const ip = params[0] || "";
             param_validation([ip], ["IP Address"]);
-            delete_cluster(ip.trim())
+            delete_cluster(params)
+            break;
+        case valid_inputs[5]:
+            show_all_cluster(true);
             break;
         default:
             console.log(`No Inputs given.\n\nTry below commands: ${valid_inputs}\n\n`);
