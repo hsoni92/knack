@@ -61,3 +61,5 @@ fi
 if [ "$LOAD_ARTEMIS_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_artemis
 fi
+
+unset -f group_lazy_load
