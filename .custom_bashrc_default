@@ -171,6 +171,15 @@ function ubash() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR
 
+  # Set branch from local-config.json
+  git remote update origin --prune > /dev/null 2>&1
+  git checkout $CURRENT_BRANCH > /dev/null 2>&1
+
+  # Get Branch Name 
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
+
   render-shellheader
 
   git fetch origin > /dev/null 2>&1
@@ -199,7 +208,7 @@ function ubash() {
   buildversion=$(git log --pretty=format:"%h" -1)
   builddate=$(git log --pretty=format:"%ad" -1)
   ubash-install
-  printf " ${BLUE}Branch ${NC}: $branch_name\n"
+  printf " ${BLUE}Build Branch ${NC}: $branch_name\n"
   printf " ${BLUE}Configuration ${NC}: $CONFIG_UPDATE_RESPONSE\n"
   printf " ${BLUE}Configuration Status ${NC}: $CONFIG_VALIDATION_RESPONSE\n"
   printf " ${BLUE}Updated to latest build ${NC}: $buildversion / $builddate\n\n\n\n"
