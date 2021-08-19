@@ -159,6 +159,7 @@ function cbash-edit() {
 }
 
 function ubash() {
+  sbash
   CURRENT_PWD=$(pwd)
   cd $RC_DIR
 
