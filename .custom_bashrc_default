@@ -142,7 +142,7 @@ function setup_ignored_files() {
 
 function render-shellheader() {
   echo ""
-  echo " ${BOLD}$SHELL_NAME${NC}"
+  printf " ${BOLD}$SHELL_NAME${NC}"
   echo ""
 }
 
