@@ -187,10 +187,6 @@ function ubash() {
   sbash
   setup_ignored_files
 
-  branch_name=$(git symbolic-ref -q HEAD)
-  branch_name=${branch_name##refs/heads/}
-  branch_name=${branch_name:-HEAD}
-
   cd $RC_DIR/app_util
   npm install &>/dev/null
   CONFIG_UPDATE_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js update_silent)
