@@ -1419,5 +1419,3 @@ function nlogin() {
 #    --add-password="Confirm Password" \
 #    --add-calendar="Expires"
 # }
-
-group_lazy_load nlogin
