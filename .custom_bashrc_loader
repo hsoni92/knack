@@ -60,7 +60,7 @@ if [ "$LOAD_NTNX_BASH" = true ] ; then
   COUNT=${#arrNTNX_FUNC[@]}
   for ((i=0; i<$COUNT; i++))
   do
-    group_lazy_load $RC_DIR/.custom_bashrc_ntnx ${arrNTNX_FUNC[i]}
+    lazy_load $RC_DIR/.custom_bashrc_ntnx ${arrNTNX_FUNC[i]}
   done
   fi
 fi
@@ -70,4 +70,4 @@ if [ "$LOAD_ARTEMIS_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_artemis
 fi
 
-unset -f group_lazy_load
+unset -f lazy_load
