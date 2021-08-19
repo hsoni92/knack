@@ -83,33 +83,6 @@ Screenshots: -
 " | xclip -selection clipboard
 }
 
-function sendfiler() {
-  echo "Arg[0]:<file> Arg[1]:folder in filer"
-  sudo scp $1 $DEV_VM_USER@$DEV_VM_IP:/mnt/Users/himanshu-soni/$2
-  echo "http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/$2/"
-}
-#END
-
-
-function filergerrit() {
-  echo "Arg[0]:<file> Arg[1]:folder in filer"
-  ssh $DEV_VM_USER@$DEV_VM_IP "mkdir -p /mnt/Users/himanshu-soni/gerrit-review/$1"
-  sudo scp $2 $DEV_VM_USER@$DEV_VM_IP:/mnt/Users/himanshu-soni/gerrit-review/$1
-  echo "http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/gerrit-review/$1"
-}
-#END
-
-function send-hdev() {
-  sudo scp $1 $DEV_VM_USER@$DEV_VM_IP:/home/$DEV_VM_USER/received_files/$1
-  echo "Sent to HDEV:/home/$DEV_VM_USER/received_files"
-}
-#END
-
-function postman-launch() {
-  cd $HOME/Downloads/Postman && ./Postman
-}
-#END
-
 # # # #
 # # main repo functions
 # # # #
@@ -125,18 +98,6 @@ function main-rePrism2-server-add() {
 function main-rePrism2-server-remove() {
 	main-nav
 	rm -rf prism/front_end_development/rePRISM/server2/
-}
-#END
-
-function main-rePrism2-server-run() {
-	main-nav
-	cd prism/front_end_development/rePRISM/server2 && node app.js
-}
-#END
-
-function main-rePrism1-server-run() {
-	main-nav
-	cd prism/front_end_development/rePRISM/server && node app.js
 }
 #END
 
@@ -1286,15 +1247,6 @@ function rntnx-go-main-repo() {
   else
     cd $MAIN_TICKET_SERVICE_DIR
   fi
-}
-#END
-
-function main-build-test() {
-  main-nav
-  cd prism/aphrodite/
-  npm run buildPC
-  npm run devCheckPC
-  main-nav
 }
 #END
 
