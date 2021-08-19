@@ -174,7 +174,7 @@ function ubash() {
   render-shellheader
 
   git fetch origin > /dev/null 2>&1
-  opreset=$(git reset --hard origin/$branch_name)
+  opreset=$(git reset --hard origin/$CURRENT_BRANCH)
   # Ignore the files from locally from github changes
   if [[ ! -f "$RC_DIR/config/hshell.db" ]]; then
     # echo  "$RC_DIR/config/hshell.db does not exist"
@@ -186,6 +186,10 @@ function ubash() {
   fi
   sbash
   setup_ignored_files
+
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
 
   cd $RC_DIR/app_util
   npm install &>/dev/null
