@@ -56,7 +56,7 @@ fi
 if [ "$LOAD_NTNX_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_ntnx
   NTNX_FUNCTIONS=$(node $RC_DIR/app_util/file-parser-util.js parse-function-list $RC_DIR/.custom_bashrc_ntnx)
-  group_lazy_load $RC_DIR/.custom_bashrc_ntnx "$NTNX_FUNCTIONS"
+  group_lazy_load $RC_DIR/.custom_bashrc_ntnx "nvpn switch-ticket"
 fi
 
 # Source custom bash as per flags in config.sh
