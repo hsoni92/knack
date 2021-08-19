@@ -142,16 +142,7 @@ function setup_ignored_files() {
 
 function render-shellheader() {
   echo ""
-  echo ""
-  ISFIGLET_INSTALLED=$(which figlet)
-  if [ "$ISFIGLET_INSTALLED" == "" ];then
-     echo " $SHELL_NAME"
-     else
-     figlet -f small -w 25 -c "$SHELL_NAME"
-  fi
-  printf " ${GREENBG}                       ${NC}\n"
-  printf " ${GREENBG} Author: Himanshu Soni ${NC}\n"
-  printf " ${GREENBG}                       ${NC}\n\n\n"
+  printf " ${BOLD}$SHELL_NAME${NC}\n\n"
 }
 
 # Basic Functions
@@ -170,6 +161,15 @@ function cbash-edit() {
 function ubash() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR
+
+  # Set branch from local-config.json
+  git remote update origin --prune > /dev/null 2>&1
+  git checkout $CURRENT_BRANCH > /dev/null 2>&1
+
+  # Get Branch Name 
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
 
   render-shellheader
 
@@ -199,7 +199,7 @@ function ubash() {
   buildversion=$(git log --pretty=format:"%h" -1)
   builddate=$(git log --pretty=format:"%ad" -1)
   ubash-install
-  printf " ${BLUE}Branch ${NC}: $branch_name\n"
+  printf " ${BLUE}Build Branch ${NC}: $branch_name\n"
   printf " ${BLUE}Configuration ${NC}: $CONFIG_UPDATE_RESPONSE\n"
   printf " ${BLUE}Configuration Status ${NC}: $CONFIG_VALIDATION_RESPONSE\n"
   printf " ${BLUE}Updated to latest build ${NC}: $buildversion / $builddate\n\n\n\n"
