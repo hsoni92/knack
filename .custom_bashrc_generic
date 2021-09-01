@@ -512,6 +512,11 @@ function gpc() {
 #END
 
 function git-reset() {
+  # Get Branch Name:
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
+
   git fetch origin
   git reset --hard origin/$branch_name
 }
