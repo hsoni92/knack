@@ -460,6 +460,7 @@ function main-clone() {
 
 function main-reset() {
   wait_ntnx_remote
+
   # Get Branch Name:
   branch_name=$(git symbolic-ref -q HEAD)
   branch_name=${branch_name##refs/heads/}
@@ -469,6 +470,9 @@ function main-reset() {
   main-nav
   git fetch origin
   git reset --hard origin/$branch_name
+
+  # Delete other branches locally
+  git branch | grep -v "$branch_name" | xargs git branch -D
 }
 #END
 

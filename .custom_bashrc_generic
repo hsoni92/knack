@@ -511,6 +511,12 @@ function gpc() {
 }
 #END
 
+function git-reset() {
+  git fetch origin
+  git reset --hard origin/$branch_name
+}
+#END
+
 function floc() {
   find $(pwd) -type f -not -path '*/\.*' | sort | grep $1
 }
