@@ -138,13 +138,13 @@ function ssh-util-pub() {
 #END
 
 function setup_ignored_files() {
-  declare -a expectedFileLocations=(
+  typeset -a expectedFileLocations=(
     "$RC_DIR/config/hshell.db"
     "$RC_DIR/config/imeld_path"
     "$RC_DIR/config/mount_paths"
     "$RC_DIR/local-config.json"
   )
-  declare -a sourceFileLocations=(
+  typeset -a sourceFileLocations=(
     "$RC_DIR/file_storage/hshell.db"
     "$RC_DIR/file_storage/imeld_path"
     "$RC_DIR/file_storage/mount_paths"
@@ -160,7 +160,7 @@ function setup_ignored_files() {
   return
   fi
 
-  for ((i=1; i<=$COUNT_EXPECTED; i++))
+  for ((i=0; i<$COUNT_EXPECTED; i++))
   do
     EXP_PATH=${expectedFileLocations[i]}
     SRC_PATH=${sourceFileLocations[i]}
