@@ -36,9 +36,25 @@ function install-dependencies() {
   # Brew install
   declare -a brewInstallArray=(
     "sublime-text"
+    "curl"
+    "git"
+    "xterm"
+    "xclip"
+    "snap"
+    "jq"
+    "meld"
+    "figlet"
   )
   declare -a brewWhichArray=(
     "subl"
+    "curl"
+    "git"
+    "xterm"
+    "xclip"
+    "snap"
+    "jq"
+    "meld"
+    "figlet"
   )
 
   # NPM Install
@@ -61,26 +77,25 @@ function install-dependencies() {
     printf " \033[1;36mInstalling Dependencies\033[0m : $NEEDS_INSTALL_COUNT\n\n"
   fi
 
-  COUNT=${#commandsArray[@]}
-  for ((i=0; i<$COUNT; i++))
-  do
-    COMMAND=${commandsArray[i]}
-    if ! command -v $COMMAND &> /dev/null
+  # Linux Install apt-get
+  if [ ! "$IS_MAC_OS" = true ]
     then
-      echo " $COMMAND was not found. Installing..."
-      if [ "$IS_MAC_OS" = true ]
+    COUNT=${#commandsArray[@]}
+    for ((i=0; i<$COUNT; i++))
+    do
+      COMMAND=${commandsArray[i]}
+      if ! command -v $COMMAND &> /dev/null
       then
-        brew install $COMMAND
-      else
+        echo " $COMMAND was not found. Installing..."
         sudo apt-get install $COMMAND -y
+      else
+        if [ -z "$1" ]
+        then
+          echo " $COMMAND is already installed."
+        fi
       fi
-    else
-      if [ -z "$1" ]
-      then
-        echo " $COMMAND is already installed."
-      fi
-    fi
-  done
+    done
+  fi
 
   # If Mac OS install via homebrew otherwise use snap
   if [ "$IS_MAC_OS" = true ]
