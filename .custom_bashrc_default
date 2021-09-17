@@ -102,7 +102,7 @@ function wait_ntnx_remote() {
   MSG="Waiting for NTNX remote site to be reachable"
   echo "$MSG: 0s"
   start=0
-  while ! timeout 1 ping -c 1 -n $PING_ADDRESS &> /dev/null
+  while ! timeout 2 ping -c 1 -n $PING_ADDRESS &> /dev/null
   do
     start=$(($start+1))
     echo -e "\e[1A\e[K$MSG: $start""s elapsed"

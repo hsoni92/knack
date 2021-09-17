@@ -61,6 +61,7 @@ function install-dependencies() {
   declare -a npmInstallArray=(
     "pm2"
   )
+
   NEEDS_INSTALL_COUNT=0
   allCommandsArray=( "${commandsArray[@]}" "${snapWhichArray[@]}" "${npmInstallArray[@]}" )
   ALL_CMD_COUNT=${#allCommandsArray[@]}
