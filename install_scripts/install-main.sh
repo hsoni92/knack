@@ -10,6 +10,7 @@ fi
 
 # Dependencies
 function install-dependencies() {
+  { setopt KSH_ARRAYS || : ; } 2> /dev/null
   FLAG_NEEDS_INSTALL=false
   # apt-get install
   declare -a commandsArray=(

@@ -165,7 +165,6 @@ function setup_ignored_files() {
   do
     EXP_PATH=${expectedFileLocations[i]}
     SRC_PATH=${sourceFileLocations[i]}
-    echo " Auto resolved config files:|$SRC_PATH| => |$EXP_PATH|"
     if [ ! -f "$EXP_PATH" ]
     then
       echo " Auto resolved config files: $EXP_PATH"
@@ -349,7 +348,7 @@ Git Credentials Store: ~/.git-credentials Content:"
   cat ~/.git-credentials
   git config --global credential.helper store
 
-
+  { setopt KSH_ARRAYS || : ; } 2> /dev/null
   # Create all workdirs
   declare -a arrNTNXPaths=(
     "$HOME$NUTANIX_TEMP_DIR"
