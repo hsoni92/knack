@@ -24,6 +24,7 @@ function install-dependencies() {
     "meld"
     "figlet"
   )
+
   # Snap install
   declare -a snapInstallArray=(
     "sublime-text --classic"
@@ -31,6 +32,15 @@ function install-dependencies() {
   declare -a snapWhichArray=(
     "subl"
   )
+
+  # Brew install
+  declare -a brewInstallArray=(
+    "sublime-text"
+  )
+  declare -a brewWhichArray=(
+    "subl"
+  )
+
   # NPM Install
   declare -a npmInstallArray=(
     "pm2"
@@ -72,22 +82,45 @@ function install-dependencies() {
     fi
   done
 
-  COUNTNPM=${#snapInstallArray[@]}
-  for ((i=0; i<$COUNTNPM; i++))
-  do
-    COMMAND_WHICH=${snapWhichArray[i]}
-    COMMAND=${snapInstallArray[i]}
-    if ! command -v $COMMAND_WHICH &> /dev/null
-    then
-      echo " $COMMAND snap package not found. Installing..."
-      sudo snap install $COMMAND
-    else
-      if [ -z "$1" ]
+  # If Mac OS install via homebrew otherwise use snap
+  if [ "$IS_MAC_OS" = true ]
+  then
+    # Brew
+    COUNTBREW=${#brewInstallArray[@]}
+    for ((i=0; i<$COUNTBREW; i++))
+    do
+      COMMAND_WHICH=${brewWhichArray[i]}
+      COMMAND=${brewInstallArray[i]}
+      if ! command -v $COMMAND_WHICH &> /dev/null
       then
-        echo " $COMMAND snap package is already installed."
+        echo " $COMMAND brew package not found. Installing..."
+        sudo snap install $COMMAND
+      else
+        if [ -z "$1" ]
+        then
+          echo " $COMMAND brew package is already installed."
+        fi
       fi
-    fi
-  done
+    done
+  else
+    # Snap
+    COUNTSNAP=${#snapInstallArray[@]}
+    for ((i=0; i<$COUNTSNAP; i++))
+    do
+      COMMAND_WHICH=${snapWhichArray[i]}
+      COMMAND=${snapInstallArray[i]}
+      if ! command -v $COMMAND_WHICH &> /dev/null
+      then
+        echo " $COMMAND snap package not found. Installing..."
+        sudo snap install $COMMAND
+      else
+        if [ -z "$1" ]
+        then
+          echo " $COMMAND snap package is already installed."
+        fi
+      fi
+    done
+  fi
 
   COUNTNPM=${#npmInstallArray[@]}
   for ((i=0; i<$COUNTNPM; i++))
