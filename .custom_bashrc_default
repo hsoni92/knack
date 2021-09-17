@@ -151,9 +151,6 @@ function setup_ignored_files() {
     "$RC_DIR/local-config.sample.json"
   )
 
-  expectedFileLocations=($expectedFileLocations)
-  sourceFileLocations=($sourceFileLocations)
-
   # Sanity Checks
   COUNT_EXPECTED=${#expectedFileLocations[@]}
   COUNT_SOURCE=${#sourceFileLocations[@]}
@@ -167,6 +164,7 @@ function setup_ignored_files() {
   do
     EXP_PATH=${expectedFileLocations[i]}
     SRC_PATH=${sourceFileLocations[i]}
+    echo " Auto resolved config files:|$SRC_PATH| => |$EXP_PATH|"
     if [ ! -f "$EXP_PATH" ]
     then
       echo " Auto resolved config files: $EXP_PATH"
