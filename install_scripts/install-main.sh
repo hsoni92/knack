@@ -59,7 +59,7 @@ function install-dependencies() {
       echo " $COMMAND was not found. Installing..."
       if [ "$IS_MAC_OS" = true ]
       then
-        sudo brew install $COMMAND -y
+        brew install $COMMAND -y
       else
         sudo apt-get install $COMMAND -y
       fi
