@@ -26,6 +26,14 @@ GREENBG='\033[1;42m' #GREEN Color
 YELLOWBG='\033[1;103m' #YELLOW Color
 BLUEBG='\033[1;104m' #BLUE Color
 
+IS_MAC_OS=false
+RCFILENAME="bashrc"
+if [[ $OSTYPE == 'darwin'* ]]
+then
+  IS_MAC_OS=true
+  RCFILENAME="zshrc"
+fi
+
 SHELL_NAME="I C A R U S"
 
 ALL_REQUIRED_CONSTANTS_SET=true

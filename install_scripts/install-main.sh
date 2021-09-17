@@ -1,5 +1,13 @@
 #!/bin/bash -i
 
+IS_MAC_OS=false
+RCFILENAME="bashrc"
+if [[ $OSTYPE == 'darwin'* ]]
+then
+  IS_MAC_OS=true
+  RCFILENAME="zshrc"
+fi
+
 # Dependencies
 function install-dependencies() {
   FLAG_NEEDS_INSTALL=false
@@ -49,7 +57,12 @@ function install-dependencies() {
     if ! command -v $COMMAND &> /dev/null
     then
       echo " $COMMAND was not found. Installing..."
-      sudo apt-get install $COMMAND -y
+      if [ "$IS_MAC_OS" = true ]
+      then
+        sudo brew install $COMMAND -y
+      else
+        sudo apt-get install $COMMAND -y
+      fi
     else
       if [ -z "$1" ]
       then
@@ -148,15 +161,15 @@ fi
     fi
     else
   echo "
-I. Include(Copy) this custom source in ~/.bashrc
+I. Include(Copy) this custom source in ~/.$RCFILENAME
 ==========================================
-Edit .bashrc using: sudo gedit ~/.bashrc
+Edit .$RCFILENAME using: sudo gedit ~/.$RCFILENAME
 
 $SOURCE_CONFIG
 
 II. Source the bashrc after changes
 ===================================
-Run: source ~/.bashrc
+Run: source ~/.$RCFILENAME
 "
   fi
   return

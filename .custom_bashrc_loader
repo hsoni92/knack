@@ -1,5 +1,5 @@
 #!/bin/bash
-# Include this custom source in ~/.bashrc
+# Include this custom source in ~/.bashrc or ~/.zshrc (MAC OS) 
 # ====================================
 # 
 # 

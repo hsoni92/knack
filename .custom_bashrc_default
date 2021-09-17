@@ -1,5 +1,5 @@
 #!/bin/bash
-# Include this custom source in ~/.bashrc
+# Include this custom source in ~/.bashrc or ~/.bashrc (MAC OS)
 # ====================================
 # Default functions required for pre installation and after
 # ----------
@@ -182,7 +182,7 @@ function render-shellheader() {
 
 # Basic Functions
 function sbash() {
-  source ~/.bashrc
+  source ~/.$RCFILENAME
 }
 
 function cbash() {
