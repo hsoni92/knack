@@ -17,9 +17,6 @@ source $RC_DIR/install_scripts/install-main.sh
 CONFIG_JSON="$HOME/custom-bash/local-config.json"
 CONFIG_JSON_SAMPLE="$HOME/custom-bash/local-config.sample.json"
 
-# THIS RC Directory Location
-RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
-
 lazy_load() {
     # Author: https://gist.github.com/QinMing/364774610afc0e06cc223b467abe83c0
     # Act as a stub to another shell function/command. When first run, it will load the actual function/command then execute it.
@@ -232,6 +229,7 @@ function ubash() {
   builddate=$(git log --pretty=format:"%ad" -1)
   ubash-install
   printf " ${BLUE}Build Branch ${NC}: $branch_name\n"
+  printf " ${BLUE}Operating System ${NC}: $OS_NAME\n"
   printf " ${BLUE}Configuration ${NC}: $CONFIG_UPDATE_RESPONSE\n"
   printf " ${BLUE}Configuration Status ${NC}: $CONFIG_VALIDATION_RESPONSE\n"
   printf " ${BLUE}Updated to latest build ${NC}: $buildversion / $builddate\n\n\n\n"

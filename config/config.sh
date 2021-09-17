@@ -28,10 +28,12 @@ BLUEBG='\033[1;104m' #BLUE Color
 
 IS_MAC_OS=false
 RCFILENAME="bashrc"
+OS_NAME="Linux"
 if [[ $OSTYPE == 'darwin'* ]]
 then
   IS_MAC_OS=true
   RCFILENAME="zshrc"
+  OS_NAME="Mac OS"
 fi
 
 SHELL_NAME="I C A R U S"
