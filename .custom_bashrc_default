@@ -151,6 +151,9 @@ function setup_ignored_files() {
     "$RC_DIR/local-config.sample.json"
   )
 
+  expectedFileLocations=($expectedFileLocations)
+  sourceFileLocations=($sourceFileLocations)
+
   # Sanity Checks
   COUNT_EXPECTED=${#expectedFileLocations[@]}
   COUNT_SOURCE=${#sourceFileLocations[@]}
