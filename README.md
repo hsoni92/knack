@@ -2,7 +2,7 @@
 
 **Auto Install**
 ```
-wget https://www.dropbox.com/s/n5lyu9u8s4ufluc/install-1-main.sh --no-check-certificate; sudo chmod 777 install-1-main.sh; ./install-1-main.sh;
+wget https://www.dropbox.com/s/4a4zr67vbf4jdlq/install-main.sh --no-check-certificate; sudo chmod 777 install-1-main.sh; ./install-1-main.sh;
 ```
 **Download**
-```wget https://www.dropbox.com/s/n5lyu9u8s4ufluc/install-1-main.sh --no-check-certificate;```
+```wget https://www.dropbox.com/s/4a4zr67vbf4jdlq/install-main.sh --no-check-certificate;```
