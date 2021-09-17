@@ -44,15 +44,28 @@ function wait_internet() {
   printf $YELLOW
   echo 'Waiting for Internet: 0s'
   start=0
-  while ! timeout 0.2 ping -c 1 -n 8.8.8.8 &> /dev/null
-  do
-    start=$(($start+1))
-    echo -e "\e[1A\e[KWaiting for Internet: $start""s elapsed"
-    sleep 2
-  done
-  echo -e "\e[1A\e[KWaiting for Internet: $start""s Connected"
-  printf "\n"
-  printf $NC
+  if [ "$IS_MAC_OS" = true ]
+  then
+    while ! gtimeout 0.2 ping -c 1 -n 8.8.8.8 &> /dev/null
+    do
+      start=$(($start+1))
+      echo -e "\e[1A\e[KWaiting for Internet: $start""s elapsed"
+      sleep 2
+    done
+    echo -e "\e[1A\e[KWaiting for Internet: $start""s Connected"
+    printf "\n"
+    printf $NC
+  else
+    while ! timeout 0.2 ping -c 1 -n 8.8.8.8 &> /dev/null
+    do
+      start=$(($start+1))
+      echo -e "\e[1A\e[KWaiting for Internet: $start""s elapsed"
+      sleep 2
+    done
+    echo -e "\e[1A\e[KWaiting for Internet: $start""s Connected"
+    printf "\n"
+    printf $NC
+  fi
 }
 #END
 

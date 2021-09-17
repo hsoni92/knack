@@ -35,6 +35,7 @@ function install-dependencies() {
 
   # Brew install
   declare -a brewInstallArray=(
+    "coreutils"
     "sublime-text"
     "curl"
     "git"
@@ -46,6 +47,7 @@ function install-dependencies() {
     "figlet"
   )
   declare -a brewWhichArray=(
+    "gtimeout"
     "subl"
     "curl"
     "git"

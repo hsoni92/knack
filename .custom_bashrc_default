@@ -102,14 +102,26 @@ function wait_ntnx_remote() {
   MSG="Waiting for NTNX remote site to be reachable"
   echo "$MSG: 0s"
   start=0
-  while ! timeout 2 ping -c 1 -n $PING_ADDRESS &> /dev/null
-  do
-    start=$(($start+1))
-    echo -e "\e[1A\e[K$MSG: $start""s elapsed"
-    sleep 2
-  done
-  echo -e "\e[1A\e[K$MSG: $start""s Connected"
-  printf "\n"
+  if [ "$IS_MAC_OS" = true ]
+  then
+    while ! gtimeout 1 ping -c 1 -n $PING_ADDRESS &> /dev/null
+    do
+      start=$(($start+1))
+      echo -e "\e[1A\e[K$MSG: $start""s elapsed"
+      sleep 2
+    done
+    echo -e "\e[1A\e[K$MSG: $start""s Connected"
+    printf "\n"
+  else
+    while ! timeout 1 ping -c 1 -n $PING_ADDRESS &> /dev/null
+    do
+      start=$(($start+1))
+      echo -e "\e[1A\e[K$MSG: $start""s elapsed"
+      sleep 2
+    done
+    echo -e "\e[1A\e[K$MSG: $start""s Connected"
+    printf "\n"
+  fi
 }
 #END
 
