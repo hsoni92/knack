@@ -18,6 +18,12 @@ CONFIG_JSON="$HOME/custom-bash/local-config.json"
 CONFIG_JSON_SAMPLE="$HOME/custom-bash/local-config.sample.json"
 
 function openconnect-install() {
+  if [ "$IS_MAC_OS" = true ]
+  then
+    _echo_red "Openconnect install is only supported on linux"
+    return
+  fi
+
   cd $HOME
   rm -rf openconnect
 

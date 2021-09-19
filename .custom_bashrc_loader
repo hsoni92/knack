@@ -17,8 +17,14 @@
 
 # Set Array indexing from 0 for (Mac OS) zsh
 { setopt KSH_ARRAYS || : ; } 2> /dev/null
+
 # THIS RC Directory Location
-RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+if [ "$IS_MAC_OS" = true ]
+then
+  RC_DIR="$HOME/custom-bash"
+else
+  RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+fi
 
 # Source for fetching constants
 source $RC_DIR/config/config.sh
