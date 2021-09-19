@@ -192,9 +192,11 @@ then
 # ----------
 RC_DIR="\$HOME/custom-bash"
 # Sourcing from: \$RC_DIR
-if [ -f \$RC_DIR/.custom_bashrc_loader ]; then
-  . \$RC_DIR/.custom_bashrc_loader
-fi
+function icarus() {
+  if [ -f \$RC_DIR/.custom_bashrc_loader ]; then
+    . \$RC_DIR/.custom_bashrc_loader
+  fi
+}
 # ----------
 
 "
