@@ -18,6 +18,9 @@
 # Set Array indexing from 0 for (Mac OS) zsh
 { setopt KSH_ARRAYS || : ; } 2> /dev/null
 
+# Source for fetching constants
+source $RC_DIR/config/config.sh
+
 # THIS RC Directory Location
 if [ "$IS_MAC_OS" = true ]
 then
@@ -26,8 +29,18 @@ else
   RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 fi
 
-# Source for fetching constants
-source $RC_DIR/config/config.sh
+#  Add Git Status to bash prompt
+# ------------------------------
+TEMP_PS1=$PS1
+if [ "$GITHUB_REPO_PREFIX" = true ]
+then
+  parse_git_branch() {
+       git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/ (\1)/'
+  }
+  export PS1="\033[1m\033[32m\u@\h\033[00m\033[1m:\[\033[34m\]\w\[\033[33m\]\$(parse_git_branch)\[\033[00m\]$ "
+else
+  export PS1=$TEMP_PS1
+fi
 
 # Config JSON 
 CONFIG_JSON="$HOME/custom-bash/local-config.json"
