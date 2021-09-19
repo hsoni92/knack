@@ -14,7 +14,7 @@
 # }
 # ----------
 
-$IS_CBASH_SOURCED=false
+IS_CBASH_SOURCED=false
 
 # Set Array indexing from 0 for (Mac OS) zsh
 { setopt KSH_ARRAYS || : ; } 2> /dev/null
@@ -77,7 +77,7 @@ fi
 # ------------------------------
 
 # Indicator to check if custom-bash is sourced
-$IS_CBASH_SOURCED=true
+IS_CBASH_SOURCED=true
 
 #  Add Git Status to bash prompt
 # ------------------------------
