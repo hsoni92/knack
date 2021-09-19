@@ -15,6 +15,8 @@
 # Bash dependencies:
 # None
 
+# Set Array indexing from 0 for (Mac OS) zsh
+{ setopt KSH_ARRAYS || : ; } 2> /dev/null
 # THIS RC Directory Location
 RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 
@@ -46,33 +48,19 @@ fi
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_GENERIC_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_generic
-  # FUNCTIONS_LIST=$(node $RC_DIR/app_util/file-parser-util.js parse-function-list $RC_DIR/.custom_bashrc_generic)
-  # arrFUNC=($FUNCTIONS_LIST)
-  # group_lazy_load $RC_DIR/.custom_bashrc_generic ${arrFUNC[*]}
 fi
 
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_DEVVM_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_devvm
-  # FUNCTIONS_LIST=$(node $RC_DIR/app_util/file-parser-util.js parse-function-list $RC_DIR/.custom_bashrc_devvm)
-  # arrFUNC=($FUNCTIONS_LIST)
-  # group_lazy_load $RC_DIR/.custom_bashrc_devvm ${arrFUNC[*]}
 fi
 
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_NTNX_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_ntnx
-  # FUNCTIONS_LIST=$(node $RC_DIR/app_util/file-parser-util.js parse-function-list $RC_DIR/.custom_bashrc_ntnx)
-  # arrFUNC=($FUNCTIONS_LIST)
-  # group_lazy_load $RC_DIR/.custom_bashrc_ntnx ${arrFUNC[*]}
 fi
 
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_ARTEMIS_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_artemis
-  # FUNCTIONS_LIST=$(node $RC_DIR/app_util/file-parser-util.js parse-function-list $RC_DIR/.custom_bashrc_artemis)
-  # arrFUNC=($FUNCTIONS_LIST)
-  # group_lazy_load $RC_DIR/.custom_bashrc_artemis ${arrFUNC[*]}
 fi
-
-# unset -f group_lazy_load
