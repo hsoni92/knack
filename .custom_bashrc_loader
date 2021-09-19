@@ -98,5 +98,10 @@ fi
 # Indicate ICARUS is sourced
 if [ "$IS_CBASH_SOURCED" = true ]
 then
-  export PS1="$GREEN\u@\h$NC:\W$BLUE:ICARUS$NC$ "
+  if [ "$IS_MAC_OS" = true ]
+  then
+    export PROMPT="$GREEN\u@\h$NC:\W$BLUE ICARUS$NC$ "
+  else
+    export PS1="$GREEN\u@\h$NC:\W$BLUE ICARUS$NC$ "
+  fi
 fi
