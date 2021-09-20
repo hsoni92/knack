@@ -520,7 +520,12 @@ function rping() {
 #END
 
 function bye() {
-  systemctl poweroff -i
+  if [ "$IS_MAC_OS" = true ]
+  then
+    sudo shutdown -h now
+  else
+    systemctl poweroff -i
+  fi
 }
 #END
 
