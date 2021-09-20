@@ -315,7 +315,7 @@ function backup() {
     echo "Backing up directory: $COPY_PATH"
     DIRNAME="${COPY_PATH##*/}"
     NOW=$(date "+%d-%m-%Y-%H-%M-%S")
-    cp -r "$COPY_PATH" "$RC_DIR$BACKUP_DIR/$DIRNAME---$NOW"
+    _cpdir "$COPY_PATH" "$RC_DIR$BACKUP_DIR/$DIRNAME---$NOW"
     _echo_yellow "Backup successful."
     _echo_green "Saved: $DIRNAME at: $RC_DIR$BACKUP_DIR/$DIRNAME---$NOW"
     printf "\n"
@@ -459,7 +459,7 @@ function backup-get() {
     # If Dir
     echo ""
     echo "Getting directory: $SOURCE_PATH"
-    cp -r "$SOURCE_PATH" "$COPY_AS"
+    _cpdir "$SOURCE_PATH" "$COPY_AS"
     _echo_yellow "Get successful"
     _echo_green "Fetched: $SOURCE_PATH as: $COPY_AS"
     printf "\n\n"

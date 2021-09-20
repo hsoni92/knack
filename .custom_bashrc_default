@@ -96,6 +96,16 @@ function wait_ntnx_remote() {
 }
 #END
 
+function _cpdir() {
+  if [ "$IS_MAC_OS" = true ]
+  then
+    cp -R $@
+  else
+    cp -r $@
+  fi
+}
+#END
+
 function ssh-util-gen() {
   ssh-keygen
 }

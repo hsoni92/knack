@@ -97,20 +97,6 @@ Screenshots: -
 # # main repo functions
 # # # #
 
-function main-rePrism2-server-add() {
-	main-nav
-	cd prism/front_end_development/rePRISM
-	cp -r $HOME/Downloads/server/server/ server2/
-	main-rePrism2-server-run
-}
-#END
-
-function main-rePrism2-server-remove() {
-	main-nav
-	rm -rf prism/front_end_development/rePRISM/server2/
-}
-#END
-
 function main-refresh-repo() {
 	xterm -hold -e "cd $HOME$NUTANIX_CLONED_MAIN_DIR && git pull && cat ./prism/aphrodite/package.json | grep ntnx-react-ui-app" &
 }
@@ -295,7 +281,7 @@ function ticket-create-linked-repo() {
     cd $HOME$NUTANIX_MAIN_WORKDIR/$1
     # main-fresh-setup steps manual
     echo "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
-    cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
+    _cpdir $HOME$NUTANIX_CLONED_MAIN_DIR .
     cd $NUTANIX_BACKBONE_REPO_NAME
     git checkout prismui-master
     main-npm-setup
@@ -303,7 +289,7 @@ function ticket-create-linked-repo() {
     THIS_MAIN_DIR=$PWD
     # Go to React Repo directory now:
     cd $HOME$NUTANIX_REACT_WORKDIR/$1
-    cp -r $HOME$NUTANIX_CLONED_REACT_DIR .
+    _cpdir $HOME$NUTANIX_CLONED_REACT_DIR .
     cd $NUTANIX_REACT_REPO_NAME/services
     THIS_REACT_DIR=$PWD
     rntnx-link-main-repo
@@ -332,7 +318,7 @@ function ticket-create-main-repo() {
     cd $HOME$NUTANIX_MAIN_WORKDIR/$1
     # main-fresh-setup steps manual
     _echo_yellow "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
-    cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
+    _cpdir $HOME$NUTANIX_CLONED_MAIN_DIR .
     cd $NUTANIX_BACKBONE_REPO_NAME
     git checkout prismui-master
     main-npm-setup
@@ -536,7 +522,7 @@ function rntnx-reset() {
 
 function main-copy-here() {
   _echo_yellow "Copying: $NUTANIX_BACKBONE_REPO_NAME repo from: $HOME$NUTANIX_CLONED_MAIN_DIR"
-  cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
+  _cpdir $HOME$NUTANIX_CLONED_MAIN_DIR .
 }
 #END
 
@@ -1036,7 +1022,7 @@ function main-get-patch() {
     eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
     wait_ntnx_remote
     _echo_yellow "Copying pre-cloned: $NUTANIX_BACKBONE_REPO_NAME repo from: $HOME$NUTANIX_CLONED_MAIN_DIR"
-    cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
+    _cpdir $HOME$NUTANIX_CLONED_MAIN_DIR .
     cd $NUTANIX_BACKBONE_REPO_NAME
     git checkout prismui-master
     echo "Use Password: $GERRIT_PASSWORD"
@@ -1063,7 +1049,7 @@ function main-get-patch-branch() {
     eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
     wait_ntnx_remote
     echo "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
-    cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
+    _cpdir $HOME$NUTANIX_CLONED_MAIN_DIR .
     cd $NUTANIX_BACKBONE_REPO_NAME
     git checkout $2
     echo "Use Password: $GERRIT_PASSWORD"
@@ -1186,7 +1172,7 @@ function gerrit-new-push() {
 
 function main-fresh-setup() {
   echo "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
-  cp -r $HOME$NUTANIX_CLONED_MAIN_DIR .
+  _cpdir $HOME$NUTANIX_CLONED_MAIN_DIR .
   cd $NUTANIX_BACKBONE_REPO_NAME
   git checkout prismui-master
   main-npm-setup
@@ -1197,7 +1183,7 @@ function main-fresh-setup() {
 
 function rntnx-fresh-setup() {
   echo "Copying fresh repo from : $HOME$NUTANIX_CLONED_REACT_DIR"
-  cp -r $HOME$NUTANIX_CLONED_REACT_DIR .
+  _cpdir $HOME$NUTANIX_CLONED_REACT_DIR .
   cd $NUTANIX_REACT_REPO_NAME/services
   npm install
   npm run watch
