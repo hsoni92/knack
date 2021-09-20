@@ -100,7 +100,7 @@ if [ "$IS_CBASH_SOURCED" = true ]
 then
   if [ "$IS_MAC_OS" = true ]
   then
-    export PROMPT="$GREEN\u@\h$NC:\W$BLUE ICARUS$NC$ "
+    export PROMPT="%n@%m %1d %F{cyan}ICARUS%f %# "
   else
     export PS1="$GREEN\u@\h$NC:\W$BLUE ICARUS$NC$ "
   fi
