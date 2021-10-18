@@ -99,9 +99,9 @@ function wait_ntnx_remote() {
 function _cpdir() {
   if [ "$IS_MAC_OS" = true ]
   then
-    cp -R $@
+    cp -R "$@"
   else
-    cp -r $@
+    cp -r "$@"
   fi
 }
 #END

@@ -110,6 +110,18 @@ function main-coverage-check() {
 }
 #END
 
+function main-jest-coverage() {
+	main-nav
+  cd prism/aphrodite
+  if [ "$IS_MAC_OS" = true ]
+  then
+    open -a "Google Chrome" coverage-reports/jest/index.html
+  else
+    google-chrome coverage-reports/jest/index.html
+  fi
+}
+#END
+
 function main-test-pc() {
   # node --max_old_space_size=3072 node_modules/.bin/karma start anteros/projects/ssp/karma.ci.pc.js --collectCoverage --coverageLatestChanges
 	main-nav
@@ -135,6 +147,18 @@ function main-test-pe() {
 }
 #END
 
+function main-jest() {
+	main-nav
+  cd prism/aphrodite
+  if [ -z "$1" ]
+  then
+    npm run jest:coverage
+  else
+    npm run jest:coverage  -- --findRelatedTests="$*"
+  fi
+}
+#END
+
 function main-test-kera() {
   # Example Command
   # npm run testKeraPC -- --grep="Global Page Routes Xi should browse valid Xi networking page routes" --inspect-brk
@@ -145,7 +169,7 @@ function main-test-kera() {
   then
     mlimit-run npm run testKeraPC
   else
-    mlimit-run npm run testKeraPC -- --grep="$*"
+    mlimit-run npm run testKeraPC -- --grep="$*" --keraMaxWait=3600000
   fi
 }
 #END
@@ -169,57 +193,8 @@ function refresh-all() {
 }
 #END
 
-function main-deploy-xi() {
-  # $1 -- IP Address of PC
-	main-nav
-	SOURCE_ROOT=$(pwd)
-	echo "$SOURCE_ROOT"
-	cd prism/front_end_development/scripts
-    ./deploy_ui_to_cluster.sh $1 xi $SOURCE_ROOT
-    main-nav
-}
-#END
-
-
-function main-build-deploy-xi() {
-  # $1 -- IP Address of PC
-	main-nav
-	cd prism/aphrodite/
-	npm run buildPC
-	main-deploy-xi $1
-}
-#END
-
-function main-deploy-pc() {
-  # $1 -- IP Address of PC
-	main-nav
-	SOURCE_ROOT=$(pwd)
-	echo "$SOURCE_ROOT"
-	cd prism/front_end_development/scripts
-    ./deploy_ui_to_cluster.sh $1 pc $SOURCE_ROOT
-    main-nav
-}
-#END
-
-function main-build-deploy-pc() {
-  # $1 -- IP Address of PC
-	main-nav
-	cd prism/aphrodite/
-	npm run buildPC
-	main-deploy-pc $1
-}
-#END
-
-
 function rntnx-refresh-repo() {
   xterm -hold -e "cd $HOME$NUTANIX_CLONED_REACT_DIR && git pull" &
-}
-#END
-
-function rntnx-build-test() {
-  mv build build_backup
-  npm run build
-  mv build_backup build
 }
 #END
 
@@ -410,6 +385,23 @@ function ticket() {
 
 function ticket-list() {
   node $RC_DIR/app_util/ticket-util.js list $HOME$NUTANIX_MAIN_WORKDIR $HOME$NUTANIX_REACT_WORKDIR
+}
+#END
+
+function ticket-clone() {
+  if [ -z "$1" ]
+  then
+    echo "ticket-clone command needs Ticket Name. Use ticket-list for reference."
+    return
+  fi
+  if [ -z "$2" ]
+  then
+    echo "ticket-clone command needs destination Ticket Name."
+    return
+  fi
+  eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
+  eval $(_path_doesnot_exists "$HOME$NUTANIX_MAIN_WORKDIR/$2/$NUTANIX_BACKBONE_REPO_NAME" "Destination Ticket Path already exist")
+  _cpdir $HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME $HOME$NUTANIX_MAIN_WORKDIR/$2/$NUTANIX_BACKBONE_REPO_NAME
 }
 #END
 
