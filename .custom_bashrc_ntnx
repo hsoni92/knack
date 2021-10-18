@@ -154,7 +154,7 @@ function main-jest() {
   then
     npm run jest:coverage -- -u
   else
-    npm run jest -- -u --findRelatedTests="$*"
+    npm run jest -- -u --testPathPattern="$*"
   fi
 }
 #END
