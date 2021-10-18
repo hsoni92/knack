@@ -401,6 +401,7 @@ function ticket-clone() {
   fi
   eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
   eval $(_path_doesnot_exists "$HOME$NUTANIX_MAIN_WORKDIR/$2/$NUTANIX_BACKBONE_REPO_NAME" "Destination Ticket Path already exist")
+  mkdir -p $HOME$NUTANIX_MAIN_WORKDIR/$2
   _cpdir $HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME $HOME$NUTANIX_MAIN_WORKDIR/$2/$NUTANIX_BACKBONE_REPO_NAME
 }
 #END
