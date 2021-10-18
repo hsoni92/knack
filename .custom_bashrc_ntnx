@@ -152,9 +152,9 @@ function main-jest() {
   cd prism/aphrodite
   if [ -z "$1" ]
   then
-    npm run jest:coverage
+    npm run jest:coverage -- -u
   else
-    npm run jest:coverage  -- --findRelatedTests="$*"
+    npm run jest -- -u --findRelatedTests="$*"
   fi
 }
 #END
