@@ -406,6 +406,27 @@ function ticket-clone() {
 }
 #END
 
+function ticket-rename() {
+  if [ -z "$1" ]
+  then
+    echo "ticket-rename command needs Ticket Name. Use ticket-list for reference."
+    return
+  fi
+  if [ -z "$2" ]
+  then
+    echo "ticket-rename command needs new Ticket Name."
+    return
+  fi
+  eval $(_path_exists "$HOME$NUTANIX_MAIN_WORKDIR/$1/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Path does not exist")
+  eval $(_path_doesnot_exists "$HOME$NUTANIX_MAIN_WORKDIR/$2/$NUTANIX_BACKBONE_REPO_NAME" "Ticket Name already exist")
+  mv $HOME$NUTANIX_MAIN_WORKDIR/$1 $HOME$NUTANIX_MAIN_WORKDIR/$2
+  mv $HOME$NUTANIX_REACT_WORKDIR/$1 $HOME$NUTANIX_REACT_WORKDIR/$2
+  cd $HOME$NUTANIX_REACT_WORKDIR/$2
+  rntnx-link-main-repo
+  cd $HOME$NUTANIX_MAIN_WORKDIR/$2
+}
+#END
+
 function ticket-refresh() {
   wait_ntnx_remote
   if [ -z "$1" ]
