@@ -6,6 +6,13 @@
 # Source for fetching constants
 source $RC_DIR/config/config.sh
 
+if [ "$IS_MAC_OS" = true ]
+then
+  MOUNT_DIR="$HOME/mnt"
+else
+  MOUNT_DIR="/mnt"
+fi
+
 # DEV VM commands
 # ----------------------------------------------------------
 
@@ -47,7 +54,7 @@ function hdev-mount() {
   arrLocalPaths=()
   # Add some default paths to be mounted always
   arrRemotePaths+=("/home/$DEV_VM_USER")
-  arrLocalPaths+=("/mnt/home")
+  arrLocalPaths+=("$MOUNT_DIR/home")
 
   for ((i=0; i<$COUNT; i++))
     do
@@ -56,7 +63,7 @@ function hdev-mount() {
     REMOTE_TEMP="${PATH_ARR_TEMP[0]}"
     LOCAL_TEMP="${PATH_ARR_TEMP[1]}"
     arrRemotePaths+=("/home/$DEV_VM_USER/nutanix/workdir-nutest/$REMOTE_TEMP")
-    arrLocalPaths+=("/mnt/$LOCAL_TEMP")
+    arrLocalPaths+=("$MOUNT_DIR/$LOCAL_TEMP")
   done
 
   # Sanity Checks
@@ -96,13 +103,13 @@ function hdev-mount() {
 
 function hdev-unmount() {
   MYPWD=$(pwd)
-  cd /mnt
+  cd $MOUNT_DIR
   arrMountPaths=( $( ls . ) );
 
   COUNT=${#arrMountPaths[@]}
   for ((i=0; i<$COUNT; i++))
   do
-    LOCAL_MOUNT_PATH="/mnt/${arrMountPaths[i]}"
+    LOCAL_MOUNT_PATH="$MOUNT_DIR/${arrMountPaths[i]}"
     # # Use for Force Unmount and Mount
     sudo umount -fl $LOCAL_MOUNT_PATH >/dev/null 2>/dev/null
     if is_mounted $LOCAL_MOUNT_PATH
@@ -119,7 +126,7 @@ function hdev-unmount() {
 #END
 
 function hdev-code() {
-  code /mnt
+  code $MOUNT_DIR
 }
 #END
 
@@ -131,21 +138,21 @@ function hdev-list() {
 
 hdev-mounted-dirs() {
   ARRAY_MOUNTED=()
-  cd /mnt
+  cd $MOUNT_DIR
   arrMountPaths=( $( ls . ) );
 
   COUNT=${#arrMountPaths[@]}
   for ((i=0; i<$COUNT; i++))
   do
-    LOCAL_MOUNT_PATH="/mnt/${arrMountPaths[i]}"
+    LOCAL_MOUNT_PATH="$MOUNT_DIR/${arrMountPaths[i]}"
     if is_mounted $LOCAL_MOUNT_PATH; then
       ARRAY_MOUNTED+=($LOCAL_MOUNT_PATH)
     fi
   done
   if [ ${#ARRAY_MOUNTED[@]} -eq 0 ]; then
-    _echo_yellow "No directories mounted at /mnt"
+    _echo_yellow "No directories mounted at $MOUNT_DIR"
   else
-    _echo_yellow "Directories mounted at /mnt :"
+    _echo_yellow "Directories mounted at $MOUNT_DIR:"
     COUNTM=${#ARRAY_MOUNTED[@]}
     for ((i=0; i<$COUNTM; i++))
     do
@@ -155,7 +162,12 @@ hdev-mounted-dirs() {
 }
 
 is_mounted() {
-  mountpoint -q "$1"
+  if [ "$IS_MAC_OS" = true ]
+  then
+    mount | grep "$1" > /dev/null;
+  else
+    mountpoint -q "$1"
+  fi
 }
 #END
 
@@ -189,7 +201,7 @@ function nutest-get-patch() {
 
 function sendfiler() {
   echo "Arg[0]:<file> Arg[1]:folder in filer"
-  sudo scp $1 $DEV_VM_USER@$DEV_VM_IP:/mnt/Users/himanshu-soni/files
+  sudo scp $1 $DEV_VM_USER@$DEV_VM_IP:$HOME/mnt/Users/himanshu-soni/files
   echo "http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/files/"
 }
 #END
