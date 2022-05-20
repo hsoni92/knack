@@ -17,8 +17,12 @@ fi
 # ----------------------------------------------------------
 
 function hdev() {
-  echo "$DEV_VM_USER@$DEV_VM_IP"
-  ssh $DEV_VM_USER@$DEV_VM_IP
+  printf "\n"
+  _echo_yellow "Logging in to DEV VM: $DEV_VM_IP"
+  _echo_green "Exec: ssh $DEV_VM_USER@$DEV_VM_IP"
+  printf "\n"
+  ssh-keyscan -H $DEV_VM_IP >> ~/.ssh/known_hosts 2> /dev/null
+  sshpass -p $DEV_VM_PASSWORD ssh $DEV_VM_USER@$DEV_VM_IP
 }
 #END
 
@@ -37,12 +41,24 @@ function hdev-path() {
 #END
 
 function hdev-mount() {
+  { setopt KSH_ARRAYS || : ; } 2> /dev/null
   wait_ntnx_remote
 
   hdev-unmount
-
+  arrAllPaths=()
   # mount_paths file format: remote path starting from dir within workdir-nutest/ and local path to mount within mnt/
-  IFS=$'\n' read -d '' -r -a arrAllPaths < "$RC_DIR/config/mount_paths"
+  if [ "$IS_MAC_OS" = true ]
+  then
+    inputFile="$RC_DIR/config/mount_paths"
+    while IFS= read -r line
+    do
+      arrAllPaths+=("$line")
+      echo "$line"
+    done < "$inputFile"
+  else
+    IFS=$'\n' read -d '' -r -a arrAllPaths < "$RC_DIR/config/mount_paths"
+  fi
+
   COUNT=${#arrAllPaths[@]}
   if [ $COUNT -eq 0 ]
   then
@@ -53,25 +69,41 @@ function hdev-mount() {
   arrRemotePaths=()
   arrLocalPaths=()
   # Add some default paths to be mounted always
-  arrRemotePaths+=("/home/$DEV_VM_USER")
-  arrLocalPaths+=("$MOUNT_DIR/home")
-
-  for ((i=0; i<$COUNT; i++))
-    do
-    PATH_SET="${arrAllPaths[i]}"
-    PATH_ARR_TEMP=($PATH_SET)
-    REMOTE_TEMP="${PATH_ARR_TEMP[0]}"
-    LOCAL_TEMP="${PATH_ARR_TEMP[1]}"
-    arrRemotePaths+=("/home/$DEV_VM_USER/nutanix/workdir-nutest/$REMOTE_TEMP")
-    arrLocalPaths+=("$MOUNT_DIR/$LOCAL_TEMP")
-  done
-
+  # arrRemotePaths+=("/home/$DEV_VM_USER")
+  # arrLocalPaths+=("$MOUNT_DIR/home")
+  if [ "$IS_MAC_OS" = true ]
+  then
+    # Case MACOS
+    for ((i=0; i<$COUNT; i++))
+      do
+      PATH_SET="${arrAllPaths[i]}"
+      declare -a PATH_ARR_TEMP=( $( echo $PATH_SET | cut -d' ' -f1- ) );
+      REMOTE_TEMP="${PATH_ARR_TEMP[0]}"
+      LOCAL_TEMP="${PATH_ARR_TEMP[1]}"
+      arrRemotePaths+=("/home/$DEV_VM_USER/nutanix/workdir-nutest/$REMOTE_TEMP")
+      arrLocalPaths+=("$MOUNT_DIR/$LOCAL_TEMP")
+    done
+  else
+    # Case Linux
+    for ((i=0; i<$COUNT; i++))
+      do
+      PATH_SET="${arrAllPaths[i]}"
+      PATH_ARR_TEMP=($PATH_SET)
+      REMOTE_TEMP="${PATH_ARR_TEMP[0]}"
+      LOCAL_TEMP="${PATH_ARR_TEMP[1]}"
+      arrRemotePaths+=("/home/$DEV_VM_USER/nutanix/workdir-nutest/$REMOTE_TEMP")
+      arrLocalPaths+=("$MOUNT_DIR/$LOCAL_TEMP")
+    done
+  fi
+  # echo "arrLocalPaths, arrRemotePaths"
+  # echo ${arrRemotePaths[*]}
+  # echo ${arrLocalPaths[*]}
   # Sanity Checks
   COUNT_LOCAL=${#arrLocalPaths[@]}
   COUNT_REMOTE=${#arrRemotePaths[@]}
   if [ $COUNT_REMOTE -ne $COUNT_LOCAL ]
   then
-    _echo_red "Remote and Local mounts paths do not match"
+    _echo_red "Error: Remote and Local mounts paths do not match"
   return
   fi
 
@@ -94,7 +126,12 @@ function hdev-mount() {
       # Use for Force Unmount and Mount
       sudo umount -f $LOCAL_MOUNT_PATH
     fi
-    sshfs $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,IdentityFile=~/.ssh/hdev-mount-key.pem
+    if [ "$IS_MAC_OS" = true ]
+    then
+      sudo sshfs -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,allow_other,defer_permissions,IdentityFile=~/.ssh/id_rsa $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH
+    else
+      sshfs $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,IdentityFile=~/.ssh/hdev-mount-key.pem
+    fi
   done
 
   hdev-list
@@ -110,8 +147,13 @@ function hdev-unmount() {
   for ((i=0; i<$COUNT; i++))
   do
     LOCAL_MOUNT_PATH="$MOUNT_DIR/${arrMountPaths[i]}"
-    # # Use for Force Unmount and Mount
-    sudo umount -fl $LOCAL_MOUNT_PATH >/dev/null 2>/dev/null
+    if [ "$IS_MAC_OS" = true ]
+    then
+      sudo umount $LOCAL_MOUNT_PATH >/dev/null 2>/dev/null
+    else
+      # # Use for Force Unmount and Mount
+      sudo umount -fl $LOCAL_MOUNT_PATH >/dev/null 2>/dev/null
+    fi
     if is_mounted $LOCAL_MOUNT_PATH
     then
       echo "Unmount failed: $LOCAL_MOUNT_PATH"

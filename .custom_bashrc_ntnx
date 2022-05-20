@@ -86,11 +86,43 @@ function nvpn() {
 }
 #END
 
-function gerrit-msg-format() {
-echo "Tickets Resolved:
-Changes:
-Screenshots: -
-" | xclip -selection clipboard
+function gerrit-msg-inject() {
+  echo "Please enter your JIRA Ticket ID:"
+  read jiraid
+  echo "Please enter your Fix Description:"
+  read fixdesc
+  echo "Do you want to add a Demo URL? y/n:"
+  read demobool
+
+  if [ "$demobool" = "y" ]
+  then
+    echo "Demo/Screenshot URL:"
+    read demo
+  else
+    demo=""
+  fi
+  echo "Do you want to add RCA? y/n"
+  read rcabool
+
+  if [ "$rcabool" = "y" ]
+  then
+    echo "RCA message:"
+    read rca
+  else
+    rca=""
+  fi
+
+git commit -m "
+
+Tickets resolved        : $jiraid
+Reviewers               : Chetan Prajapati, Kawarpreet Singh
+Changes                 : $fixdesc
+RCA                     : $rca
+Tickets related         :
+Target release          :
+Code review URL         :
+Demo/Screenshots        : $demo
+"
 }
 
 # # # #
@@ -1169,9 +1201,8 @@ function git-new-push() {
 
 function gerrit-new-push() {
   wait_ntnx_remote
-  gerrit-msg-format
   git add .
-  git commit
+  gerrit-msg-inject
   # Get Branch Name:
   branch_name=$(git symbolic-ref -q HEAD)
   branch_name=${branch_name##refs/heads/}
@@ -1352,7 +1383,9 @@ function nlogin() {
     INPUT=$1
     if valid_ip $INPUT
     then
+      printf "\n"
       _echo_yellow "Logging in to: $INPUT:: ssh nutanix@$INPUT"
+      printf "\n"
       ssh-keyscan -H $INPUT >> ~/.ssh/known_hosts 2> /dev/null
       sshpass -p nutanix/4u ssh nutanix@$INPUT
     else
@@ -1364,7 +1397,9 @@ function nlogin() {
         return
       else
         IP=$(cluster get_ip $INPUT)
+        printf "\n"
         _echo_yellow "Logging in to: $IP:: ssh nutanix@$IP"
+        printf "\n"
         ssh-keyscan -H $IP >> ~/.ssh/known_hosts 2> /dev/null
         sshpass -p nutanix/4u ssh nutanix@$IP
       fi

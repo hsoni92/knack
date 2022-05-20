@@ -94,6 +94,9 @@ DEV_VM_IP=${value[@]}
 value=($(jq -r '.devvm.username' $CONFIG_JSON))
 DEV_VM_USER=${value[@]}
 
+value=($(jq -r '.devvm.password' $CONFIG_JSON))
+DEV_VM_PASSWORD=${value[@]}
+
 # Gerrit
 value=($(jq -r '.gerrit.password' $CONFIG_JSON))
 GERRIT_PASSWORD=${value[@]}
