@@ -115,8 +115,8 @@ function gerrit-msg-inject() {
 git commit -m "
 
 Tickets resolved        : $jiraid
-Reviewers               : Chetan Prajapati, Kawarpreet Singh
 Changes                 : $fixdesc
+Reviewers               : Chetan Prajapati, Kawarpreet Singh
 RCA                     : $rca
 Tickets related         :
 Target release          :
