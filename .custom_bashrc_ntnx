@@ -121,6 +121,7 @@ git commit -m "
 
 Tickets resolved        : $jiraid
 Changes                 : $fixdesc
+JIRA                    : https://jira.nutanix.com/browse/$jiraid
 Reviewers               : Pavan Mehtre, Kawarpreet Singh
 RCA                     : $rca
 Tickets related         :
