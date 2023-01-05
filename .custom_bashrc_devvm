@@ -28,10 +28,15 @@ function hdev() {
 
 function hdev-setkey() {
   # Setup key for passwordless login
-  ssh-copy-id $DEV_VM_USER@$DEV_VM_IP
+  # ssh-copy-id $DEV_VM_USER@$DEV_VM_IP
   # generating .pem file from remote machine
-  # openssl rsa -in /home/$USER/.ssh/id_rsa -outform pem > /home/$USER/hdev-mount-key.pem
-  # ssh-copy-id -i ~/.ssh/id_rsa.pub $DEV_VM_USER@$DEV_VM_IP
+  if [ "$IS_MAC_OS" = true ]
+  then
+    openssl rsa -in /Users/$USER/.ssh/id_rsa -outform pem > /Users/$USER/.ssh/hdev-mount-key.pem
+  else
+    openssl rsa -in /home/$USER/.ssh/id_rsa -outform pem > /home/$USER/.ssh/hdev-mount-key.pem
+  fi
+  ssh-copy-id -i ~/.ssh/id_rsa.pub $DEV_VM_USER@$DEV_VM_IP
 }
 #END
 
@@ -69,8 +74,8 @@ function hdev-mount() {
   arrRemotePaths=()
   arrLocalPaths=()
   # Add some default paths to be mounted always
-  # arrRemotePaths+=("/home/$DEV_VM_USER")
-  # arrLocalPaths+=("$MOUNT_DIR/home")
+  arrRemotePaths+=("/home/$DEV_VM_USER")
+  arrLocalPaths+=("$MOUNT_DIR/home")
   if [ "$IS_MAC_OS" = true ]
   then
     # Case MACOS
@@ -255,4 +260,28 @@ function filer-log() {
   wget http://filer.dev.eng.nutanix.com:8080/Users/himanshu-soni/saved-logs/$1.log
   code $1.log
   cd $MYPWD
+}
+
+function uranus-save() {
+  export LFTP_PASSWORD="$DEV_VM_PASSWORD"
+  lftp --env-password sftp://$DEV_VM_USER@upload.uranus.corp.nutanix.com -e "put -O saved-files/ $1; bye"
+  export LFTP_PASSWORD=""
+}
+
+function uranus-visit() {
+  if [ "$IS_MAC_OS" = true ]
+  then
+    open -a "Google Chrome" http://uranus.corp.nutanix.com/~himanshu.soni/
+  else
+    google-chrome http://uranus.corp.nutanix.com/~himanshu.soni/
+  fi
+}
+
+function uranus-download() {
+  # Cleanup
+  rm -rf saved-files
+
+  export LFTP_PASSWORD="$DEV_VM_PASSWORD"
+  lftp --env-password sftp://$DEV_VM_USER@upload.uranus.corp.nutanix.com -e "mirror -c --parallel=10; bye"
+  export LFTP_PASSWORD=""
 }

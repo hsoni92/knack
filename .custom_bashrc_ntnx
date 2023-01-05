@@ -27,6 +27,11 @@ clusterOptions="${clusterOptionsArray[@]}";
 clusterOptions=${clusterOptions// /" "}
 complete -W "${clusterOptions}" 'cluster'
 
+clusterOptionsArray=("prismui-master prismui-fraser-6.6-pc-1 prismui-fraser-6.6-pc-0")
+clusterOptions="${clusterOptionsArray[@]}";
+clusterOptions=${clusterOptions// /" "}
+complete -W "${clusterOptions}" 'gerrit-push'
+
 ticketEnumOptionsArray=("rntnx main")
 ticketEnumOptions="${ticketEnumOptionsArray[@]}";
 ticketEnumOptions=${ticketEnumOptions// /" "}
@@ -116,7 +121,7 @@ git commit -m "
 
 Tickets resolved        : $jiraid
 Changes                 : $fixdesc
-Reviewers               : Chetan Prajapati, Kawarpreet Singh
+Reviewers               : Pavan Mehtre, Kawarpreet Singh
 RCA                     : $rca
 Tickets related         :
 Target release          :
@@ -237,7 +242,12 @@ function rntnx-test-log() {
 #END
 
 function mlimit-run() {
-  systemd-run --scope -p MemoryLimit=2500M --uid=$USER --gid=$USER -- "$@"
+  if [ "$IS_MAC_OS" = true ]
+  then
+    $@
+  else
+    systemd-run --scope -p MemoryLimit=2500M --uid=$USER --gid=$USER -- "$@"
+  fi
 }
 #END
 
@@ -1018,7 +1028,7 @@ function main-conflict-resolver() {
   git pull --quiet
   cd
 
-  # create dirs for rebasing patch 
+  # create dirs for rebasing patch
   RANDOM_STR=$(openssl rand -hex 12)
   WORKING_BASE_PATH="$HOME$NUTANIX_COMMIT_DIR"
   WORKING_PATH="$HOME$NUTANIX_COMMIT_DIR/$RANDOM_STR"
@@ -1042,14 +1052,14 @@ function main-conflict-resolver() {
   mkdir -p $WORKING_PATH
   cd $WORKING_PATH
 
-  # If URL only rebase with master 
+  # If URL only rebase with master
   if [ "$#" -eq 1 ]
   then
     main-get-patch "$1"
     return
   fi
 
-  # If URL and branch rebase url with branch 
+  # If URL and branch rebase url with branch
   if [ "$#" -eq 2 ]
   then
     main-get-patch-branch "$1" "$2"
@@ -1066,22 +1076,22 @@ function main-get-patch() {
 
   if [ "$#" -eq 1 ]
   then
-    eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
+    eval $(_has_subtring "$1" "git cherry-pick" "The gerrit download url should be a git checkout")
     wait_ntnx_remote
     _echo_yellow "Copying pre-cloned: $NUTANIX_BACKBONE_REPO_NAME repo from: $HOME$NUTANIX_CLONED_MAIN_DIR"
     _cpdir $HOME$NUTANIX_CLONED_MAIN_DIR .
     cd $NUTANIX_BACKBONE_REPO_NAME
     git checkout prismui-master
     echo "Use Password: $GERRIT_PASSWORD"
+    main-reset
     # Patch checkout command below as args -- copied from gerrit/download
     git remote -v
-    echo "Remote URL:"
+    echo "Remote Cherry-pick URL:"
     echo "=============================="
     echo $1
     echo "=============================="
     eval $1
-    git rebase prismui-master
-    echo "Patch downloaded and rebased from: $1"
+    _echo_green "Patch downloaded and rebased from: $1"
   fi
 }
 #END
@@ -1093,22 +1103,22 @@ function main-get-patch-branch() {
   fi
   if [ "$#" -eq 2 ]
   then
-    eval $(_has_subtring "$1" "git checkout" "The gerrit download url should be a git checkout")
+    eval $(_has_subtring "$1" "git cherry-pick" "The gerrit download url should be a git checkout")
     wait_ntnx_remote
     echo "Copying fresh repo from : $HOME$NUTANIX_CLONED_MAIN_DIR"
     _cpdir $HOME$NUTANIX_CLONED_MAIN_DIR .
     cd $NUTANIX_BACKBONE_REPO_NAME
     git checkout $2
     echo "Use Password: $GERRIT_PASSWORD"
+    main-reset
     # Patch pull command below as args -- copied from gerrit/download
     git remote -v
-    echo "Remote URL:"
+    echo "Remote Cherry-pick URL:"
     echo "=============================="
     echo $1
     echo "=============================="
     eval $1
-    git rebase $2
-    echo "Patch downloaded and rebased from: $1"
+    _echo_green "Patch downloaded and rebased from: $1"
   fi
 }
 #END

@@ -524,6 +524,12 @@ function git-reset() {
 }
 #END
 
+function git-unstage() {
+  git reset --soft HEAD^
+  git restore --staged
+}
+#END
+
 function floc() {
   find $(pwd) -type f -not -path '*/\.*' | sort | grep $1
 }
