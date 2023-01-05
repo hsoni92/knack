@@ -1,0 +1,213 @@
+# .bashrc
+
+# Source global definitions
+if [ -f /etc/bashrc ]; then
+  . /etc/bashrc
+fi
+
+# Uncomment the following line if you don't like systemctl's auto-paging feature:
+# export SYSTEMD_PAGER=
+
+# User specific aliases and functions
+export LANG=en_US.UTF-8
+
+# Constants
+SE="10.19.57.228"
+
+ONPREM_PE="10.19.57.112"
+ONPREM_PC="10.19.58.11"
+
+ONPREM_PE_REMOTE="10.19.210.196"
+ONPREM_PC_REMOTE="10.19.209.100"
+
+VMX="10.15.30.12"
+
+
+FILER_PATH="/mnt/Users/himanshu-soni/saved-logs/"
+#SKIP_TEARDOWN="--skip_teardown"
+SKIP_TEARDOWN=""
+
+function pre-run-cmdlet() {
+  echo "Selenium Server : $SE"
+  echo "Selenium Live: http://$SE:4444/grid/admin/live"
+  echo "Selenium Dashboard: http://$SE:4444/dashboard/"
+  echo "======= Setup IPs ======="
+  echo "PE IP : $ONPREM_PE"
+  echo "PC IP : $ONPREM_PC"
+  echo "Test Case: $1"
+  echo "Starting in 5s"
+  sleep 5s
+}
+
+
+
+# User specific aliases and functions
+
+function floc(){
+  find | grep $1
+}
+
+function ebash(){
+  sudo vim ~/.bashrc
+}
+
+function sbash(){
+  source ~/.bashrc
+}
+
+function gerrit-new-push() {
+  # Get Branch Name:
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
+  echo "Gerrit New CR with base branch: $branch_name"
+  git add .
+  git commit -m "First Cut"
+
+  gitdir=$(git rev-parse --git-dir); curl -k -o ${gitdir}/hooks/commit-msg https://gerrit.eng.nutanix.com/tools/hooks/commit-msg ; chmod +x ${gitdir}/hooks/commit-msg
+  git commit --amend --no-edit
+  git push origin HEAD:refs/for/$branch_name
+}
+#END
+
+function gerrit-push() {
+  git add .
+  git commit --amend --no-edit
+  git push origin HEAD:refs/for/$1
+}
+
+function nutest-clone() {
+  GIT_SSL_NO_VERIFY=true git clone --recursive ssh://himanshu.soni@gerrit.eng.nutanix.com:29418/nutest
+}
+
+function nutest-get-patch() {
+  if [ "$#" -ne 1 ]
+  then
+    echo "Usage: Input URL to patch"
+  fi
+
+  if [ "$#" -eq 1 ]
+  then
+    echo "Cloning fresh nutest repo"
+    nutest-clone
+    cd nutest
+    git checkout master
+    # Patch pull command below as args -- copied from gerrit/download
+    $1
+    git pull --rebase
+    echo "Patch downloaded and rebased from: $1"
+  fi
+
+}
+
+function nrun-vtep-gateway() {
+  pre-run-cmdlet $1
+  if [ -z "$1" ]
+  then
+    touch /mnt/Users/himanshu-soni/saved-logs/OnpremVtepGatewayUI-all-testcases.log
+    permit
+    nutest run $SKIP_TEARDOWN --tests xi_networking.onprem_ui.vtep.test_onprem_ui_vtep_gateways.OnpremVtepGatewayUI --no_log_collection --verbose --resources PC:${ONPREM_PC} NOS:${ONPREM_PE} SELENIUM:${SE} | tee /mnt/Users/himanshu-soni/saved-logs/OnpremVtepGatewayUI-all-testcases.log
+  else
+    touch /mnt/Users/himanshu-soni/saved-logs/$1.log
+    permit
+    nutest run $SKIP_TEARDOWN --tests xi_networking.onprem_ui.vtep.test_onprem_ui_vtep_gateways.OnpremVtepGatewayUI.$1 --no_log_collection --verbose --resources PC:${ONPREM_PC} NOS:${ONPREM_PE} SELENIUM:${SE} | tee /mnt/Users/himanshu-soni/saved-logs/$1.log
+  fi
+}
+
+function nrun-vtep-l2stretch() {
+  pre-run-cmdlet $1
+  if [ -z "$1" ]
+  then
+    touch /mnt/Users/himanshu-soni/saved-logs/OnpremL2StretchVtepUI-all-testcases.log
+    permit
+    nutest run $SKIP_TEARDOWN --tests xi_networking.onprem_ui.vtep.test_onprem_ui_vtep_l2_stretch.OnpremL2StretchVtepUI --no_log_collection --verbose --resources PC:${ONPREM_PC} NOS:${ONPREM_PE} SELENIUM:${SE} | tee /mnt/Users/himanshu-soni/saved-logs/OnpremL2StretchVtepUI-all-testcases.log
+  else
+    touch /mnt/Users/himanshu-soni/saved-logs/$1.log
+    permit
+    nutest run $SKIP_TEARDOWN --tests xi_networking.onprem_ui.vtep.test_onprem_ui_vtep_l2_stretch.OnpremL2StretchVtepUI.$1 --no_log_collection --verbose --resources PC:pc_cluster_0=${ONPREM_PC} PC:peer_pc=${ONPREM_PC_REMOTE} NOS:pe_cluster_0=${ONPREM_PE} NOS:peer_pe=${ONPREM_PE_REMOTE} SELENIUM:selenium_vm=${SE} | tee /mnt/Users/himanshu-soni/saved-logs/$1.log
+  fi
+}
+
+function nrun-bgp-gateway() {
+  pre-run-cmdlet $1
+  if [ -z "$1" ]
+  then
+    touch /mnt/Users/himanshu-soni/saved-logs/OnpremBgpGatewayUI-all-testcases.log
+    permit
+    nutest run $SKIP_TEARDOWN --tests xi_networking.onprem_ui.bgp_session.test_onprem_ui_bgp_session.OnpremBgpGatewayUI --no_log_collection --verbose --resources PC:${ONPREM_PC} NOS:${ONPREM_PE} SELENIUM:${SE} | tee OnpremBgpGatewayUI-all-testcases.log
+  else
+    #touch /mnt/Users/himanshu-soni/saved-logs/$1.log
+    #permit
+    nutest run $SKIP_TEARDOWN --tests xi_networking.onprem_ui.bgp_session.test_onprem_ui_bgp_session.OnpremBgpGatewayUI.$1 --no_log_collection --verbose --resources PC:${ONPREM_PC} NOS:${ONPREM_PE} SELENIUM:${SE} | tee $1.log
+  fi
+}
+
+# function nrun-legacy-l2stretch() {
+#   pre-run-cmdlet $1
+#   if [ -z "$1" ]
+#   then
+#     touch /mnt/Users/himanshu-soni/saved-logs/OnpremUIL2SubnetStretch-all-testcases.log
+#     permit
+#     nutest run -Nvr PC:xi_pc=${ONPREM_PC} PC:pc_cluster_0=${ONPREM_PC} MX:mx_rtr=${VMX} -a testbed=${ONPREM_PE} xipc_user=${ONPREM_PC}@nutanix.com xipc_passwd=@Nutanix1 selenium_server=${SE} -t xi_networking.xi-ui.xi_vpn.l2_subnet_stretch.test_onprem_ui_l2_subnet_stretch.OnpremUIL2SubnetStretch | tee /mnt/Users/himanshu-soni/saved-logs/OnpremUIL2SubnetStretch-all-testcases.log
+#   else
+#     touch /mnt/Users/himanshu-soni/saved-logs/$1.log
+#     permit
+#     nutest run -Nvr PC:xi_pc=${ONPREM_PC} PC:pc_cluster_0=${ONPREM_PC} MX:mx_rtr=${VMX} -a testbed=${ONPREM_PE} xipc_user=${ONPREM_PC}@nutanix.com xipc_passwd=@Nutanix1 selenium_server=${SE} -t xi_networking.xi-ui.xi_vpn.l2_subnet_stretch.test_onprem_ui_l2_subnet_stretch.OnpremUIL2SubnetStretch.$1 | tee /mnt/Users/himanshu-soni/saved-logs/$1.log
+#   fi
+# }
+
+function cpstat(){
+  rsync -avh --progress $1 $2
+}
+
+function get-filer() {
+  cp "$FILER_PATH$1" .
+}
+
+function save-filer() {
+  COPY_PATH="$1"
+
+  # continue-if-file-exists $COPY_PATH
+  if [ ! -f "$COPY_PATH" ]
+  then
+    echo-red "File: '$COPY_PATH' does not exist."
+    return 1 2>/dev/null
+    exit 1
+  fi
+
+  # extract only filename from path
+  FILENAME="${COPY_PATH##*/}"
+
+  #save log to filer appending date time
+  NOW=$(date "+%d-%m-%Y-%H-%M-%S")
+  cp "$COPY_PATH" "$FILER_PATH$NOW-$FILENAME"
+  echo "Log save successful."
+  echo "Saved: $FILENAME at: $FILER_PATH$NOW-$FILENAME"
+  permit
+  printf "\n"
+}
+#END
+
+function zipit(){
+  zip -r $1.zip $1
+}
+
+function relink-filer(){
+  sudo mount 10.4.64.11:/mnt/ZFS/Users/ /mnt/Users/
+}
+
+function sublime-login(){
+  ssh nutanix@10.15.16.24
+}
+
+function permit(){
+  sudo chmod 777 -R /mnt/Users/himanshu-soni/
+}
+
+function filer(){
+  cd /mnt/Users/himanshu-soni/
+}
+
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion

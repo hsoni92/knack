@@ -1,0 +1,169 @@
+# .bashrc
+
+# Source global definitions
+if [ -f /etc/bashrc ]; then
+  . /etc/bashrc
+fi
+
+# Uncomment the following line if you don't like systemctl's auto-paging feature:
+# export SYSTEMD_PAGER=
+
+# User specific aliases and functions
+export LANG=en_US.UTF-8
+
+# Constants
+SE="10.19.57.228"
+
+ONPREM_PE="10.19.57.112"
+ONPREM_PC="10.19.58.11"
+
+ONPREM_PE_REMOTE="10.19.210.196"
+ONPREM_PC_REMOTE="10.19.209.100"
+
+DEV_VM_USER="himanshu.soni"
+DEV_VM_PASSWORD="Nutanix/4u"
+
+
+FILER_PATH="/mnt/Users/himanshu-soni/saved-logs/"
+#SKIP_TEARDOWN="--skip_teardown"
+SKIP_TEARDOWN=""
+
+function pre-run-cmdlet() {
+  echo "Selenium Server : $SE"
+  echo "Selenium Live: http://$SE:4444/grid/admin/live"
+  echo "Selenium Dashboard: http://$SE:4444/dashboard/"
+  echo "======= Setup IPs ======="
+  echo "PE IP : $ONPREM_PE"
+  echo "PC IP : $ONPREM_PC"
+  echo "Test Case: $1"
+  echo "Starting in 5s"
+  sleep 5s
+}
+
+# Uranus Functions
+# ================
+
+function uranus-url() {
+  echo "http://uranus.corp.nutanix.com/~himanshu.soni/saved-files/"
+}
+
+function uranus-save() {
+  lftp -u $DEV_VM_USER,$DEV_VM_PASSWORD sftp://$DEV_VM_USER@upload.uranus.corp.nutanix.com -e "put -O saved-files/ $1; bye"
+  echo "Saved file: $1"
+  uranus-url
+}
+
+function uranus-download() {
+  # Cleanup
+  rm -rf saved-files
+
+  lftp -u $DEV_VM_USER,$DEV_VM_PASSWORD sftp://$DEV_VM_USER@upload.uranus.corp.nutanix.com -e "mirror -c --parallel=10; bye"
+
+  echo "Mirrored Uranus Filesystem"
+}
+
+# User specific aliases and functions
+
+function floc(){
+  find | grep $1
+}
+
+function ebash(){
+  sudo vim ~/.bashrc
+}
+
+function sbash(){
+  source ~/.bashrc
+}
+
+function gerrit-new-push() {
+  # Get Branch Name:
+  branch_name=$(git symbolic-ref -q HEAD)
+  branch_name=${branch_name##refs/heads/}
+  branch_name=${branch_name:-HEAD}
+  echo "Gerrit New CR with base branch: $branch_name"
+  git add .
+  git commit -m "First Cut"
+
+  gitdir=$(git rev-parse --git-dir); curl -k -o ${gitdir}/hooks/commit-msg https://gerrit.eng.nutanix.com/tools/hooks/commit-msg ; chmod +x ${gitdir}/hooks/commit-msg
+  git commit --amend --no-edit
+  git push origin HEAD:refs/for/$branch_name
+}
+#END
+
+function gerrit-push() {
+  git add .
+  git commit --amend --no-edit
+  git push origin HEAD:refs/for/$1
+}
+
+function nutest-clone() {
+  GIT_SSL_NO_VERIFY=true git clone --recursive ssh://himanshu.soni@gerrit.eng.nutanix.com:29418/nutest
+}
+
+function nutest-get-patch() {
+  if [ "$#" -ne 1 ]
+  then
+    echo "Usage: Input URL to patch"
+  fi
+
+  if [ "$#" -eq 1 ]
+  then
+    echo "Cloning fresh nutest repo"
+    nutest-clone
+    cd nutest
+    git checkout master
+    # Patch pull command below as args -- copied from gerrit/download
+    $1
+    git pull --rebase
+    echo "Patch downloaded and rebased from: $1"
+  fi
+}
+
+function nrun-vtep-gateway() {
+  pre-run-cmdlet $1
+  if [ -z "$1" ]
+  then
+    nutest run $SKIP_TEARDOWN --tests xi_networking.onprem_ui.vtep.test_onprem_ui_vtep_gateways.OnpremVtepGatewayUI --no_log_collection --verbose --resources PC:${ONPREM_PC} NOS:${ONPREM_PE} SELENIUM:${SE} | tee OnpremVtepGatewayUI-all-testcases.log
+    uranus-save OnpremVtepGatewayUI-all-testcases.log
+  else
+    nutest run $SKIP_TEARDOWN --tests xi_networking.onprem_ui.vtep.test_onprem_ui_vtep_gateways.OnpremVtepGatewayUI.$1 --no_log_collection --verbose --resources PC:${ONPREM_PC} NOS:${ONPREM_PE} SELENIUM:${SE} | tee $1.log
+    uranus-save $1.log
+  fi
+}
+
+function nrun-vtep-l2stretch() {
+  pre-run-cmdlet $1
+  if [ -z "$1" ]
+  then
+    nutest run $SKIP_TEARDOWN --tests xi_networking.onprem_ui.vtep.test_onprem_ui_vtep_l2_stretch.OnpremL2StretchVtepUI --no_log_collection --verbose --resources PC:${ONPREM_PC} NOS:${ONPREM_PE} SELENIUM:${SE} | tee OnpremL2StretchVtepUI-all-testcases.log
+    uranus-save OnpremL2StretchVtepUI-all-testcases.log
+  else
+    nutest run $SKIP_TEARDOWN --tests xi_networking.onprem_ui.vtep.test_onprem_ui_vtep_l2_stretch.OnpremL2StretchVtepUI.$1 --no_log_collection --verbose --resources PC:pc_cluster_0=${ONPREM_PC} PC:peer_pc=${ONPREM_PC_REMOTE} NOS:pe_cluster_0=${ONPREM_PE} NOS:peer_pe=${ONPREM_PE_REMOTE} SELENIUM:selenium_vm=${SE} | tee $1.log
+    uranus-save $1.log
+  fi
+}
+
+function nrun-bgp-gateway() {
+  pre-run-cmdlet $1
+  if [ -z "$1" ]
+  then
+    nutest run $SKIP_TEARDOWN --tests xi_networking.onprem_ui.bgp_session.test_onprem_ui_bgp_session.OnpremBgpGatewayUI --no_log_collection --verbose --resources PC:${ONPREM_PC} NOS:${ONPREM_PE} SELENIUM:${SE} | tee OnpremBgpGatewayUI-all-testcases.log
+    uranus-save OnpremBgpGatewayUI-all-testcases.log
+  else
+    nutest run $SKIP_TEARDOWN --tests xi_networking.onprem_ui.bgp_session.test_onprem_ui_bgp_session.OnpremBgpGatewayUI.$1 --no_log_collection --verbose --resources PC:${ONPREM_PC} NOS:${ONPREM_PE} SELENIUM:${SE} | tee $1.log
+    uranus-save $1.log
+  fi
+}
+
+function cpstat(){
+  rsync -avh --progress $1 $2
+}
+
+function zipit(){
+  zip -r $1.zip $1
+}
+
+function relink-filer(){
+  sudo mount 10.4.64.11:/mnt/ZFS/Users/ /mnt/Users/
+}
