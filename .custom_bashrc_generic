@@ -35,7 +35,17 @@ auto-complete-backup
 # ------------------------------
 # Custom Functions start here:
 
-# Helper Functions
+# Helper
+
+function cleaner_desktop() {
+  mkdir -p ~/Desktop/desktop_dump
+  mkdir -p ~/Desktop/desktop_dump/images
+  mkdir -p ~/Desktop/desktop_dump/other_files
+  mv *.png ~/Desktop/desktop_dump/images
+  mv *.jpg ~/Desktop/desktop_dump/images
+  mv *.jpeg ~/Desktop/desktop_dump/images
+  mv *.* ~/Desktop/desktop_dump/other_files
+}
 
 function _path_exists() {
   if [[ -d "$1" ]]; then
