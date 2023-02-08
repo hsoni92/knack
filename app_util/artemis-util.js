@@ -1,20 +1,27 @@
 const hyperlinker = require('hyperlinker');
 const path = require('path');
 const _ = require('lodash');
+const MongoConnect = require('./mongodb.js');
+const artemisMongodb = new MongoConnect('hsoni', 'artemis_cluster');
+
 const {
     fonts,
     artemisActionDirect,
     tableRender,
-    isHostReachable
+    getReadableFileSize
 } = require('./common.js');
 const {
     uploadFile,
-    downloadFile
+    downloadFile,
+    getAccount,
+    searchFile
 } = require('./dropbox-common.js');
 
 const {
     ARTEMIS_ACTIONS
 } = require('./constants.js');
+const { machine } = require('os');
+const { match } = require('assert');
 
 const SYMBOL_DOT = '\u2022';
 const NAV_SYMBOL = '\u21F1';
@@ -32,7 +39,7 @@ const columnsLayout = {
             alignment: 'left'
         },
         {
-            width: 10,
+            width: 30,
             alignment: 'left'
         },
         {
@@ -75,34 +82,40 @@ function param_validation(paramArray, inpusExpectedArray) {
 
 async function show_cluster() {
     const tableData = [];
-    let { data } = await artemisActionDirect(ARTEMIS_ACTIONS.LIST_NODE, { status: true });
-    const { rows, status, message, error } = data;
-
-    if (status === 'failed') {
-        console.log(message);
-        error ? console.log(`Error: ${error}`) : '';
-        process.exit();
+    tableData.push(["Node", "Email", "Capacity", "Used (%)", "Enabled"]);
+    const result = await artemisMongodb.get();
+    let promises = [];
+    let totalAllocated = 0;
+    let totalUsed = 0;
+    const cluster = [];
+    for (let index = 0; index < result.length; index++) {
+        promises.push(getAccount(result[index].accessToken));
     }
-
-    tableData.push(["Alias", "Available", "Capacity"]);
-    let total_gb = 0;
-    let available_gb = 0;
-
-    if (rows.length > 0) {
-        rows.forEach(row => {
-            const { dbReference, total_space, available_space, total_space_gigabytes, available_space_gigabytes, status } = row;
-            tableData.push([`${statusIcon((status === 'success'))} ${dbReference.alias}`, available_space, total_space]);
-            total_gb = total_gb + total_space_gigabytes;
-            available_gb = available_gb + available_space_gigabytes;
+    promises = await Promise.allSettled(promises);
+    for (let index = 0; index < result.length; index++) {
+        const nodeData = _.get(result, `[${index}]`, {});
+        const apiData = _.get(promises, `[${index}].value`);
+        const allocated = _.get(apiData, 'allocated', 0);
+        const used = _.get(apiData, 'used', 0)
+        totalAllocated = totalAllocated + allocated;
+        totalUsed = totalUsed + used;
+        const status = apiData ? true : false;
+        cluster.push({
+            ...result[index],
+            status,
+            api: apiData
         });
-        const unused = (total_gb === available_gb);
-        total_gb = Math.round(total_gb);
-        available_gb = Math.round(available_gb);
-        console.log(fonts.text(`\nTotal Capacity:`), `${total_gb}GB`, fonts.text(`Available:`), `${unused ? '' : '~'}${available_gb}GB`);
-        tableRender(tableData, columnsLayout, "Nodes");
-        return;
+        tableData.push([
+            `${statusIcon(status)} ${nodeData.node}`,
+            nodeData.email,
+            getReadableFileSize(allocated),
+            `${getReadableFileSize(used)} ${fonts.text(Math.round((used/allocated) * 100), 'GREEN')}%`,
+            _.get(nodeData, 'enabled'),
+        ]);
     }
-    console.log(data);
+    // console.log(cluster);
+    tableRender(tableData, columnsLayout, 'Artemis Cluster');
+    console.log(`Total Capacity: ${fonts.text(getReadableFileSize(totalAllocated), 'GREEN')} Used: ${fonts.text(getReadableFileSize(totalUsed), 'GREEN')} Percent: ${fonts.text(`${(Math.round((totalUsed/totalAllocated) * 100))}%`, 'GREEN')}\n`)
 }
 
 async function push_file(local, remote = null, nodeAlias = null) {
@@ -149,61 +162,44 @@ async function push_file(local, remote = null, nodeAlias = null) {
 }
 
 async function search(query) {
-    console.log('\n');
-    console.log(fonts.text(` Seaching Cluster:`), query);
-    console.log('\n');
-
-    let { data } = await artemisActionDirect(ARTEMIS_ACTIONS.SEARCH_NODE, { query });
-    const { status, message, error, searchResults } = data;
-    if (status === 'failed') {
-        console.log(message);
-        error ? console.log(`Error: ${error}`) : '';
-        process.exit();
+    const result = await artemisMongodb.get();
+    let promises = [];
+    for (let index = 0; index < result.length; index++) {
+        promises.push(searchFile(result[index].accessToken, query));
     }
-
-    searchResults.forEach(searchResult => {
-        const { results, alias, email } = searchResult;
-        if (results.length > 0) {
-            const nodeName = ` ${alias}[${email}]`.bold;
-            results.forEach(result => {
-                console.log(`${nodeName}: ${result}`);
-            });
+    promises = await Promise.allSettled(promises);
+    let matchResults = promises.map((promise, index) => {
+        let matches = _.get(promise, 'value.matches', []);
+        if (matches.length > 0) {
+            matches = matches.map(item => {
+                Object.assign(item, { accessToken: result[index].accessToken,
+                    node: result[index].node, ...item.metadata })
+                delete item.metadata;
+                return item;
+            })
         }
+        return matches;
     });
-    console.log('\n');
+    matchResults = _.flatten(matchResults);
+    matchResults.map(item => console.log(`[${fonts.text(item.node, 'GREEN')}] ${item.path_display} ${fonts.text(getReadableFileSize(item.size), 'GREEN')}`));
+    console.log(`\n${matchResults.length} results\n`)
+    return matchResults;
 }
 
 async function pull_file(query) {
     console.log('\n');
     console.log(fonts.text(` Seaching Cluster:`), query);
     console.log('\n');
-
-    let { data } = await artemisActionDirect(ARTEMIS_ACTIONS.SEARCH_NODE, { query });
-    const { status, message, error, searchResults } = data;
-    if (status === 'failed') {
-        console.log(message);
-        error ? console.log(`Error: ${error}`) : '';
-        process.exit();
+    const results = await search(query);
+    if (results.length > 1) {
+        console.error('Too many results');
+    } else {
+        await downloadFile({
+            accessToken: results[0].accessToken,
+            remotePath: results[0].path_display
+        });
     }
 
-    for (const searchResult of searchResults) {
-        const { results, alias, email, access_token } = searchResult;
-        if (results.length > 0) {
-            const nodeName = ` ${alias}[${email}]`.bold;
-            for (const result of results) {
-                console.log(`${nodeName}: ${result}`);
-                const compositeObject = {
-                    remotePath: result,
-                    accessToken: access_token,
-                    alias,
-                    email,
-                    password: "j************s",
-                }
-                await downloadFile(compositeObject);
-            };
-        }
-    };
-    console.log('\n');
 }
 
 

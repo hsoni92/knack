@@ -13,12 +13,15 @@ complete -W "${artemisEnumOptions}" 'artemis'
 
 
 function artemis() {
+  echo "artemis"
   if [ "$1" == "push" ]
   then
     ABSPATH=$(realpath "$2")
     node $RC_DIR/app_util/artemis-util.js $1 $ABSPATH $3
     return
+  else
+    node $RC_DIR/app_util/artemis-util.js "$@"
+    return
   fi
-  node $RC_DIR/app_util/artemis-util.js $@
 }
 # END

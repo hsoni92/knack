@@ -41,10 +41,10 @@ function cleaner_desktop() {
   mkdir -p ~/Desktop/desktop_dump
   mkdir -p ~/Desktop/desktop_dump/images
   mkdir -p ~/Desktop/desktop_dump/other_files
-  mv *.png ~/Desktop/desktop_dump/images
-  mv *.jpg ~/Desktop/desktop_dump/images
-  mv *.jpeg ~/Desktop/desktop_dump/images
-  mv *.* ~/Desktop/desktop_dump/other_files
+  mv ~/Desktop/*.png ~/Desktop/desktop_dump/images > /dev/null
+  mv ~/Desktop/*.jpg ~/Desktop/desktop_dump/images > /dev/null
+  mv ~/Desktop/*.jpeg ~/Desktop/desktop_dump/images > /dev/null
+  mv ~/Desktop/*.* ~/Desktop/desktop_dump/other_files > /dev/null
 }
 
 function _path_exists() {

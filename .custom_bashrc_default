@@ -193,7 +193,7 @@ function ubash() {
   git remote update origin --prune > /dev/null 2>&1
   git checkout $CURRENT_BRANCH > /dev/null 2>&1
 
-  # Get Branch Name 
+  # Get Branch Name
   branch_name=$(git symbolic-ref -q HEAD)
   branch_name=${branch_name##refs/heads/}
   branch_name=${branch_name:-HEAD}
