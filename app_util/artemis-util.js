@@ -3,19 +3,24 @@ const path = require('path');
 const _ = require('lodash');
 const MongoConnect = require('./mongodb.js');
 const artemisMongodb = new MongoConnect('hsoni', 'artemis_cluster');
+const util = require('util')
 
 const {
     fonts,
     artemisActionDirect,
     tableRender,
-    getReadableFileSize
+    getReadableFileSize,
+    isHostReachable,
+    cacheResponse,
+    retrieveCacheResponse
 } = require('./common.js');
 const {
     uploadFile,
+    getFileLink,
     downloadFile,
     getAccount,
     searchFile
-} = require('./dropbox-common.js');
+} = require('./dropbox.js');
 
 const {
     ARTEMIS_ACTIONS
@@ -25,6 +30,7 @@ const { match } = require('assert');
 
 const SYMBOL_DOT = '\u2022';
 const NAV_SYMBOL = '\u21F1';
+const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please check your internet connection.`;
 
 function statusIcon(isReachable) {
     return isReachable
@@ -51,7 +57,7 @@ const columnsLayout = {
             alignment: 'left'
         },
         {
-            width: 5,
+            width: 8,
             alignment: 'left'
         }
     ]
@@ -80,10 +86,35 @@ function param_validation(paramArray, inpusExpectedArray) {
 }
 
 
-async function show_cluster() {
+async function cluster_status() {
+    const result = await artemisMongodb.status();
+    const { clusterData, clusterInfo } = await cluster_data(false);
+    const successfulNodes = clusterData.filter(node => {
+        return _.get(node, 'status') === true;
+    });
+    const nodeAvailablityPercentage = Math.round(successfulNodes.length/clusterData.length * 100);
+    const healthIndex = 100 - ((100 - nodeAvailablityPercentage)/2) - (clusterInfo.percentUsed/2);
+    console.log(`Database: Connection ${statusIcon(result.connection)}  Database ${statusIcon(result.database)}  Collection ${statusIcon(result.collection)}`);
+    console.log(`Storage: Total ${fonts.text(`${clusterInfo.totalAllocated}`, 'GREEN')}  Usage ${fonts.text(`${clusterInfo.percentUsed}%`, 'GREEN')}`);
+    console.log(`Health: Nodes running ${fonts.text(`${successfulNodes.length}`, 'GREEN')}/${clusterData.length} Index ${fonts.text(`${healthIndex}%`, 'GREEN')}`);
+    console.log('');
+}
+
+async function cluster_data(enableConsole=true) {
+    const cacheId = 'artemis_list_data';
     const tableData = [];
+    const returnData = [];
+    let result = [];
     tableData.push(["Node", "Email", "Capacity", "Used (%)", "Enabled"]);
-    const result = await artemisMongodb.get();
+    let cachedResponse = [];
+    try {
+        cachedResponse = await retrieveCacheResponse(cacheId);
+        result = JSON.parse(cachedResponse[0].response);
+    } catch (e) {
+        result = await artemisMongodb.get();
+        await cacheResponse(cacheId, result);
+    }
+
     let promises = [];
     let totalAllocated = 0;
     let totalUsed = 0;
@@ -100,42 +131,57 @@ async function show_cluster() {
         totalAllocated = totalAllocated + allocated;
         totalUsed = totalUsed + used;
         const status = apiData ? true : false;
+        const percentUsed = allocated === 0 ? 0 : Math.round((used/allocated) * 100);
         cluster.push({
             ...result[index],
             status,
             api: apiData
         });
+        returnData.push({
+            status,
+            node: _.get(nodeData, 'node'),
+            email: _.get(nodeData, 'email'),
+            accessToken: _.get(nodeData, 'accessToken'),
+            allocated,
+            percentUsed,
+            enabled: Boolean(_.get(nodeData, 'enabled', false))
+        });
         tableData.push([
             `${statusIcon(status)} ${nodeData.node}`,
             nodeData.email,
             getReadableFileSize(allocated),
-            `${getReadableFileSize(used)} ${fonts.text(Math.round((used/allocated) * 100), 'GREEN')}%`,
+            `${getReadableFileSize(used)} ${fonts.text(`[ ${percentUsed}% ]`, 'GREEN')}`,
             _.get(nodeData, 'enabled'),
         ]);
     }
-    // console.log(cluster);
-    tableRender(tableData, columnsLayout, 'Artemis Cluster');
-    console.log(`Total Capacity: ${fonts.text(getReadableFileSize(totalAllocated), 'GREEN')} Used: ${fonts.text(getReadableFileSize(totalUsed), 'GREEN')} Percent: ${fonts.text(`${(Math.round((totalUsed/totalAllocated) * 100))}%`, 'GREEN')}\n`)
+    const clusterInfo = {
+        totalAllocated: getReadableFileSize(totalAllocated),
+        totalUsed: getReadableFileSize(totalUsed),
+        percentUsed: Math.round((totalUsed/totalAllocated) * 100)
+    }
+    if (enableConsole) {
+        tableRender(tableData, columnsLayout, 'Artemis Cluster');
+        console.log(`Total Capacity: ${fonts.text(clusterInfo.totalAllocated, 'GREEN')} Used: ${fonts.text(clusterInfo.totalUsed, 'GREEN')} Percent: ${fonts.text(`${clusterInfo.percentUsed}%`, 'GREEN')}\n`)
+    }
+    return {
+        clusterData: returnData,
+        clusterInfo
+    };
 }
 
 async function push_file(local, remote = null, nodeAlias = null) {
     console.log(`Uploading: ${local}`);
-    let node_list = await artemisActionDirect(ARTEMIS_ACTIONS.LIST_NODE, { status: true });
-    node_list = _.get(node_list, 'data.rows');
-    node_list = node_list.map(item => {
-        return _.get(item, 'dbReference.alias');
-    });
-    if (nodeAlias === null || nodeAlias === "") {
-        nodeAlias = node_list[_.random(0, (node_list.length - 1))];
-        console.log(`Node not specified, selected random node: ${nodeAlias} out of ${node_list}`);
-    }
-    let { data } = await artemisActionDirect(ARTEMIS_ACTIONS.GET_NODE, { status: true, node: nodeAlias });
-    const { node, status, message, error } = data;
+    const { clusterData } = await cluster_data(false);
+    let node = {};
 
-    if (status === 'failed') {
-        console.log(message);
-        error ? console.log(`Error: ${error}`) : '';
-        process.exit();
+    const successfulNodes = clusterData.filter(node => {
+        return _.get(node, 'status') === true;
+    });
+    console.log(successfulNodes);
+    if (nodeAlias === null || nodeAlias === "") {
+        node = successfulNodes[_.random(0, (successfulNodes.length - 1))];
+        nodeAlias = node.node;
+        console.log(`Node not specified, selected random node: ${nodeAlias} out of ${successfulNodes.length}`);
     }
 
     if (remote !== "") {
@@ -152,9 +198,9 @@ async function push_file(local, remote = null, nodeAlias = null) {
     const compositeObject = {
         sourceFilePath: local,
         destinationPath: remote,
-        accessToken: node.dbReference.access_token,
-        alias: node.dbReference.alias,
-        email: node.dbReference.email,
+        accessToken: node.accessToken,
+        alias: node.node,
+        email: node.email,
         password: "j************s",
     }
 
@@ -194,16 +240,23 @@ async function pull_file(query) {
     if (results.length > 1) {
         console.error('Too many results');
     } else {
-        await downloadFile({
-            accessToken: results[0].accessToken,
-            remotePath: results[0].path_display
-        });
+        try {
+            const response = await getFileLink(results[0].accessToken, results[0].path_display);
+        } catch(e) {
+            console.error(e);
+        }
+        console.log(response);
     }
 
 }
 
 
-function arg_parser() {
+async function arg_parser() {
+    const internetConnected = await isHostReachable();
+    if (!internetConnected) {
+        console.log(TEXT_INTERNET_ALERT);
+        return;
+    }
     const largs = process.argv.slice(2);
     const nargs = largs.length;
     const valid_inputs = [
@@ -224,7 +277,7 @@ function arg_parser() {
 
     switch (command) {
         case valid_inputs[0]:
-            show_cluster();
+            cluster_data();
             break;
         case valid_inputs[1]:
             // Example: /home/xyz.zip /BUILD atlas_0908
@@ -240,6 +293,7 @@ function arg_parser() {
             pull_file(path_pattern);
             break;
         case valid_inputs[3]:
+            cluster_status();
             break;
         case valid_inputs[4]:
             const query = params[0] || "";

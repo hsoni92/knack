@@ -19,11 +19,35 @@ const dropboxV2Api = require('dropbox-v2-api');
 // }
 
 module.exports = {
+  getFileLink: (accessToken, path) => {
+    return new Promise((resolve, reject) => {
+      const dropbox = dropboxV2Api.authenticate({
+        token: accessToken
+      });
+      dropbox({
+        resource: 'sharing/create_shared_link_with_settings',
+        parameters: {
+          'path': path,
+          'settings': {
+            'audience': 'public',
+            'access': 'viewer',
+            'requested_visibility': 'public',
+            'allow_download': true
+          }
+        }
+      }, (err, result, response) => {
+        if (err) {
+          reject(err);
+        }
+        resolve(result);
+      });
+    });
+  },
   uploadFile: (compositeObject) => {
-    const loginURL = "https://www.dropbox.com/h";
     const {
       sourceFilePath, destinationPath, accessToken,
       email, password, alias } = compositeObject;
+    console.log(compositeObject);
 
     if (!fs.existsSync(sourceFilePath)) {
       console.log(`\nFile: ${sourceFilePath} does not exist. Please provide a valid file path.\n`.red);
@@ -43,27 +67,27 @@ module.exports = {
       readStream: fs.createReadStream(sourceFilePath)
     }, (err, result, response) => {
       console.log(result);
-      // console.log(response);
     });
   },
-  downloadFile: (compositeObject) => {
-    const {
-      remotePath, accessToken } = compositeObject;
-    const filename = path.basename(remotePath);
-
-    // create session ref:
-    const dropbox = dropboxV2Api.authenticate({
-      token: accessToken
+  downloadFile: (remotePath, accessToken) => {
+    return new Promise((resolve, reject) => {
+      const filename = path.basename(remotePath);
+      // create session ref:
+      const dropbox = dropboxV2Api.authenticate({
+        token: accessToken
+      });
+      dropbox({
+        resource: 'files/download',
+        parameters: {
+          path: remotePath
+        }
+      }, (err, result, response) => {
+        if (err) {
+          reject(err);
+        }
+        resolve(result);
+      }).pipe(fs.createWriteStream(`./${filename}`));
     });
-
-    dropbox({
-      resource: 'files/download',
-      parameters: {
-        path: remotePath
-      }
-    }, (err, result, response) => {
-      console.log(result);
-    }).pipe(fs.createWriteStream(`./${filename}`));
   },
   getAccount: (accessToken) => {
     return new Promise((resolve, reject) => {
@@ -79,7 +103,6 @@ module.exports = {
           parameters: {
           }
         }, (err, result_su, response) => {
-          // console.log('result_su', result_su);
           const allocated = _.get(result_su, 'allocation.allocated');
           const used = _.get(result_su, 'used');
           Object.assign(result_ca || {}, { storage: result_su })
@@ -104,7 +127,7 @@ module.exports = {
           'mode': 'filename'
         }
       }, (err, result, response) => {
-          resolve(result);
+        resolve(result);
       });
     });
   }

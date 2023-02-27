@@ -1,7 +1,6 @@
-const mysql = require('mysql');
 const sqlite3 = require('sqlite3').verbose();
 const chalk = require('chalk');
-const _ = require('lodash');
+const { extend, get } = require('lodash');
 const ping = require('ping');
 const axios = require('axios');
 const qs = require('qs');
@@ -12,43 +11,14 @@ const file_path = __filename;
 db_path = file_path.replace('app_util/common.js', 'config/hshell.db');
 config_path = file_path.replace('app_util/common.js', 'local-config.json');
 config = require(config_path);
-const isRemoteDBEnabled = _.get(config, 'switches.use_remote_cluster_db', false);
-let pool = null;
+const isRemoteDBEnabled = get(config, 'switches.use_remote_cluster_db', false);
+let pool = new sqlite3.Database(db_path, sqlite3.OPEN_READWRITE);
 
-if (isRemoteDBEnabled) {
-    pool = mysql.createPool({
-        host: 'db4free.net',
-        user: 'freedbtech_hsoni',
-        password: 'jonathandavis',
-        database: 'freedbtech_hsoni'
-    });
-} else {
-    pool = new sqlite3.Database(db_path, sqlite3.OPEN_READWRITE);
-}
-
-const artemisAction = async (body) => {
-    const BASE_URL = _.get(config, 'artemis.endpoint', '');
-    try {
-        const res = await axios.post(`${BASE_URL}`, qs.stringify(body));
-        const data = _.get(res, 'data', {});
-
-        return {
-            data,
-        };
-    } catch (e) {
-        // console.error(e);
-        return {
-            data: {
-                status: "failed",
-                message: `Endpoint exception: ${BASE_URL}`,
-                error: e
-            }
-        };
-    }
-};
-
-const COMMON_CONST = {
-    CLUSTER_TABLE: 'hshell_cluster'
+const CONST = {
+    CLUSTER_TABLE: 'hshell_cluster',
+    CACHE_TABLE: 'cache',
+    TF: "yyyy-MM-dd'T'HH:mm:ssZ",
+    ARTEMIS_CACHE_THRESHOLD_MINUTES: 10
 };
 
 const COLORS = {
@@ -60,6 +30,12 @@ const COLORS = {
     RED: { r: 244, g: 67, b: 54 }
 }
 
+const dateDiffMinutes = (dt2, dt1 = new Date().getTime(CONST.TF)) => {
+  let diff =(dt2 - dt1) / 1000;
+  diff /= 60;
+  return Math.abs(Math.round(diff));
+}
+
 const fonts = {
     text: (text, color = 'CYAN') => {
         let { r, g, b } = (COLORS.hasOwnProperty(color))
@@ -69,11 +45,117 @@ const fonts = {
     }
 }
 
+const sqliteCreateTable = (tableName, fieldArray) => {
+    return new Promise((resolve, reject) => {
+        let filedsJoined = fieldArray.map((item) => {
+            if (item === 'id') {
+                return `${item} VARCHAR(100) NOT NULL PRIMARY KEY`;
+            }
+            return `${item} VARCHAR(300)`;
+        });
+        filedsJoined = filedsJoined.join(', ');
+        const query = `CREATE TABLE IF NOT EXISTS ${tableName} ( ${filedsJoined} )`;
+        pool.serialize(() => {
+            pool.all(query, function cb(err, rows) {
+                resolve(rows);
+                if (err) {
+                    reject(err);
+                }
+                // pool.close();
+            });
+        });
+    });
+}
+
+const sqliteAllRows = (tableName, done) => {
+    const query = `SELECT * FROM ${tableName}`;
+    pool.serialize(() => {
+        pool.all(query, function cb(err, rows) {
+            // pool.close();
+            return done(err, rows, {});
+        });
+    });
+};
+
+const sqliteAddRow = (dataArray, fieldArray, tableName) => {
+    return new Promise((resolve, reject) => {
+        let filedsJoined = fieldArray.map((item) => `'${item}'`).join(',');
+        let valuesJoined = dataArray.map((item) => `'${item}'`).join(',');
+        const querySQLITE = `INSERT INTO ${tableName} (${filedsJoined}) VALUES (${valuesJoined});`;
+        pool.serialize(() => {
+            pool.run(querySQLITE, (err, rows) => {
+                rows = extend(rows, { affectedRows: this.changes });
+                resolve(rows);
+            });
+        });
+    });
+};
+
+const sqliteAddRowOverwrite = async (dataArray, fieldArray, tableName, where) => {
+    let result = await sqliteAddRow(dataArray, fieldArray, tableName);
+    const affectedRows = get(result, 'affectedRows', null);
+    if (!affectedRows) {
+        const slicedDataArray = dataArray.slice(1,);
+        const slicedFieldArray = fieldArray.slice(1,);
+        let updatePairs = slicedFieldArray.map(item => {
+          return `${item} = ?`;
+        });
+        updatePairs = updatePairs.join(', ');
+        result = await sqliteUpdateRow(updatePairs, dataArray[0], slicedDataArray, tableName);
+    }
+    return result;
+};
+
+const sqliteRemoveRow = (where, tableName) => {
+    return new Promise((resolve, reject) => {
+        const query = `DELETE FROM ${tableName} WHERE ${where}`;
+        pool.serialize(() => {
+            pool.run(query, function cb(err, rows) {
+                if (err) {
+                    reject(err);
+                }
+                rows = extend(rows, { affectedRows: this.changes });
+                resolve(rows);
+            });
+        });
+    });
+};
+
+const sqliteUpdateRow = (updatePairs, id, dataArr, tableName) => {
+    return new Promise((resolve, reject) => {
+        const query = `UPDATE ${tableName} SET ${updatePairs} WHERE id = ?`;
+        pool.serialize(() => {
+            pool.run(query, [...dataArr, id], function cb(err, rows) {
+                if (err) {
+                    reject(err);
+                }
+                rows = extend(rows, { affectedRows: this.changes });
+                resolve(rows);
+            });
+        });
+    });
+};
+
+const sqliteGetRow = (where='', tableName) => {
+    return new Promise((resolve, reject) => {
+        const query = `SELECT * FROM ${tableName} ${where}`;
+        pool.serialize(() => {
+            pool.all(query, function cb(err, rows) {
+                // pool.close();
+                if (err) {
+                    reject(err);
+                }
+                resolve(rows);
+            });
+        });
+    });
+};
+
 module.exports = {
     fonts,
     pool,
     isRemoteDBEnabled,
-    isHostReachable: async (host) => {
+    isHostReachable: async (host = '8.8.8.8') => {
         const response = await ping.promise.probe(host, isAlive => {
             return isAlive;
         });
@@ -147,108 +229,42 @@ module.exports = {
         console.log(table(data, tableConfig));
         console.log("\n");
     },
+    sqliteCreateTable,
+    sqliteAllRows,
+    sqliteAddRow,
+    sqliteRemoveRow,
+    sqliteGetRow,
     getClusterTable: (done) => {
-        const query = `SELECT * FROM ${COMMON_CONST.CLUSTER_TABLE}`;
-        if (isRemoteDBEnabled) {
-            pool.getConnection(function (err, connection) {
-                connection.query(query, (error, results, fields) => {
-                    connection.destroy();
-                    return done(error, results, fields);
-                });
-            });
-        } else {
-            pool.serialize(() => {
-                pool.all(query, function cb(err, rows) {
-                    pool.close();
-                    return done(err, rows, {});
-                });
-            });
-        }
+        sqliteAllRows(CONST.CLUSTER_TABLE, done);
     },
-    getClusterFromIP: (ip, done) => {
-        const query = `SELECT * FROM ${COMMON_CONST.CLUSTER_TABLE} WHERE ip='${ip}'`;
-        if (isRemoteDBEnabled) {
-            pool.getConnection(function (err, connection) {
-                connection.query(query, (error, results, fields) => {
-                    connection.destroy();
-                    return done(error, results, fields);
-                });
-            });
-        } else {
-            pool.serialize(() => {
-                pool.all(query, function cb(err, rows) {
-                    pool.close();
-                    return done(err, rows, {});
-                });
-            });
-        }
+    getClusterFromIP: async (ip, done) => {
+        const response = await sqliteGetRow(`WHERE ip='${ip}'`, CONST.CLUSTER_TABLE, done);
+        return response;
     },
     getIPFromTag: (tag, done) => {
-        const query = `SELECT * FROM ${COMMON_CONST.CLUSTER_TABLE} WHERE tag LIKE '%${tag}%'`;
-        if (isRemoteDBEnabled) {
-            pool.getConnection(function (err, connection) {
-                connection.query(query, (error, results, fields) => {
-                    connection.destroy();
-                    return done(error, results, fields);
-                });
-            });
-        } else {
-            pool.serialize(() => {
-                pool.all(query, function cb(err, rows) {
-                    pool.close();
-                    return done(err, rows, {});
-                });
-            });
-        }
+        sqliteGetRow(`WHERE tag LIKE '%${tag}%'`, CONST.CLUSTER_TABLE, done);
     },
     deleteClusterFromIP: (ip, done) => {
-        const query = `DELETE FROM ${COMMON_CONST.CLUSTER_TABLE} WHERE ip='${ip}'`;
-        if (isRemoteDBEnabled) {
-            pool.getConnection(function (err, connection) {
-                connection.query(query, (error, results, fields) => {
-                    connection.destroy();
-                    return done(error, results, fields);
-                });
-            });
-        } else {
-            pool.serialize(() => {
-                pool.run(query, function cb(err, rows) {
-                    rows = _.extend(rows, { affectedRows: this.changes });
-                    return done(err, rows, {});
-                });
-            });
-        }
+        sqliteRemoveRow(`ip='${ip}'`, CONST.CLUSTER_TABLE, done);
     },
     addClusterRow: (dataArray, done) => {
-        const values = [dataArray];
-        const query = `INSERT INTO ${COMMON_CONST.CLUSTER_TABLE} (ip, owner, type, tag) VALUES ?;`;
-        let placeholders = dataArray.map((item) => `'${item}'`).join(',');
-        const querySQLITE = `INSERT INTO ${COMMON_CONST.CLUSTER_TABLE} (ip, owner, type, tag) VALUES (${placeholders});`;
-        if (isRemoteDBEnabled) {
-            pool.getConnection(function (err, connection) {
-                connection.query(query, [values], (error, results, fields) => {
-                    connection.destroy();
-                    return done(error, results, fields);
-                });
-            });
-        } else {
-            pool.serialize(() => {
-                pool.run(querySQLITE, function cb(err, rows) {
-                    rows = _.extend(rows, { affectedRows: this.changes });
-                    return done(err, rows, {});
-                });
-            });
-        }
+        sqliteAddRow(dataArray, ['ip', 'owner', 'type', 'tag'], CONST.CLUSTER_TABLE, done);
     },
-    artemisActionDirect: async (action, option = null) => {
-        const username = _.get(config, 'artemis.username', '');
-        const password = _.get(config, 'artemis.password', '');
-        let body = { action, username, password };
-        if (option !== null) {
-            body = _.extend(body, option);
+    cacheResponse: async (id, response) => {
+        const fields = ['id', 'response', 'timestamp'];
+        const timestamp = new Date().getTime(CONST.TF);
+        response = JSON.stringify(response);
+        await sqliteCreateTable(CONST.CACHE_TABLE, fields);
+        await sqliteAddRowOverwrite([id, response, timestamp], fields, CONST.CACHE_TABLE, `id = ?`);
+    },
+    retrieveCacheResponse: async (id) => {
+        const response = await sqliteGetRow(`WHERE id='${id}'`, CONST.CACHE_TABLE);
+        const cachedTimestamp = response[0].timestamp;
+        const minutes = dateDiffMinutes(cachedTimestamp);
+        if (minutes > CONST.ARTEMIS_CACHE_THRESHOLD_MINUTES) {
+            throw `Cache expired: Max age allowed ${CONST.ARTEMIS_CACHE_THRESHOLD_MINUTES} minute(s), cache age: ${minutes} minute(s)`;
         }
-        const response = await artemisAction(body);
-        return (response);
+        return response;
     },
     getReadableFileSize: (fileSizeInBytes) => {
         if (fileSizeInBytes === 0) {

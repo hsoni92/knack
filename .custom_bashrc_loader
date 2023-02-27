@@ -1,16 +1,22 @@
 #!/bin/bash
-# Include this custom source in ~/.bashrc or ~/.zshrc (MAC OS) 
+# Include this custom source in ~/.bashrc or ~/.zshrc (MAC OS)
 # ====================================
-# 
-# 
+#
+#
 # Custom bashrc functions by Himanshu Soni
 # ----------
 # RC_DIR="\$HOME/custom-bash"
 # Sourcing from: \$RC_DIR
 # function icarus() {
-# if [ -f \$RC_DIR/.custom_bashrc_loader ]; then
-#   . \$RC_DIR/.custom_bashrc_loader
-# fi
+#  if [ -f $RC_DIR/.custom_bashrc_loader ]; then
+#    . $RC_DIR/.custom_bashrc_loader
+#  fi
+# }
+#
+# function artemis() {
+#  if [ -f $RC_DIR/.custom_bashrc_artemis ]; then
+#    . $RC_DIR/.custom_bashrc_artemis
+#  fi
 # }
 # ----------
 
@@ -30,7 +36,7 @@ else
   RC_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 fi
 
-# Config JSON 
+# Config JSON
 CONFIG_JSON="$HOME/custom-bash/local-config.json"
 CONFIG_JSON_SAMPLE="$HOME/custom-bash/local-config.sample.json"
 
@@ -69,7 +75,15 @@ fi
 
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_ARTEMIS_BASH" = true ] ; then
-  source $RC_DIR/.custom_bashrc_artemis
+  artemisEnumOptionsArray=("list push pull search status")
+  artemisEnumOptions="${artemisEnumOptionsArray[@]}";
+  artemisEnumOptions=${artemisEnumOptions// /" "}
+  complete -W "${artemisEnumOptions}" 'artemis'
+
+  function artemis() {
+    node $RC_DIR/app_util/artemis-util.js "$@"
+  }
+  #END
 fi
 
 
@@ -100,8 +114,8 @@ if [ "$IS_CBASH_SOURCED" = true ]
 then
   if [ "$IS_MAC_OS" = true ]
   then
-    export PROMPT="%n@%m %1d %F{cyan}ICARUS%f %# "
+    export PROMPT="%n@%m %1d %F{cyan}$CLI_NAME%f %# "
   else
-    export PS1="$GREEN\u@\h$NC:\W$BLUE ICARUS$NC$ "
+    export PS1="$GREEN\u@\h$NC:\W$BLUE $CLI_NAME$NC$ "
   fi
 fi

@@ -37,6 +37,35 @@ auto-complete-backup
 
 # Helper
 
+function wait_internet() {
+  printf $YELLOW
+  echo 'Waiting for Internet: 0s'
+  start=0
+  if [ "$IS_MAC_OS" = true ]
+  then
+    while ! gtimeout 0.2 ping -c 1 -n 8.8.8.8 &> /dev/null
+    do
+      start=$(($start+1))
+      echo -e "\e[1A\e[KWaiting for Internet: $start""s elapsed"
+      sleep 2
+    done
+    echo -e "\e[1A\e[KWaiting for Internet: $start""s Connected"
+    printf "\n"
+    printf $NC
+  else
+    while ! timeout 0.2 ping -c 1 -n 8.8.8.8 &> /dev/null
+    do
+      start=$(($start+1))
+      echo -e "\e[1A\e[KWaiting for Internet: $start""s elapsed"
+      sleep 2
+    done
+    echo -e "\e[1A\e[KWaiting for Internet: $start""s Connected"
+    printf "\n"
+    printf $NC
+  fi
+}
+#END
+
 function cleaner_desktop() {
   mkdir -p ~/Desktop/desktop_dump
   mkdir -p ~/Desktop/desktop_dump/images
@@ -119,6 +148,18 @@ function _echo_red() {
 }
 #END
 
+function exit() {
+  if [ "$IS_MAC_OS" = true ]
+  then
+    _echo_yellow "Unloading $SHELL_NAME"
+    exec zsh;
+  else
+     _echo_yellow "Unloading $SHELL_NAME"
+    exec bash;
+  fi
+}
+#END
+
 function ebash() {
   code -n
   code $RC_DIR/.custom_bashrc_generic
@@ -157,18 +198,6 @@ function cpstat() {
 
 function rxterm() {
   xterm -xrm 'XTerm.vt100.allowTitleOps: false' -T $1 -e "$1" &
-}
-#END
-
-function take-note() {
-  echo "Opened Notes: $RC_DIR/data_record/my-notes.txt"
-  code $RC_DIR/data_record/my-notes.txt
-}
-#END
-
-function take-data() {
-  echo "Opened Spreadsheet: $RC_DIR/data_record/my-sheet.ods"
-  nohup libreoffice --calc $RC_DIR/data_record/my-sheet.ods &>/dev/null &
 }
 #END
 
@@ -479,7 +508,7 @@ function backup-get() {
     echo ""
   fi
 
-  # Check source path type 
+  # Check source path type
   if [[ -d $SOURCE_PATH ]]; then
     # If Dir
     echo ""

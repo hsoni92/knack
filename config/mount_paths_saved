@@ -1,5 +1,6 @@
-span/nutest/testcases/xi_networking/onprem_ui onprem_ui
 span/nutest/testcases/xi_networking/on_prem on_prem
-span/nutest/workflows/xi_networking/on_prem_networking/ui/pc workflows_pc
+span/nutest/testcases/xi_networking/onprem_ui onprem_ui
 span/nutest/workflows/xi_networking/ui workflows_ui
+span/nutest/workflows/xi_networking/on_prem_networking on_prem_networking
+span/nutest/workflows/xi_networking/on_prem_networking/ui/pc workflows_pc
 span/nutest nutest

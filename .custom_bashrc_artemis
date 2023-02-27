@@ -5,23 +5,49 @@
 
 # Source for fetching constants
 source $RC_DIR/config/config.sh
+source $RC_DIR/.custom_bashrc_generic
 
-artemisEnumOptionsArray=("list push pull search status")
-artemisEnumOptions="${artemisEnumOptionsArray[@]}";
-artemisEnumOptions=${artemisEnumOptions// /" "}
-complete -W "${artemisEnumOptions}" 'artemis'
+SHELL_NAME="A R T E M I S"
+CLI_NAME="ARTEMIS"
+
+# Indicator to check if custom-bash is sourced
+IS_ARTEMIS_BASH_SOURCED=true
 
 
-function artemis() {
-  echo "artemis"
-  if [ "$1" == "push" ]
-  then
-    ABSPATH=$(realpath "$2")
-    node $RC_DIR/app_util/artemis-util.js $1 $ABSPATH $3
-    return
-  else
-    node $RC_DIR/app_util/artemis-util.js "$@"
-    return
-  fi
+# Artemis direct functions
+
+function search() {
+  node $RC_DIR/app_util/artemis-util.js search "$@"
 }
 # END
+
+function pull() {
+  node $RC_DIR/app_util/artemis-util.js pull "$@"
+}
+# END
+
+function push() {
+  node $RC_DIR/app_util/artemis-util.js push "$@"
+}
+# END
+
+function status() {
+  node $RC_DIR/app_util/artemis-util.js status
+}
+# END
+
+function list() {
+  node $RC_DIR/app_util/artemis-util.js list
+}
+# END
+
+# Indicate ARTEMIS is sourced
+if [ "$IS_ARTEMIS_BASH_SOURCED" = true ]
+then
+  if [ "$IS_MAC_OS" = true ]
+  then
+    export PROMPT="%n@%m %1d %F{magenta}ARTEMIS%f %# "
+  else
+    export PS1="$GREEN\u@\h$NC:\W$GREEN ARTEMIS$NC$ "
+  fi
+fi

@@ -29,6 +29,10 @@ function hdev() {
 function hdev-setkey() {
   # Setup key for passwordless login
   # ssh-copy-id $DEV_VM_USER@$DEV_VM_IP
+  # https://github.com/fullopsec/sshfs
+  # ssh-keygen -t ed25519 -a 100
+  # ssh-copy-id -i ~/.ssh/id_ed25519.pub $DEV_VM_USER@$DEV_VM_IP
+  # cat ~/.ssh/id_rsa.pub | ssh $DEV_VM_USER@$DEV_VM_IP 'cat >> .ssh/authorized_keys'
   # generating .pem file from remote machine
   if [ "$IS_MAC_OS" = true ]
   then
@@ -36,7 +40,7 @@ function hdev-setkey() {
   else
     openssl rsa -in /home/$USER/.ssh/id_rsa -outform pem > /home/$USER/.ssh/hdev-mount-key.pem
   fi
-  ssh-copy-id -i ~/.ssh/id_rsa.pub $DEV_VM_USER@$DEV_VM_IP
+  ssh-copy-id -f -i ~/.ssh/id_rsa.pub $DEV_VM_USER@$DEV_VM_IP
 }
 #END
 
@@ -122,7 +126,8 @@ function hdev-mount() {
     then
       echo "Local Mount: $LOCAL_MOUNT_PATH does not exist. Creating ..."
       sudo mkdir -p $LOCAL_MOUNT_PATH
-      sudo chmod 777 $LOCAL_MOUNT_PATH
+      sudo chmod 700 $LOCAL_MOUNT_PATH
+      sudo chown $(whoami) $LOCAL_MOUNT_PATH
     fi
 
     _echo_yellow "Mounting: $LOCAL_MOUNT_PATH"
@@ -131,11 +136,12 @@ function hdev-mount() {
       # Use for Force Unmount and Mount
       sudo umount -f $LOCAL_MOUNT_PATH
     fi
+    eval $(_path_exists "$HOME/.ssh/id_rsa" "Private key, does not exist at $HOME/.ssh/id_rsa")
     if [ "$IS_MAC_OS" = true ]
     then
-      sudo sshfs -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,allow_other,defer_permissions,IdentityFile=~/.ssh/id_rsa $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH
+      sudo sshfs -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,allow_other,defer_permissions,IdentityFile=$HOME/.ssh/id_rsa $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH
     else
-      sshfs $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,IdentityFile=~/.ssh/hdev-mount-key.pem
+      sshfs $DEV_VM_USER@$DEV_VM_IP:$REMOTE_MOUNT_PATH $LOCAL_MOUNT_PATH -o reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,IdentityFile=$HOME/.ssh/id_rsa
     fi
   done
 
@@ -261,12 +267,14 @@ function filer-log() {
   code $1.log
   cd $MYPWD
 }
+#END
 
 function uranus-save() {
-  export LFTP_PASSWORD="$DEV_VM_PASSWORD"
+  export LFTP_PASSWORD="$VPN_PASSWORD"
   lftp --env-password sftp://$DEV_VM_USER@upload.uranus.corp.nutanix.com -e "put -O saved-files/ $1; bye"
   export LFTP_PASSWORD=""
 }
+#END
 
 function uranus-visit() {
   if [ "$IS_MAC_OS" = true ]
@@ -276,12 +284,22 @@ function uranus-visit() {
     google-chrome http://uranus.corp.nutanix.com/~himanshu.soni/
   fi
 }
+#END
 
 function uranus-download() {
   # Cleanup
   rm -rf saved-files
 
-  export LFTP_PASSWORD="$DEV_VM_PASSWORD"
+  export LFTP_PASSWORD="$VPN_PASSWORD"
   lftp --env-password sftp://$DEV_VM_USER@upload.uranus.corp.nutanix.com -e "mirror -c --parallel=10; bye"
   export LFTP_PASSWORD=""
 }
+#END
+
+function ssh-pull() {
+  COPY_PATH="$2"
+  # extract only filename from path
+  FILENAME="${COPY_PATH##*/}"
+  scp nutanix@$1:$COPY_PATH $FILENAME
+}
+#END

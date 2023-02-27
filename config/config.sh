@@ -37,6 +37,7 @@ then
 fi
 
 SHELL_NAME="I C A R U S"
+CLI_NAME="ICARUS"
 
 ALL_REQUIRED_CONSTANTS_SET=true
 CONFIG_JSON="$HOME/custom-bash/local-config.json"
@@ -87,6 +88,10 @@ NUTANIX_CLONED_MAIN_DIR="$NUTANIX_MAIN_CLONEDIR/$NUTANIX_BACKBONE_REPO_NAME"
 
 # User Credentials
 # =======================================================================
+# VPN
+value=($(jq -r '.nvpn.password' $CONFIG_JSON))
+VPN_PASSWORD=${value[@]}
+
 # Dev VM
 value=($(jq -r '.devvm.ip' $CONFIG_JSON))
 DEV_VM_IP=${value[@]}
