@@ -41,6 +41,9 @@ let MongoConnect = class {
       const db = client.db(this.dbName);
       const collection = db.collection(this.colName);
       const findResult = await collection.find({}).toArray();
+      if (IS_DEBUG) {
+        console.log(findResult)
+      }
       return findResult;
     } catch (e) {
       console.dir(e);
@@ -57,7 +60,9 @@ let MongoConnect = class {
       const db = client.db(this.dbName);
       const collection = db.collection(this.colName);
       const insertResult = await collection.insertMany([object]);
-      console.log('Inserted documents =>', insertResult);
+      if (IS_DEBUG) {
+        console.log('Inserted documents =>', insertResult);
+      }
     } catch (e) {
       console.dir(e);
     } finally {
@@ -95,7 +100,9 @@ let MongoConnect = class {
       const db = client.db(this.dbName);
       const collection = db.collection(this.colName);
       const deleteResult = await collection.deleteMany(object);
-      console.log('Deleted documents =>', deleteResult);
+      if (IS_DEBUG) {
+        console.log('Deleted documents =>', deleteResult);
+      }
     } catch (e) {
       console.dir(e);
     } finally {
@@ -110,7 +117,9 @@ let MongoConnect = class {
       const db = client.db(this.dbName);
       const collection = db.collection(this.colName);
       const updateResult = await collection.updateOne(object, objectUpdate);
-      console.log('Updated documents =>', updateResult);
+      if (IS_DEBUG) {
+        console.log('Updated documents =>', updateResult);
+      }
     } catch (e) {
       console.dir(e);
     } finally {

@@ -9,16 +9,51 @@ const _ = require('lodash');
 var fs = require('fs');
 const dropboxV2Api = require('dropbox-v2-api');
 
-// const compositeObject = {
-//   sourceFilePath: '',
-//   destinationPath: '',
-//   accessToken: "",
-//   email: '',
-//   alias: '',
-//   password: "************",
-// }
+const IS_DEBUG = false;
+
+const listSharedLinks = (accessToken, path) => {
+  return new Promise((resolve, reject) => {
+    const dropbox = dropboxV2Api.authenticate({
+      token: accessToken
+    });
+    dropbox({
+      resource: 'sharing/list_shared_links',
+      parameters: {
+        'path': path
+      }
+    }, (err, result, response) => {
+      if (err) {
+        reject(err);
+      }
+      resolve(result);
+    });
+  });
+};
+
+const transformID = (id) => {
+  let counter = 0;
+  let response = id.split(':')[1].toLowerCase().replace('pc_', '').replace('_', '').replace('-', '');
+  response = response.split('');
+  const result = [];
+  for (let index = 0; index < response.length; index++) {
+    const char = response[index];
+    if (char === 'a') {
+      const charNext = response[index + 1 % response.length];
+      if (charNext === 'a') {
+        counter++;
+      } else {
+        result.push(`${char}${counter}`);
+      }
+    } else {
+      result.push(char);
+    }
+  }
+  return result.join('');
+}
 
 module.exports = {
+  transformID,
+  listSharedLinks,
   getFileLink: (accessToken, path) => {
     return new Promise((resolve, reject) => {
       const dropbox = dropboxV2Api.authenticate({
@@ -37,6 +72,10 @@ module.exports = {
         }
       }, (err, result, response) => {
         if (err) {
+          const errTag = _.get(err, 'error[\'.tag\']');
+          if (errTag === 'shared_link_already_exists') {
+            resolve(listSharedLinks(accessToken, path));
+          }
           reject(err);
         }
         resolve(result);
@@ -107,6 +146,9 @@ module.exports = {
           const used = _.get(result_su, 'used');
           Object.assign(result_ca || {}, { storage: result_su })
           Object.assign(result_ca || {}, { allocated, used })
+          if (IS_DEBUG) {
+            console.log(result_ca);
+          }
           resolve(result_ca);
         });
       });

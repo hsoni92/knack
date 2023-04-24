@@ -286,13 +286,20 @@ function uranus-visit() {
 }
 #END
 
-function uranus-download() {
+function uranus-clone() {
   # Cleanup
   rm -rf saved-files
-
   export LFTP_PASSWORD="$VPN_PASSWORD"
   lftp --env-password sftp://$DEV_VM_USER@upload.uranus.corp.nutanix.com -e "mirror -c --parallel=10; bye"
   export LFTP_PASSWORD=""
+}
+#END
+
+function uranus-getlog() {
+  # Cleanup
+  rm ~/Downloads/$1 2> /dev/null
+  wget http://uranus.corp.nutanix.com/~himanshu.soni/saved-files/$1
+  subl ~/Downloads/$1
 }
 #END
 

@@ -70,10 +70,33 @@ function cleaner_desktop() {
   mkdir -p ~/Desktop/desktop_dump
   mkdir -p ~/Desktop/desktop_dump/images
   mkdir -p ~/Desktop/desktop_dump/other_files
-  mv ~/Desktop/*.png ~/Desktop/desktop_dump/images > /dev/null
-  mv ~/Desktop/*.jpg ~/Desktop/desktop_dump/images > /dev/null
-  mv ~/Desktop/*.jpeg ~/Desktop/desktop_dump/images > /dev/null
-  mv ~/Desktop/*.* ~/Desktop/desktop_dump/other_files > /dev/null
+  setopt no_nomatch
+  mv ~/Desktop/*.png ~/Desktop/desktop_dump/images 2>/dev/null
+  mv ~/Desktop/*.jpg ~/Desktop/desktop_dump/images 2>/dev/null
+  mv ~/Desktop/*.jpeg ~/Desktop/desktop_dump/images 2>/dev/null
+  mv ~/Desktop/*.* ~/Desktop/desktop_dump/other_files 2>/dev/null
+  setopt nomatch
+  DUMP_STAT=$(du -sh ~/Desktop/desktop_dump)
+  SIZE="$(echo "$DUMP_STAT" | cut -f1)"
+  LOCATION="$(echo "$DUMP_STAT" | cut -f2)"
+  echo "Dump size: $SIZE"
+  echo "Dump Location: $LOCATION"
+  _echo_green "Desktop cleanup successful."
+}
+
+function list_older_files() {
+  arrAllPaths=()
+  CURRENT_PWD=$(pwd)
+  cd "$1"
+  LIST_FILES=$(find *.* -mtime +30)
+  IFS=$'\n' read -d ' ' -r -a arrAllPaths < "$LIST_FILES"
+  COUNT=${#arrAllPaths[@]}
+  for ((i=0; i<$COUNT; i++))
+    do
+    PATH_SET="${arrAllPaths[i]}"
+    echo "$PATH_SET xxx"
+  done
+  cd $CURRENT_PWD
 }
 
 function _path_exists() {
@@ -162,8 +185,7 @@ function exit() {
 
 function ebash() {
   code -n
-  code $RC_DIR/.custom_bashrc_generic
-  code $RC_DIR/.custom_bashrc_ntnx
+  code $RC_DIR
 }
 #END
 
@@ -364,7 +386,7 @@ function gpatch-delete() {
 function backup() {
   COPY_PATH="$1"
 
-  # Check path type 
+  # Check path type
   if [[ -d $COPY_PATH ]]; then
     echo "Backing up directory: $COPY_PATH"
     DIRNAME="${COPY_PATH##*/}"
@@ -568,6 +590,16 @@ function git-unstage() {
   git restore --staged
 }
 #END
+
+function ticket-scr-run() {
+  CURRENT_PWD=$(pwd)
+  main-nav
+  PARENT_DIR="$(dirname $(pwd))"
+  TICKET_NAME=${PARENT_DIR##*/}
+  cd $CURRENT_PWD
+  screen -dmS "$TICKET_NAME" bash -c "$@"
+  echo "Running command for ticket: $TICKET_NAME"
+}
 
 function floc() {
   find $(pwd) -type f -not -path '*/\.*' | sort | grep $1

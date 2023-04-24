@@ -1,6 +1,11 @@
-span/nutest/testcases/xi_networking/on_prem on_prem
-span/nutest/testcases/xi_networking/onprem_ui onprem_ui
-span/nutest/workflows/xi_networking/ui workflows_ui
-span/nutest/workflows/xi_networking/on_prem_networking on_prem_networking
-span/nutest/workflows/xi_networking/on_prem_networking/ui/pc workflows_pc
-span/nutest nutest
+span_alt/nutest/testcases/xi_networking/on_prem on_prem
+span_alt/nutest/testcases/xi_networking/onprem_ui onprem_ui
+span_alt/nutest/workflows/xi_networking/ui workflows_ui
+span_alt/nutest/workflows/manageability/ui/ssp/roles workflows_roles
+span_alt/nutest/workflows/xi_networking/on_prem_networking on_prem_networking
+span_alt/nutest/workflows/xi_networking/on_prem_networking/ui/pc workflows_pc
+span_alt/nutest/workflows/acropolis/ahv_management/microseg workflows_microseg
+span_alt/nutest/test_sets/milestones/master/networking/onprem test_sets_onprem
+span_alt/nutest/workflows/manageability/api/aplos workflows_aplos
+span_alt/nutest nutest
+span_alt/nutest nutest

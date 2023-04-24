@@ -3,11 +3,10 @@ const path = require('path');
 const _ = require('lodash');
 const MongoConnect = require('./mongodb.js');
 const artemisMongodb = new MongoConnect('hsoni', 'artemis_cluster');
-const util = require('util')
+const gapisMongodb = new MongoConnect('hsoni', 'google_apis_keys');
 
 const {
     fonts,
-    artemisActionDirect,
     tableRender,
     getReadableFileSize,
     isHostReachable,
@@ -17,19 +16,15 @@ const {
 const {
     uploadFile,
     getFileLink,
-    downloadFile,
+    transformID,
     getAccount,
     searchFile
 } = require('./dropbox.js');
-
 const {
-    ARTEMIS_ACTIONS
-} = require('./constants.js');
-const { machine } = require('os');
-const { match } = require('assert');
+    GDrive
+} = require('./google-api.js');
 
 const SYMBOL_DOT = '\u2022';
-const NAV_SYMBOL = '\u21F1';
 const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please check your internet connection.`;
 
 function statusIcon(isReachable) {
@@ -45,7 +40,11 @@ const columnsLayout = {
             alignment: 'left'
         },
         {
-            width: 30,
+            width: 7,
+            alignment: 'left'
+        },
+        {
+            width: 70,
             alignment: 'left'
         },
         {
@@ -100,12 +99,10 @@ async function cluster_status() {
     console.log('');
 }
 
-async function cluster_data(enableConsole=true) {
-    const cacheId = 'artemis_list_data';
-    const tableData = [];
-    const returnData = [];
+async function node_data(node) {
+    const cacheId = 'artemis_get_data';
+    let nodeData = null;
     let result = [];
-    tableData.push(["Node", "Email", "Capacity", "Used (%)", "Enabled"]);
     let cachedResponse = [];
     try {
         cachedResponse = await retrieveCacheResponse(cacheId);
@@ -115,14 +112,57 @@ async function cluster_data(enableConsole=true) {
         await cacheResponse(cacheId, result);
     }
 
+    const existingNodeNames = [];
+    for (let index = 0; index < result.length; index++) {
+        existingNodeNames.push(result[index].node)
+        if (result[index].node === node) {
+            nodeData = await getAccount(result[index].accessToken);
+        }
+    }
+    if (!nodeData) {
+        console.log(`Not a valid node name ${node}, exiting nodes are ${existingNodeNames.join(', ')}`);
+        return null;
+    }
+    console.log(nodeData);
+    return nodeData;
+}
+
+async function cluster_data(enableConsole=true) {
+    const cacheId = 'artemis_list_data';
+    const cacheIdGdrive = 'gdrive_keys';
+    const tableData = [];
+    const returnData = [];
+    let result = [];
+    let resultGdrives = [];
+    tableData.push(["Node", "Type", "Email", "Capacity", "Used (%)", "Enabled"]);
+    let cachedResponse = [];
+    try {
+        cachedResponse = await retrieveCacheResponse(cacheId);
+        result = JSON.parse(cachedResponse[0].response);
+        cachedResponse = await retrieveCacheResponse(cacheIdGdrive);
+        resultGdrives = JSON.parse(cachedResponse[0].response);
+    } catch (e) {
+        result = await artemisMongodb.get();
+        resultGdrives = await gapisMongodb.get();
+        await cacheResponse(cacheId, result);
+        await cacheResponse(cacheIdGdrive, resultGdrives);
+    }
+
     let promises = [];
+    let promisesGDrive = [];
     let totalAllocated = 0;
     let totalUsed = 0;
     const cluster = [];
     for (let index = 0; index < result.length; index++) {
         promises.push(getAccount(result[index].accessToken));
     }
+    for (let index = 0; index < resultGdrives.length; index++) {
+        const gdrive = new GDrive(resultGdrives[index].client_email, resultGdrives[0].private_key);
+        promisesGDrive.push(gdrive.getAccount());
+    }
     promises = await Promise.allSettled(promises);
+    promisesGDrive = await Promise.allSettled(promisesGDrive);
+    // Dropbox
     for (let index = 0; index < result.length; index++) {
         const nodeData = _.get(result, `[${index}]`, {});
         const apiData = _.get(promises, `[${index}].value`);
@@ -148,7 +188,41 @@ async function cluster_data(enableConsole=true) {
         });
         tableData.push([
             `${statusIcon(status)} ${nodeData.node}`,
+            'DBox',
             nodeData.email,
+            getReadableFileSize(allocated),
+            `${getReadableFileSize(used)} ${fonts.text(`[ ${percentUsed}% ]`, 'GREEN')}`,
+            _.get(nodeData, 'enabled'),
+        ]);
+    }
+    // Google drive
+    for (let index = 0; index < resultGdrives.length; index++) {
+        const nodeData = _.get(resultGdrives, `[${index}]`, {});
+        const apiData = _.get(promisesGDrive, `[${index}].value`, 0);
+        const allocated = Number.parseInt(_.get(apiData, 'storageQuota.limit', 0));
+        const used = Number.parseInt(_.get(apiData, 'storageQuota.usage', 0));
+        totalAllocated = totalAllocated + allocated;
+        totalUsed = totalUsed + used;
+        const status = apiData ? true : false;
+        const percentUsed = allocated === 0 ? 0 : Math.round((used/allocated) * 100);
+        cluster.push({
+            ...result[index],
+            status,
+            api: apiData
+        });
+        returnData.push({
+            status,
+            node: _.get(nodeData, 'node'),
+            email: _.get(nodeData, 'client_email'),
+            accessToken: _.get(nodeData, 'private_key_id'),
+            allocated,
+            percentUsed,
+            enabled: Boolean(_.get(nodeData, 'enabled', false))
+        });
+        tableData.push([
+            `${statusIcon(status)} ${nodeData.node}`,
+            'GDrive',
+            nodeData.client_email,
             getReadableFileSize(allocated),
             `${getReadableFileSize(used)} ${fonts.text(`[ ${percentUsed}% ]`, 'GREEN')}`,
             _.get(nodeData, 'enabled'),
@@ -207,13 +281,20 @@ async function push_file(local, remote = null, nodeAlias = null) {
     await uploadFile(compositeObject);
 }
 
-async function search(query) {
+async function search(query, pathId) {
     const result = await artemisMongodb.get();
+    const resultGdrives = await gapisMongodb.get();
     let promises = [];
+    let promisesGDrive = [];
     for (let index = 0; index < result.length; index++) {
         promises.push(searchFile(result[index].accessToken, query));
     }
+    for (let index = 0; index < resultGdrives.length; index++) {
+        const gdrive = new GDrive(resultGdrives[index].client_email, resultGdrives[0].private_key);
+        promisesGDrive.push(gdrive.searchFile(query));
+    }
     promises = await Promise.allSettled(promises);
+    promisesGDrive = await Promise.allSettled(promisesGDrive);
     let matchResults = promises.map((promise, index) => {
         let matches = _.get(promise, 'value.matches', []);
         if (matches.length > 0) {
@@ -226,26 +307,52 @@ async function search(query) {
         }
         return matches;
     });
+    let matchResultsGDrive = promisesGDrive.map((promise, index) => {
+        let matches = _.get(promise, 'value', []);
+        if (matches.length > 0) {
+            matches = matches.map(item => {
+                Object.assign(item, { accessToken: resultGdrives[index].private_key_id,
+                    node: resultGdrives[index].node, ...item.metadata })
+                delete item.metadata;
+                return item;
+            })
+        }
+        return matches;
+    });
+    console.log(matchResults);
+    console.log(matchResultsGDrive);
     matchResults = _.flatten(matchResults);
-    matchResults.map(item => console.log(`[${fonts.text(item.node, 'GREEN')}] ${item.path_display} ${fonts.text(getReadableFileSize(item.size), 'GREEN')}`));
-    console.log(`\n${matchResults.length} results\n`)
+    if (pathId) {
+        matchResults = matchResults.filter(item => {
+            return (transformID(item.id) === pathId);
+        });
+    }
+    matchResults.map(item => console.log(`[${fonts.text(item.node, 'GREEN')}] ${item.path_display} ${fonts.text(getReadableFileSize(item.size), 'GREEN')}    ${fonts.text(transformID(item.id), 'GRAY')}`));
     return matchResults;
 }
 
-async function pull_file(query) {
+async function download_path(query, pathId) {
     console.log('\n');
-    console.log(fonts.text(` Seaching Cluster:`), query);
+    console.log(fonts.text(`Seaching Clusters with:`), query);
     console.log('\n');
-    const results = await search(query);
+    const results = await search(query, pathId);
     if (results.length > 1) {
         console.error('Too many results');
     } else {
         try {
-            const response = await getFileLink(results[0].accessToken, results[0].path_display);
+            let response = await getFileLink(results[0].accessToken, results[0].path_display);
+            // For already existing links
+            if (Object.prototype.hasOwnProperty.call(response, 'links')) {
+              const links = _.get(response, 'links', []);
+              const linkData = links.find(sharedMetadata => {
+                return (sharedMetadata.path_lower.includes(query.toLowerCase()))
+              });
+              response = linkData;
+            }
+            console.log(`${hyperlinker(`Download`, _.get(response, 'url'))}`);
         } catch(e) {
             console.error(e);
         }
-        console.log(response);
     }
 
 }
@@ -260,6 +367,7 @@ async function arg_parser() {
     const largs = process.argv.slice(2);
     const nargs = largs.length;
     const valid_inputs = [
+        'get',
         'list',
         'push',
         'pull',
@@ -277,9 +385,14 @@ async function arg_parser() {
 
     switch (command) {
         case valid_inputs[0]:
-            cluster_data();
+            const nodeName = params[0] || "";
+            param_validation([nodeName], ["Node Name"]);
+            node_data(nodeName);
             break;
         case valid_inputs[1]:
+            cluster_data();
+            break;
+        case valid_inputs[2]:
             // Example: /home/xyz.zip /BUILD atlas_0908
             const localPath = params[0] || "";
             const remotePath = params[1] || "";
@@ -287,18 +400,20 @@ async function arg_parser() {
             param_validation([localPath], ["Local Path"]);
             push_file(localPath.trim(), remotePath.trim(), node.trim());
             break;
-        case valid_inputs[2]:
-            const path_pattern = params[0] || "";
-            param_validation([path_pattern], ["Query"]);
-            pull_file(path_pattern);
-            break;
         case valid_inputs[3]:
-            cluster_status();
+            const path_pattern = params[0] || "";
+            const pullPathId = params[1] || null;
+            param_validation([path_pattern], ["Query"]);
+            download_path(path_pattern, pullPathId);
             break;
         case valid_inputs[4]:
+            cluster_status();
+            break;
+        case valid_inputs[5]:
             const query = params[0] || "";
+            const pathId = params[1] || null;
             param_validation([query], ["Query"]);
-            search(query);
+            search(query, pathId);
             break;
         default:
             console.log(`Unidentified command: '${command}'\n\nAvailable Commands:\n\n${validInputStr}\n\n`);

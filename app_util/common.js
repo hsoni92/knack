@@ -178,6 +178,25 @@ module.exports = {
 
         return false;
     },
+    csvToJSON: (csv) => {
+        if (!csv) {
+            return [];
+        }
+        if (csv.length > 2) {
+            const keys = csv[0];
+            let data = csv.slice(1,);
+            data = data.map(item => {
+                let obj = {};
+                keys.forEach((key, index) => {
+                    obj[key] = item[index];
+                });
+                return obj;
+            });
+            return data;
+        }
+        return [];
+
+    },
     validateIPAddress: (ipaddress) => {
         if (/^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/.test(ipaddress)) {
             return (true);
