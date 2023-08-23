@@ -5,10 +5,16 @@
 
 const { google } = require("googleapis");
 var fs = require('fs');
-const { get, omit } = require("lodash");
+const { get, omit, cloneDeep } = require("lodash");
+const {
+  getAccountSchema,
+  getMatchesSchema
+} = require('./schema');
 
 const {
-  csvToJSON
+  csvToJSON,
+  bytesToGB,
+  sizeRange
 } = require('./common.js');
 
 
@@ -162,17 +168,32 @@ class GDrive {
     // Search for files matching the query
     const res = await googleDriveInstance.files.list({
       q: `name contains '${query}'`,
-      fields: "files(id, name, createdTime, parents, size)",
+      fields: "files(*)",
     });
     const files = res.data.files;
     // Retrieve all folders in the Google Drive account
     const allFolders = await getAllFolders(googleDriveInstance);
     // Map parent folder paths to each file
-    const filesWithPath = files.map(file => ({
-      ...file,
-      path: getPathForFile(file, allFolders),
-    }));
-    return filesWithPath;
+    const filesWithPath = files.map(file => {
+      const filePath = getPathForFile(file, allFolders);
+      const schema = cloneDeep(getMatchesSchema);
+      schema.data = file;
+      schema.id = file.id;
+      schema.name = file.name;
+      schema.client_modified = file.createdTime;
+      schema.server_modified = file.modifiedTime;
+      schema.rev = file.name;
+      schema.size = parseInt(file.size, 10);
+      schema.is_downloadable = file.shared;
+      schema.content_hash = file.md5Checksum;
+      schema.fileExtension = file.fileExtension;
+      schema.path_lower = filePath.toLocaleLowerCase();
+      schema.path_display = filePath;
+      return schema;
+    });
+    return {
+      matches: filesWithPath
+    };
   }
 
   getAccount = async () => {
@@ -189,7 +210,38 @@ class GDrive {
       'exportFormats',
       'folderColorPalette'
     ]);
-    return data;
+
+    const used = BigInt(get(data,'storageQuota.usage', 0));
+    const allocated = BigInt(get(data,'storageQuota.limit', 0));
+
+    // Structuring response with schema
+    const schema = cloneDeep(getAccountSchema);
+    schema.account_id = get(data,'user.permissionId');
+    schema.kind = 'gdrive';
+    schema.size = sizeRange(bytesToGB(allocated));
+    schema.name.given = get(data,'user.displayName');
+    schema.name.surname = get(data,'user.displayName');
+    schema.name.familiar = get(data,'user.displayName');
+    schema.name.display = get(data,'user.displayName');
+    schema.name.abbreviated = get(data,'user.displayName', '').slice(0,2).toLocaleUpperCase();
+    schema.email = get(data,'user.emailAddress');
+    schema.email_verified = true;
+    schema.disabled = false;
+    schema.referral_link = '';
+    schema.is_paired = false;
+
+    // Set default
+    // schema.account_type = get(data,'account_type');
+    // schema.root_info = get(data,'root_info');
+
+    schema.storage.used = used;
+    schema.storage.allocation.allocated = allocated;
+    schema.allocated = allocated;
+    schema.used = used;
+    schema.storageInGB.allocated = bytesToGB(allocated);
+    schema.storageInGB.used = bytesToGB(used);
+
+    return schema;
   }
 };
 

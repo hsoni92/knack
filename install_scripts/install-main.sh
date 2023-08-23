@@ -14,6 +14,7 @@ function install-dependencies() {
   FLAG_NEEDS_INSTALL=false
   # apt-get install
   declare -a commandsArray=(
+    "speedtest-cli"
     "sshfs"
     "curl"
     "git"
@@ -36,6 +37,7 @@ function install-dependencies() {
   # Brew install
   declare -a brewInstallArray=(
     "coreutils"
+    "speedtest-cli"
     "sublime-text"
     "curl"
     "git"
@@ -49,6 +51,7 @@ function install-dependencies() {
   )
   declare -a brewWhichArray=(
     "gtimeout"
+    "speedtest-cli"
     "subl"
     "curl"
     "git"

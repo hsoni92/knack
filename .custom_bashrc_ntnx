@@ -44,22 +44,8 @@ complete -W "${ticketEnumOptions}" 'ticket-log'
 # Returns: None
 # Desc: Print echo in green
 
-function nvpn() {
-  echo ""
-  _echo_blue "Connecting to Nutanix VPN"
-  echo ""
-  _echo_blue "Reset resolv.conf:"
-  sudo chmod 777 /etc/resolv.conf
-  sudo echo "nameserver 8.8.8.8" > /etc/resolv.conf
-  echo "etc/resolv.conf has:"
-  cat /etc/resolv.conf
-  echo ""
-  _echo_blue "Internet Connectivity:"
-  wait_internet
-  _echo_blue "Openconnect Init:"
-  node $RC_DIR/app_util/nvpn-util.js
-}
-#END
+br1="prismui-master"
+br2="prismui-fraser-2023.3-pc-0"
 
 function gerrit-msg-inject() {
   echo "Please enter your JIRA Ticket ID:"
@@ -178,6 +164,21 @@ function main-test-kera() {
     mlimit-run npm run testKeraPC
   else
     mlimit-run npm run testKeraPC -- --grep="$*" --keraMaxWait=3600000
+  fi
+}
+#END
+
+function main-test-pw() {
+  # Example Command
+  # npm run testKeraPC -- --grep="Global Page Routes Xi should browse valid Xi networking page routes" --inspect-brk
+  # npm run testKeraDbgPC -- --grep="Global Page Routes Xi should browse valid Xi networking page routes" --keraMaxWait=3600000
+	main-nav
+  cd prism/aphrodite
+  if [ -z "$1" ]
+  then
+    mlimit-run npm run testPlaywrightPC
+  else
+    mlimit-run npm run testPlaywrightPC -- --grep "$*"
   fi
 }
 #END
@@ -484,11 +485,24 @@ function main-clone() {
 
 function main-reset() {
   wait_ntnx_remote
-
-  # Get Branch Name:
-  branch_name=$(git symbolic-ref -q HEAD)
-  branch_name=${branch_name##refs/heads/}
-  branch_name=${branch_name:-HEAD}
+  if [ "$#" -ne 1 ]
+  then
+    # Get Branch Name:
+    branch_name=$(git symbolic-ref -q HEAD)
+    branch_name=${branch_name##refs/heads/}
+    branch_name=${branch_name:-HEAD}
+  else
+    if [[ "$1" == "br1" ]]
+    then
+      branch_name="$br1"
+    elif [[ "$1" == "br2" ]]
+    then
+      branch_name="$br2"
+    else
+      _echo_red "Invalid branch name."
+      return 1 2>/dev/null
+    fi
+  fi
 
   _echo_yellow "Reseting main repo to: $branch_name"
   main-nav

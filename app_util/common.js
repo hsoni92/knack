@@ -1,11 +1,8 @@
 const sqlite3 = require('sqlite3').verbose();
 const chalk = require('chalk');
-const { extend, get } = require('lodash');
+const { extend, get, isNaN } = require('lodash');
 const ping = require('ping');
-const axios = require('axios');
-const qs = require('qs');
 const { table, getBorderCharacters } = require('table');
-const { keyBy } = require('lodash');
 
 const file_path = __filename;
 db_path = file_path.replace('app_util/common.js', 'config/hshell.db');
@@ -18,7 +15,7 @@ const CONST = {
     CLUSTER_TABLE: 'hshell_cluster',
     CACHE_TABLE: 'cache',
     TF: "yyyy-MM-dd'T'HH:mm:ssZ",
-    ARTEMIS_CACHE_THRESHOLD_MINUTES: 10
+    ARTEMIS_CACHE_THRESHOLD_MINUTES: 0
 };
 
 const COLORS = {
@@ -36,8 +33,23 @@ const dateDiffMinutes = (dt2, dt1 = new Date().getTime(CONST.TF)) => {
   return Math.abs(Math.round(diff));
 }
 
+const capitalizeWords = (str) => {
+  if (!str) return str; // If the input string is empty or null, return it as is
+
+  // Convert all letters to lowercase and split the words into an array
+  const words = str.toLowerCase().split(' ');
+
+  // Loop through each word and capitalize its first letter
+  for (let i = 0; i < words.length; i++) {
+    words[i] = words[i].charAt(0).toUpperCase() + words[i].slice(1);
+  }
+
+  // Join the words back into a single string and return it
+  return words.join(' ');
+};
+
 const fonts = {
-    text: (text, color = 'CYAN') => {
+    text: (text, color = 'WHITE') => {
         let { r, g, b } = (COLORS.hasOwnProperty(color))
             ? COLORS[color]
             : COLORS.WHITE;
@@ -152,6 +164,7 @@ const sqliteGetRow = (where='', tableName) => {
 };
 
 module.exports = {
+    capitalizeWords,
     fonts,
     pool,
     isRemoteDBEnabled,
@@ -285,17 +298,47 @@ module.exports = {
         }
         return response;
     },
+    bytesToGB: (bytes) => {
+      if (typeof bytes === 'bigint') {
+        const gb = bytes / BigInt(Math.pow(1024, 3));
+        return parseFloat(gb);
+      }
+      const gb = bytes / Math.pow(1024, 3);
+      return parseFloat(gb.toFixed(2));
+    },
+    sizeRange(input) {
+        switch (true) {
+            case input < 5:
+                return "S";
+            case input >= 5 && input < 10:
+                return "M";
+            case input >= 10.1 && input < 20:
+                return "L";
+            case input >= 20:
+                return "XL";
+            default:
+                return "XXS";
+        }
+    },
+    getFileExtension: (filePath) => {
+      const filename = filePath.split('/').pop();
+      const extension = filename.split('.').pop();
+      return extension;
+    },
     getReadableFileSize: (fileSizeInBytes) => {
-        if (fileSizeInBytes === 0) {
+        if (fileSizeInBytes === 0 || fileSizeInBytes === 0n || isNaN(fileSizeInBytes)) {
             return '0 kB';
         }
-        var i = -1;
-        var byteUnits = [' kB', ' MB', ' GB', ' TB', 'PB', 'EB', 'ZB', 'YB'];
-        do {
-          fileSizeInBytes /= 1024;
-          i++;
-        } while (fileSizeInBytes > 1024);
-
-        return Math.max(fileSizeInBytes, 0.1).toFixed(1) + byteUnits[i];
+        const byteUnits = [' kB', ' MB', ' GB', ' TB', 'PB', 'EB', 'ZB', 'YB'];
+        let i = -1;
+        let fileSize = parseFloat(fileSizeInBytes);
+        while (fileSize >= 1024) {
+            fileSize /= 1024;
+            i++;
+        }
+        if (!byteUnits[i]) {
+            byteUnits[i] = ' B';
+        }
+        return `${fileSize.toFixed(1)}${byteUnits[i]}`;
     }
 };

@@ -5,8 +5,15 @@
 // https://github.com/adasq/dropbox-v2-api/blob/master/EXAMPLES.md
 
 var path = require('path');
-const _ = require('lodash');
+const { cloneDeep, get } = require('lodash');
 var fs = require('fs');
+const {
+  getAccountSchema
+} = require('./schema');
+const {
+  bytesToGB,
+  sizeRange
+} = require('./common');
 const dropboxV2Api = require('dropbox-v2-api');
 
 const IS_DEBUG = false;
@@ -31,6 +38,9 @@ const listSharedLinks = (accessToken, path) => {
 };
 
 const transformID = (id) => {
+  if (!(id.includes(':'))) {
+    return id;
+  }
   let counter = 0;
   let response = id.split(':')[1].toLowerCase().replace('pc_', '').replace('_', '').replace('-', '');
   response = response.split('');
@@ -72,7 +82,7 @@ module.exports = {
         }
       }, (err, result, response) => {
         if (err) {
-          const errTag = _.get(err, 'error[\'.tag\']');
+          const errTag = get(err, 'error[\'.tag\']');
           if (errTag === 'shared_link_already_exists') {
             resolve(listSharedLinks(accessToken, path));
           }
@@ -142,14 +152,37 @@ module.exports = {
           parameters: {
           }
         }, (err, result_su, response) => {
-          const allocated = _.get(result_su, 'allocation.allocated');
-          const used = _.get(result_su, 'used');
-          Object.assign(result_ca || {}, { storage: result_su })
-          Object.assign(result_ca || {}, { allocated, used })
+          const allocated = get(result_su, 'allocation.allocated');
+          const used = get(result_su, 'used');
           if (IS_DEBUG) {
             console.log(result_ca);
           }
-          resolve(result_ca);
+          // Structuring response with schema
+          const schema = cloneDeep(getAccountSchema);
+          schema.account_id = get(result_ca,'account_id');
+          schema.kind = 'dropbox';
+          schema.size = sizeRange(bytesToGB(allocated));
+          schema.name.given = get(result_ca,'name.given_name');
+          schema.name.surname = get(result_ca,'name.surname');
+          schema.name.familiar = get(result_ca,'name.familiar_name');
+          schema.name.display = get(result_ca,'name.display_name');
+          schema.name.abbreviated = get(result_ca,'name.abbreviated_name');
+          schema.email = get(result_ca,'email');
+          schema.email_verified = get(result_ca,'email_verified');
+          schema.disabled = get(result_ca,'disabled');
+          schema.referral_link = get(result_ca,'referral_link');
+          schema.is_paired = get(result_ca,'is_paired');
+          schema.account_type = get(result_ca,'account_type');
+          schema.root_info = get(result_ca,'root_info');
+
+          schema.storage.used = used;
+          schema.storage.allocation.allocated = allocated;
+          schema.allocated = allocated;
+          schema.used = used;
+          schema.storageInGB.allocated = bytesToGB(allocated);
+          schema.storageInGB.used = bytesToGB(used);
+
+          resolve(schema);
         });
       });
     });

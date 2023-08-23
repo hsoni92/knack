@@ -1,9 +1,10 @@
 const hyperlinker = require('hyperlinker');
 const path = require('path');
 const _ = require('lodash');
+const axios = require('axios');
+const fs = require('fs');
 const MongoConnect = require('./mongodb.js');
-const artemisMongodb = new MongoConnect('hsoni', 'artemis_cluster');
-const gapisMongodb = new MongoConnect('hsoni', 'google_apis_keys');
+const artemisMongodb = new MongoConnect('hsoni', 'artemis_nodes');
 
 const {
     fonts,
@@ -21,7 +22,12 @@ const {
     searchFile
 } = require('./dropbox.js');
 const {
-    GDrive
+    getAccount: getAccountMega,
+    searchFile: searchFileMega,
+    getFileLink: getFileLinkMega
+} = require('./mega.js');
+const {
+    GDrive,
 } = require('./google-api.js');
 
 const SYMBOL_DOT = '\u2022';
@@ -31,6 +37,10 @@ function statusIcon(isReachable) {
     return isReachable
         ? `${fonts.text(SYMBOL_DOT, 'GREEN')}`
         : `${fonts.text(SYMBOL_DOT, 'RED')}`;
+}
+
+function specPrinter(key, jsonObject, specPath) {
+    console.log(fonts.text(`${key}:`), _.get(jsonObject, specPath, ''));
 }
 
 const columnsLayout = {
@@ -112,66 +122,85 @@ async function node_data(node) {
         await cacheResponse(cacheId, result);
     }
 
-    const existingNodeNames = [];
     for (let index = 0; index < result.length; index++) {
-        existingNodeNames.push(result[index].node)
         if (result[index].node === node) {
-            nodeData = await getAccount(result[index].accessToken);
+            if (result[index].type === 'dropbox') {
+                nodeData = await getAccount(result[index].accessToken);
+            }
+            if (result[index].type === 'gdrive') {
+                const gdrive = new GDrive(result[index].email, result[index].private_key);
+                nodeData = await gdrive.getAccount();
+            }
+            if (result[index].type === 'mega') {
+                nodeData = await getAccountMega(result[index].email, result[index].login_password);
+            }
+            break;
         }
     }
     if (!nodeData) {
-        console.log(`Not a valid node name ${node}, exiting nodes are ${existingNodeNames.join(', ')}`);
+        console.log(`Not a valid node name ${node}.`);
         return null;
     }
-    console.log(nodeData);
-    return nodeData;
+    const dbData = result.find(item => {
+        return item.node === node;
+    });
+    _.extend(dbData, { api: nodeData })
+    // console.log(dbData);
+    specPrinter('Node', dbData, 'node');
+    specPrinter('Type', dbData, 'type');
+    specPrinter('Size', dbData, 'api.size');
+    specPrinter('Storage', dbData, 'api.storageInGB');
+    specPrinter('Email', dbData, 'email');
+    specPrinter('Email Password', dbData, 'email_password');
+    specPrinter('Enabled', dbData, 'isEnabled');
+    specPrinter('Login Password', dbData, 'login_password');
+    return dbData;
 }
 
 async function cluster_data(enableConsole=true) {
     const cacheId = 'artemis_list_data';
-    const cacheIdGdrive = 'gdrive_keys';
     const tableData = [];
     const returnData = [];
     let result = [];
-    let resultGdrives = [];
     tableData.push(["Node", "Type", "Email", "Capacity", "Used (%)", "Enabled"]);
     let cachedResponse = [];
     try {
         cachedResponse = await retrieveCacheResponse(cacheId);
         result = JSON.parse(cachedResponse[0].response);
-        cachedResponse = await retrieveCacheResponse(cacheIdGdrive);
-        resultGdrives = JSON.parse(cachedResponse[0].response);
     } catch (e) {
         result = await artemisMongodb.get();
-        resultGdrives = await gapisMongodb.get();
         await cacheResponse(cacheId, result);
-        await cacheResponse(cacheIdGdrive, resultGdrives);
     }
 
     let promises = [];
-    let promisesGDrive = [];
-    let totalAllocated = 0;
-    let totalUsed = 0;
+    let totalAllocated = 0n;
+    let totalUsed = 0n;
     const cluster = [];
     for (let index = 0; index < result.length; index++) {
-        promises.push(getAccount(result[index].accessToken));
+        if (result[index].type === 'dropbox') {
+            promises.push(getAccount(result[index].accessToken));
+        }
+        if (result[index].type === 'gdrive') {
+            const gdrive = new GDrive(result[index].email, result[index].private_key);
+            promises.push(gdrive.getAccount());
+        }
+        if (result[index].type === 'mega') {
+            promises.push(getAccountMega(result[index].email, result[index].login_password));
+        }
     }
-    for (let index = 0; index < resultGdrives.length; index++) {
-        const gdrive = new GDrive(resultGdrives[index].client_email, resultGdrives[0].private_key);
-        promisesGDrive.push(gdrive.getAccount());
-    }
-    promises = await Promise.allSettled(promises);
-    promisesGDrive = await Promise.allSettled(promisesGDrive);
-    // Dropbox
+
+    // Execute all API requests in parallel
+    const apiResponses = await Promise.all(promises);
+
     for (let index = 0; index < result.length; index++) {
         const nodeData = _.get(result, `[${index}]`, {});
-        const apiData = _.get(promises, `[${index}].value`);
+        const apiData = _.get(apiResponses, `[${index}]`);
         const allocated = _.get(apiData, 'allocated', 0);
         const used = _.get(apiData, 'used', 0)
-        totalAllocated = totalAllocated + allocated;
-        totalUsed = totalUsed + used;
+        totalAllocated += BigInt(allocated)
+        totalUsed += BigInt(used)
         const status = apiData ? true : false;
-        const percentUsed = allocated === 0 ? 0 : Math.round((used/allocated) * 100);
+        const percentUsed = allocated === 0 ? 0 : Number((BigInt(used) * 100n / BigInt(allocated)));
         cluster.push({
             ...result[index],
             status,
@@ -184,54 +213,22 @@ async function cluster_data(enableConsole=true) {
             accessToken: _.get(nodeData, 'accessToken'),
             allocated,
             percentUsed,
-            enabled: Boolean(_.get(nodeData, 'enabled', false))
+            enabled: Boolean(_.get(nodeData, 'isEnabled', false))
         });
         tableData.push([
             `${statusIcon(status)} ${nodeData.node}`,
-            'DBox',
+            _.get(nodeData, 'type', 'Unkown'),
             nodeData.email,
             getReadableFileSize(allocated),
             `${getReadableFileSize(used)} ${fonts.text(`[ ${percentUsed}% ]`, 'GREEN')}`,
-            _.get(nodeData, 'enabled'),
+            _.get(nodeData, 'isEnabled', false),
         ]);
     }
-    // Google drive
-    for (let index = 0; index < resultGdrives.length; index++) {
-        const nodeData = _.get(resultGdrives, `[${index}]`, {});
-        const apiData = _.get(promisesGDrive, `[${index}].value`, 0);
-        const allocated = Number.parseInt(_.get(apiData, 'storageQuota.limit', 0));
-        const used = Number.parseInt(_.get(apiData, 'storageQuota.usage', 0));
-        totalAllocated = totalAllocated + allocated;
-        totalUsed = totalUsed + used;
-        const status = apiData ? true : false;
-        const percentUsed = allocated === 0 ? 0 : Math.round((used/allocated) * 100);
-        cluster.push({
-            ...result[index],
-            status,
-            api: apiData
-        });
-        returnData.push({
-            status,
-            node: _.get(nodeData, 'node'),
-            email: _.get(nodeData, 'client_email'),
-            accessToken: _.get(nodeData, 'private_key_id'),
-            allocated,
-            percentUsed,
-            enabled: Boolean(_.get(nodeData, 'enabled', false))
-        });
-        tableData.push([
-            `${statusIcon(status)} ${nodeData.node}`,
-            'GDrive',
-            nodeData.client_email,
-            getReadableFileSize(allocated),
-            `${getReadableFileSize(used)} ${fonts.text(`[ ${percentUsed}% ]`, 'GREEN')}`,
-            _.get(nodeData, 'enabled'),
-        ]);
-    }
+
     const clusterInfo = {
         totalAllocated: getReadableFileSize(totalAllocated),
         totalUsed: getReadableFileSize(totalUsed),
-        percentUsed: Math.round((totalUsed/totalAllocated) * 100)
+        percentUsed: Number((BigInt(totalUsed) * 100n / BigInt(totalAllocated)))
     }
     if (enableConsole) {
         tableRender(tableData, columnsLayout, 'Artemis Cluster');
@@ -281,84 +278,162 @@ async function push_file(local, remote = null, nodeAlias = null) {
     await uploadFile(compositeObject);
 }
 
-async function search(query, pathId) {
-    const result = await artemisMongodb.get();
-    const resultGdrives = await gapisMongodb.get();
+async function search(query, pathId, printable = true) {
+    let result = await artemisMongodb.get();
     let promises = [];
-    let promisesGDrive = [];
     for (let index = 0; index < result.length; index++) {
-        promises.push(searchFile(result[index].accessToken, query));
-    }
-    for (let index = 0; index < resultGdrives.length; index++) {
-        const gdrive = new GDrive(resultGdrives[index].client_email, resultGdrives[0].private_key);
-        promisesGDrive.push(gdrive.searchFile(query));
+        if (result[index].type === 'dropbox') {
+            promises.push(searchFile(result[index].accessToken, query));
+        }
+        if (result[index].type === 'gdrive') {
+            const gdrive = new GDrive(result[index].email, result[index].private_key);
+            promises.push(gdrive.searchFile(query));
+        }
+        if (result[index].type === 'mega') {
+            promises.push(searchFileMega(result[index].email, result[index].login_password, query));
+        }
     }
     promises = await Promise.allSettled(promises);
-    promisesGDrive = await Promise.allSettled(promisesGDrive);
     let matchResults = promises.map((promise, index) => {
         let matches = _.get(promise, 'value.matches', []);
         if (matches.length > 0) {
             matches = matches.map(item => {
-                Object.assign(item, { accessToken: result[index].accessToken,
-                    node: result[index].node, ...item.metadata })
+                if (result[index].type === 'dropbox') {
+                    Object.assign(item, {
+                        accessToken: result[index].accessToken,
+                        node: result[index].node,
+                        type: result[index].type,
+                        email: result[index].email,
+                        ...item.metadata
+                    })
+                }
+                if (result[index].type === 'gdrive') {
+                    Object.assign(item, {
+                        accessToken: result[index].private_key,
+                        node: result[index].node,
+                        type: result[index].type,
+                        email: result[index].email,
+                        ...item.metadata
+                    })
+                }
+                if (result[index].type === 'mega') {
+                    Object.assign(item, {
+                        accessToken: result[index].login_password,
+                        node: result[index].node,
+                        type: result[index].type,
+                        email: result[index].email,
+                        ...item.metadata
+                    })
+                }
                 delete item.metadata;
                 return item;
             })
         }
         return matches;
     });
-    let matchResultsGDrive = promisesGDrive.map((promise, index) => {
-        let matches = _.get(promise, 'value', []);
-        if (matches.length > 0) {
-            matches = matches.map(item => {
-                Object.assign(item, { accessToken: resultGdrives[index].private_key_id,
-                    node: resultGdrives[index].node, ...item.metadata })
-                delete item.metadata;
-                return item;
-            })
-        }
-        return matches;
-    });
-    console.log(matchResults);
-    console.log(matchResultsGDrive);
     matchResults = _.flatten(matchResults);
+    // console.log(matchResults, query);
     if (pathId) {
         matchResults = matchResults.filter(item => {
             return (transformID(item.id) === pathId);
         });
     }
-    matchResults.map(item => console.log(`[${fonts.text(item.node, 'GREEN')}] ${item.path_display} ${fonts.text(getReadableFileSize(item.size), 'GREEN')}    ${fonts.text(transformID(item.id), 'GRAY')}`));
+    if (printable) {
+        matchResults.map(item => console.log(`[${fonts.text(item.node, 'GREEN')}] ${item.path_display} ${fonts.text(getReadableFileSize(item.size), 'GREEN')}    ${fonts.text(transformID(item.id), 'GRAY')}`));
+    }
     return matchResults;
 }
 
-async function download_path(query, pathId) {
+async function shareLink(query, pathId, printable = true) {
+    let link = null;
     console.log('\n');
     console.log(fonts.text(`Seaching Clusters with:`), query);
     console.log('\n');
-    const results = await search(query, pathId);
-    if (results.length > 1) {
+    const results = await search(query, pathId, false);
+    console.log('results', results);
+    if (results.length === 0) {
+        console.error('No results found');
+    } else if (results.length > 1) {
         console.error('Too many results');
     } else {
         try {
-            let response = await getFileLink(results[0].accessToken, results[0].path_display);
-            // For already existing links
-            if (Object.prototype.hasOwnProperty.call(response, 'links')) {
-              const links = _.get(response, 'links', []);
-              const linkData = links.find(sharedMetadata => {
-                return (sharedMetadata.path_lower.includes(query.toLowerCase()))
-              });
-              response = linkData;
+            let response = {}
+            if (results[0].type === 'dropbox') {
+                response = await getFileLink(results[0].accessToken, results[0].path_display);
+                // For already existing links
+                if (Object.prototype.hasOwnProperty.call(response, 'links')) {
+                    const links = _.get(response, 'links', []);
+                    const linkData = links.find(sharedMetadata => {
+                        return (sharedMetadata.path_lower.includes(query.toLowerCase()))
+                    });
+                    response = linkData;
+                }
+                link = _.get(response, 'url');
+                if (printable) {
+                    console.log(`[${fonts.text(results[0].node, 'GREEN')}] ${results[0].path_display} ${fonts.text(getReadableFileSize(results[0].size), 'GREEN')}    ${fonts.text(transformID(results[0].id), 'GRAY')} ${hyperlinker(`Download`, link)}`);
+                }
             }
-            console.log(`${hyperlinker(`Download`, _.get(response, 'url'))}`);
+            if (results[0].type === 'gdrive') {
+                const gdrive = new GDrive(results[0].email, results[0].accessToken);
+                link = await gdrive.getSharedLink(results[0].id);
+                if (printable) {
+                    console.log(`[${fonts.text(results[0].node, 'GREEN')}] ${results[0].path_display} ${fonts.text(getReadableFileSize(results[0].size), 'GREEN')}    ${fonts.text(transformID(results[0].id), 'GRAY')} ${hyperlinker(`Download`, link)}`);
+                }
+            }
+            if (results[0].type === 'mega') {
+                link = await getFileLinkMega(results[0].email, results[0].accessToken, results[0].id);
+                if (printable) {
+                    console.log(`[${fonts.text(results[0].node, 'GREEN')}] ${results[0].path_display} ${fonts.text(getReadableFileSize(results[0].size), 'GREEN')}    ${fonts.text(transformID(results[0].id), 'GRAY')} ${hyperlinker(`Download`, link)}`);
+                }
+            }
         } catch(e) {
             console.error(e);
         }
     }
+    return link;
 
 }
 
 
+async function downloadFile(query, pathId, printable = true) {
+    let downloadURL = await shareLink(query, pathId, false);
+    if (!downloadURL) {
+        console.error('Error downloading the file:', 'Unable to fetch download URL.');
+        return;
+    }
+    console.log('downloadURL', downloadURL);
+    if (downloadURL) {
+        downloadURL = downloadURL.replace('dl=0', 'dl=1');
+    }
+    const outputFilePath = path.basename(new URL(downloadURL).pathname);
+    console.log('outputFilePath', outputFilePath);
+
+
+    try {
+        const response = await axios({
+            url: downloadURL,
+            method: 'GET',
+            responseType: 'stream',
+        });
+
+        const writer = fs.createWriteStream(outputFilePath);
+        response.data.pipe(writer);
+
+        await new Promise((resolve, reject) => {
+            writer.on('finish', resolve);
+            writer.on('error', reject);
+        });
+
+        console.log('File downloaded successfully.');
+    } catch (error) {
+        console.error('Error downloading the file:', error);
+    }
+}
+
+
 async function arg_parser() {
+    let pathPattern = '';
+    let pullPathId = '';
     const internetConnected = await isHostReachable();
     if (!internetConnected) {
         console.log(TEXT_INTERNET_ALERT);
@@ -370,6 +445,7 @@ async function arg_parser() {
         'get',
         'list',
         'push',
+        'share',
         'pull',
         'status',
         'search'
@@ -401,15 +477,21 @@ async function arg_parser() {
             push_file(localPath.trim(), remotePath.trim(), node.trim());
             break;
         case valid_inputs[3]:
-            const path_pattern = params[0] || "";
-            const pullPathId = params[1] || null;
-            param_validation([path_pattern], ["Query"]);
-            download_path(path_pattern, pullPathId);
+            pathPattern = params[0] || "";
+            pullPathId = params[1] || null;
+            param_validation([pathPattern], ["Query"]);
+            shareLink(pathPattern, pullPathId);
             break;
         case valid_inputs[4]:
-            cluster_status();
+            pathPattern = params[0] || "";
+            pullPathId = params[1] || null;
+            param_validation([pathPattern], ["Query"]);
+            downloadFile(pathPattern, pullPathId);
             break;
         case valid_inputs[5]:
+            cluster_status();
+            break;
+        case valid_inputs[6]:
             const query = params[0] || "";
             const pathId = params[1] || null;
             param_validation([query], ["Query"]);

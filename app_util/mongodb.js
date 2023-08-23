@@ -1,8 +1,8 @@
 // mongosh "mongodb+srv://cluster0.g2jr6cb.mongodb.net/myFirstDatabase" --apiVersion 1 --username hsoni92
 // https://www.npmjs.com/package/mongodb
 // https://cloud.mongodb.com/
-// https://accounts.google.com/o/oauth2/auth/oauthchooseaccount?state=NUxUME0xU2wvQjJFYmZQcE81cllacTlpUXVwRGRmK1g0cmRpNi9ETG5mazMrVi9MSHNndVRGalNsejZSc3Q4Sw&client_id=971390087100-nq1pekkjvhenn2898dr3b7fm7dcl1cjc.apps.googleusercontent.com&redirect_uri=https%3A%2F%2Fauth.mongodb.com%2Foauth2%2Fv1%2Fauthorize%2Fcallback&response_type=code&display=page&scope=email%20openid%20profile&service=lso&o2v=1&flowName=GeneralOAuthFlow
 
+const fs = require('fs');
 const { MongoClient } = require("mongodb");
 
 const IS_DEBUG = false;
@@ -10,11 +10,11 @@ const IS_DEBUG = false;
 const CRED = {
   USER: 'hsoni92',
   PASSWORD: 'jonathandavis',
-  CLUSTER: 'cluster0.g2jr6cb'
+  HOST: 'cluster0.g2jr6cb.mongodb.net'
 };
 
 const uriDefault =
-  `mongodb+srv://${CRED.USER}:${CRED.PASSWORD}@${CRED.CLUSTER}.mongodb.net`;
+  `mongodb+srv://${CRED.USER}:${CRED.PASSWORD}@${CRED.HOST}`;
 
 let MongoConnect = class {
   constructor(dbName, colName, uri) {
@@ -23,14 +23,71 @@ let MongoConnect = class {
     this.uri = uri ? uri : uriDefault;
   }
 
+  backup = async (outputDirectory) => {
+    const client = new MongoClient(this.uri, { useUnifiedTopology: true });
+    try {
+      await client.connect();
+      const adminDb = client.db('admin');
+      const databaseList = await adminDb.admin().listDatabases();
+      for (const dbInfo of databaseList.databases) {
+        if (dbInfo.name !== 'admin' && dbInfo.name !== 'local') {
+          const db = client.db(dbInfo.name);
+          const dumpOptions = {
+            out: `${outputDirectory}/${dbInfo.name}`,
+            query: {},
+            bson: true,
+          };
+          await db.command({ createBackup: 1, ...dumpOptions });
+          console.log(`Backup of database "${dbInfo.name}" completed.`);
+        }
+      }
+    } catch (error) {
+      console.error('Backup failed:', error);
+    } finally {
+      await client.close();
+    }
+  }
+
+  restore = async () => {
+    const client = new MongoClient(this.uri, { useUnifiedTopology: true });
+
+    try {
+      await client.connect();
+      const backupDirs = fs.readdirSync(backupDirectory);
+      for (const dir of backupDirs) {
+        const dbDir = path.join(backupDirectory, dir);
+        if (fs.statSync(dbDir).isDirectory()) {
+          const dbName = dir;
+          const db = client.db(dbName);
+          const restoreOptions = {
+            drop: true, // Drop the existing database before restoring
+            bson: true, // Restore from BSON dump
+          };
+          await db.command({ restore: 1, ...restoreOptions, dir: dbDir });
+          console.log(`Database "${dbName}" restored.`);
+        }
+      }
+    } catch (error) {
+      console.error('Restore failed:', error);
+    } finally {
+      await client.close();
+    }
+  }
+
   info = () => {
     if (IS_DEBUG) {
       console.log('');
-      console.log(`-- MongoDB Atlas --`);
+      console.log('MongoDB Atlas');
       console.log(`Fetching from: Database: ${this.dbName}, Collection: ${this.colName}`);
       console.log(`URI: ${this.uri}`);
       console.log('');
     }
+  }
+
+  save = async () => {
+    const output = await this.get();
+    console.log(output);
+    fs.writeFileSync(`${this.dbName}.${this.colName}.json`, JSON.stringify(output));
   }
 
   get = async () => {
