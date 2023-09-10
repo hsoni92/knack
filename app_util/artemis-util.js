@@ -4,14 +4,28 @@ const _ = require('lodash');
 const axios = require('axios');
 const fs = require('fs');
 const MongoConnect = require('./mongodb.js');
-const artemisMongodb = new MongoConnect('hsoni', 'artemis_nodes');
+
+
+const file_path = __filename;
+config_path = file_path.replace('app_util/artemis-util.js', 'local-config.json');
+let config = {};
+try {
+    config = require(config_path);
+} catch {
+    console.log(`config file not found. Path: ${config_path}`);
+}
+const artemisdbURI = _.get(config, 'artemis.uri', '');
+const artemisDB = _.get(config, 'artemis.database', '');
+const artemisCollection = _.get(config, 'artemis.collection', '');
+const artemisMongodb = new MongoConnect(artemisDB, artemisCollection, artemisdbURI);
 
 const {
     fonts,
     tableRender,
+    renderProgressMeter,
     getReadableFileSize,
-    isHostReachable,
     cacheResponse,
+    statusIcon,
     retrieveCacheResponse
 } = require('./common.js');
 const {
@@ -30,15 +44,6 @@ const {
     GDrive,
 } = require('./google-api.js');
 
-const SYMBOL_DOT = '\u2022';
-const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please check your internet connection.`;
-
-function statusIcon(isReachable) {
-    return isReachable
-        ? `${fonts.text(SYMBOL_DOT, 'GREEN')}`
-        : `${fonts.text(SYMBOL_DOT, 'RED')}`;
-}
-
 function specPrinter(key, jsonObject, specPath) {
     console.log(fonts.text(`${key}:`), _.get(jsonObject, specPath, ''));
 }
@@ -55,6 +60,10 @@ const columnsLayout = {
         },
         {
             width: 70,
+            alignment: 'left'
+        },
+        {
+            width: 8,
             alignment: 'left'
         },
         {
@@ -97,6 +106,7 @@ function param_validation(paramArray, inpusExpectedArray) {
 
 async function cluster_status() {
     const result = await artemisMongodb.status();
+    await artemisMongodb.cleanup();
     const { clusterData, clusterInfo } = await cluster_data(false);
     const successfulNodes = clusterData.filter(node => {
         return _.get(node, 'status') === true;
@@ -119,6 +129,7 @@ async function node_data(node) {
         result = JSON.parse(cachedResponse[0].response);
     } catch (e) {
         result = await artemisMongodb.get();
+        await artemisMongodb.cleanup();
         await cacheResponse(cacheId, result);
     }
 
@@ -162,13 +173,15 @@ async function cluster_data(enableConsole=true) {
     const tableData = [];
     const returnData = [];
     let result = [];
-    tableData.push(["Node", "Type", "Email", "Capacity", "Used (%)", "Enabled"]);
+    tableData.push(["Node", "Type", "Email", "Usage", "", ""]);
     let cachedResponse = [];
     try {
         cachedResponse = await retrieveCacheResponse(cacheId);
         result = JSON.parse(cachedResponse[0].response);
     } catch (e) {
         result = await artemisMongodb.get();
+        await artemisMongodb.cleanup();
+
         await cacheResponse(cacheId, result);
     }
 
@@ -215,13 +228,14 @@ async function cluster_data(enableConsole=true) {
             percentUsed,
             enabled: Boolean(_.get(nodeData, 'isEnabled', false))
         });
+        const enabled = _.get(nodeData, 'isEnabled', false);
         tableData.push([
-            `${statusIcon(status)} ${nodeData.node}`,
+            `${statusIcon(status)} ${fonts.text(nodeData.node, enabled ? 'WHITE' : 'GRAY')}`,
             _.get(nodeData, 'type', 'Unkown'),
             nodeData.email,
-            getReadableFileSize(allocated),
-            `${getReadableFileSize(used)} ${fonts.text(`[ ${percentUsed}% ]`, 'GREEN')}`,
-            _.get(nodeData, 'isEnabled', false),
+            `${getReadableFileSize(used)}`,
+            `of ${getReadableFileSize(allocated)}`,
+            `${renderProgressMeter(percentUsed)}`
         ]);
     }
 
@@ -276,10 +290,12 @@ async function push_file(local, remote = null, nodeAlias = null) {
     }
 
     await uploadFile(compositeObject);
+    return compositeObject;
 }
 
-async function search(query, pathId, printable = true) {
+async function search(query, pathId = null, printable = true) {
     let result = await artemisMongodb.get();
+    await artemisMongodb.cleanup();
     let promises = [];
     for (let index = 0; index < result.length; index++) {
         if (result[index].type === 'dropbox') {
@@ -303,27 +319,30 @@ async function search(query, pathId, printable = true) {
                         accessToken: result[index].accessToken,
                         node: result[index].node,
                         type: result[index].type,
+                        location: `${result[index].node}:/${item.metadata.path_display}`,
                         email: result[index].email,
                         ...item.metadata
-                    })
+                    });
                 }
                 if (result[index].type === 'gdrive') {
                     Object.assign(item, {
                         accessToken: result[index].private_key,
                         node: result[index].node,
                         type: result[index].type,
+                        location: `${result[index].node}:/${item.metadata.path_display}`,
                         email: result[index].email,
                         ...item.metadata
-                    })
+                    });
                 }
                 if (result[index].type === 'mega') {
                     Object.assign(item, {
                         accessToken: result[index].login_password,
                         node: result[index].node,
                         type: result[index].type,
+                        location: `${result[index].node}:/${item.metadata.path_display}`,
                         email: result[index].email,
                         ...item.metadata
-                    })
+                    });
                 }
                 delete item.metadata;
                 return item;
@@ -332,14 +351,39 @@ async function search(query, pathId, printable = true) {
         return matches;
     });
     matchResults = _.flatten(matchResults);
-    // console.log(matchResults, query);
     if (pathId) {
         matchResults = matchResults.filter(item => {
             return (transformID(item.id) === pathId);
         });
     }
     if (printable) {
-        matchResults.map(item => console.log(`[${fonts.text(item.node, 'GREEN')}] ${item.path_display} ${fonts.text(getReadableFileSize(item.size), 'GREEN')}    ${fonts.text(transformID(item.id), 'GRAY')}`));
+        const tableData = [];
+        tableData.push(['', '', '']);
+        matchResults.forEach(item => {
+            const [ node, filepath ] = item.location.split('://');
+            tableData.push([
+                `${fonts.text(`${node}://`, 'WHITE')}${filepath}`,
+                fonts.text(getReadableFileSize(item.size), 'GREEN'),
+                fonts.text(transformID(item.id), 'GRAY')
+            ]);
+        });
+        const columnsLayoutSearch = {
+            columns: [
+                {
+                    width: 150,
+                    alignment: 'left'
+                },
+                {
+                    width: 7,
+                    alignment: 'left'
+                },
+                {
+                    width: 20,
+                    alignment: 'left'
+                }
+            ]
+        };
+        tableRender(tableData, columnsLayoutSearch, 'Database Backups');
     }
     return matchResults;
 }
@@ -395,19 +439,18 @@ async function shareLink(query, pathId, printable = true) {
 }
 
 
-async function downloadFile(query, pathId, printable = true) {
+async function downloadFile(query, pathId = null, fileSavePath = null, printable = true) {
     let downloadURL = await shareLink(query, pathId, false);
     if (!downloadURL) {
         console.error('Error downloading the file:', 'Unable to fetch download URL.');
         return;
     }
-    console.log('downloadURL', downloadURL);
     if (downloadURL) {
         downloadURL = downloadURL.replace('dl=0', 'dl=1');
     }
-    const outputFilePath = path.basename(new URL(downloadURL).pathname);
-    console.log('outputFilePath', outputFilePath);
-
+    if (!fileSavePath) {
+        fileSavePath = path.basename(new URL(downloadURL).pathname);
+    }
 
     try {
         const response = await axios({
@@ -416,92 +459,28 @@ async function downloadFile(query, pathId, printable = true) {
             responseType: 'stream',
         });
 
-        const writer = fs.createWriteStream(outputFilePath);
+        const writer = fs.createWriteStream(fileSavePath);
         response.data.pipe(writer);
 
         await new Promise((resolve, reject) => {
             writer.on('finish', resolve);
             writer.on('error', reject);
         });
-
-        console.log('File downloaded successfully.');
+        if (printable) {
+            console.log(`File downloaded successfully. Path: ${fileSavePath}`);
+        }
     } catch (error) {
         console.error('Error downloading the file:', error);
     }
 }
 
-
-async function arg_parser() {
-    let pathPattern = '';
-    let pullPathId = '';
-    const internetConnected = await isHostReachable();
-    if (!internetConnected) {
-        console.log(TEXT_INTERNET_ALERT);
-        return;
-    }
-    const largs = process.argv.slice(2);
-    const nargs = largs.length;
-    const valid_inputs = [
-        'get',
-        'list',
-        'push',
-        'share',
-        'pull',
-        'status',
-        'search'
-    ];
-    const validInputStr = valid_inputs.join("\n");
-    if (nargs === 0) {
-        console.log(`No command given.\n\nTAvailable Commands:\n\n${validInputStr}\n\n`);
-        return;
-    };
-    command = largs[0];
-    largs.shift();
-    params = largs;
-
-    switch (command) {
-        case valid_inputs[0]:
-            const nodeName = params[0] || "";
-            param_validation([nodeName], ["Node Name"]);
-            node_data(nodeName);
-            break;
-        case valid_inputs[1]:
-            cluster_data();
-            break;
-        case valid_inputs[2]:
-            // Example: /home/xyz.zip /BUILD atlas_0908
-            const localPath = params[0] || "";
-            const remotePath = params[1] || "";
-            const node = params[2] || "";
-            param_validation([localPath], ["Local Path"]);
-            push_file(localPath.trim(), remotePath.trim(), node.trim());
-            break;
-        case valid_inputs[3]:
-            pathPattern = params[0] || "";
-            pullPathId = params[1] || null;
-            param_validation([pathPattern], ["Query"]);
-            shareLink(pathPattern, pullPathId);
-            break;
-        case valid_inputs[4]:
-            pathPattern = params[0] || "";
-            pullPathId = params[1] || null;
-            param_validation([pathPattern], ["Query"]);
-            downloadFile(pathPattern, pullPathId);
-            break;
-        case valid_inputs[5]:
-            cluster_status();
-            break;
-        case valid_inputs[6]:
-            const query = params[0] || "";
-            const pathId = params[1] || null;
-            param_validation([query], ["Query"]);
-            search(query, pathId);
-            break;
-        default:
-            console.log(`Unidentified command: '${command}'\n\nAvailable Commands:\n\n${validInputStr}\n\n`);
-            return;
-            break;
-    }
-}
-
-arg_parser();
+module.exports = {
+    push_file,
+    node_data,
+    cluster_data,
+    cluster_status,
+    search,
+    param_validation,
+    shareLink,
+    downloadFile
+};

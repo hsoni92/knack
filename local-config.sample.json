@@ -15,10 +15,14 @@
     "username": "",
     "password": ""
   },
-  "mongodb": {
-    "username": "",
-    "password": "",
-    "host": ""
+  "artemis": {
+    "database": "",
+    "collection": "",
+    "uri": ""
+  },
+  "db": {
+    "mongodb": [],
+    "firebasedb": []
   },
   "switches": {
     "use_remote_cluster_db": false,

@@ -17,32 +17,32 @@ IS_ARTEMIS_BASH_SOURCED=true
 # Artemis direct functions
 
 function search() {
-  node $RC_DIR/app_util/artemis-util.js search "$@"
+  node $RC_DIR/app_util/cli-middleware.js search "$@"
 }
 # END
 
 function pull() {
-  node $RC_DIR/app_util/artemis-util.js pull "$@"
+  node $RC_DIR/app_util/cli-middleware.js pull "$@"
 }
 # END
 
 function push() {
-  node $RC_DIR/app_util/artemis-util.js push "$@"
+  node $RC_DIR/app_util/cli-middleware.js push "$@"
 }
 # END
 
 function get() {
-  node $RC_DIR/app_util/artemis-util.js get "$@"
+  node $RC_DIR/app_util/cli-middleware.js get "$@"
 }
 # END
 
 function status() {
-  node $RC_DIR/app_util/artemis-util.js status
+  node $RC_DIR/app_util/cli-middleware.js status
 }
 # END
 
 function list() {
-  node $RC_DIR/app_util/artemis-util.js list
+  node $RC_DIR/app_util/cli-middleware.js list
 }
 # END
 

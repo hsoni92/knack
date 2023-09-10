@@ -9,3 +9,4 @@ config/mount_paths_saved
 data_record/*
 local-config.json
 app_util/node_modules
+file_storage/temp/*

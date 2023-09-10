@@ -81,7 +81,7 @@ if [ "$LOAD_ARTEMIS_BASH" = true ] ; then
   complete -W "${artemisEnumOptions}" 'artemis'
 
   function artemis() {
-    node $RC_DIR/app_util/artemis-util.js "$@"
+    node $RC_DIR/app_util/cli-middleware.js "$@"
   }
   #END
 fi

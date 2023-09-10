@@ -31,18 +31,3 @@ module.exports = {
     return jsonObj;
   }
 }
-
-
-// // Example usage
-// const secretKey = crypto.randomBytes(32); // Generate a 32-byte key
-// const jsonData = {
-//   "name": "app_util",
-//   "version": "1.0.0",
-//   "lockfileVersion": 2,
-//   "requires": true
-// };  // JSON object to encrypt
-
-// const encryptedData = encryptJSON(jsonData, secretKey);
-// console.log('Encrypted data:', encryptedData);
-
-// const decryptedJSON = decryptJSON(encryptedData, secretKey);

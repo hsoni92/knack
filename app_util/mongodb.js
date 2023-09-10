@@ -3,35 +3,46 @@
 // https://cloud.mongodb.com/
 
 const fs = require('fs');
+const { extend, get } = require('lodash');
 const { MongoClient } = require("mongodb");
 
 const IS_DEBUG = false;
 
-const CRED = {
-  USER: 'hsoni92',
-  PASSWORD: 'jonathandavis',
-  HOST: 'cluster0.g2jr6cb.mongodb.net'
+const file_path = __filename;
+config_path = file_path.replace('app_util/mongodb.js', 'local-config.json');
+let config = {};
+try {
+    config = require(config_path);
+} catch {
+    console.log(`config file not found. Path: ${config_path}`);
+}
+
+const options = {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
+  maxPoolSize: 10,
 };
 
-const uriDefault =
-  `mongodb+srv://${CRED.USER}:${CRED.PASSWORD}@${CRED.HOST}`;
-
 let MongoConnect = class {
-  constructor(dbName, colName, uri) {
+  constructor(dbName = 'admin', colName = '', uri = get(config, 'db.mongodb[0]', '')) {
     this.dbName = dbName;
     this.colName = colName;
-    this.uri = uri ? uri : uriDefault;
+    this.uri = uri;
+    this.client = new MongoClient(this.uri, options);
   }
 
-  backup = async (outputDirectory) => {
-    const client = new MongoClient(this.uri, { useUnifiedTopology: true });
+  cleanup = async () => {
+    await this.client.close();
+  }
+
+  backup = async (outputDirectory = '/') => {
     try {
-      await client.connect();
+      await this.client.connect();
       const adminDb = client.db('admin');
       const databaseList = await adminDb.admin().listDatabases();
       for (const dbInfo of databaseList.databases) {
         if (dbInfo.name !== 'admin' && dbInfo.name !== 'local') {
-          const db = client.db(dbInfo.name);
+          const db = this.client.db(dbInfo.name);
           const dumpOptions = {
             out: `${outputDirectory}/${dbInfo.name}`,
             query: {},
@@ -43,22 +54,18 @@ let MongoConnect = class {
       }
     } catch (error) {
       console.error('Backup failed:', error);
-    } finally {
-      await client.close();
     }
   }
 
   restore = async () => {
-    const client = new MongoClient(this.uri, { useUnifiedTopology: true });
-
     try {
-      await client.connect();
+      await this.client.connect();
       const backupDirs = fs.readdirSync(backupDirectory);
       for (const dir of backupDirs) {
         const dbDir = path.join(backupDirectory, dir);
         if (fs.statSync(dbDir).isDirectory()) {
           const dbName = dir;
-          const db = client.db(dbName);
+          const db = this.client.db(dbName);
           const restoreOptions = {
             drop: true, // Drop the existing database before restoring
             bson: true, // Restore from BSON dump
@@ -69,8 +76,68 @@ let MongoConnect = class {
       }
     } catch (error) {
       console.error('Restore failed:', error);
-    } finally {
-      await client.close();
+    }
+  }
+
+  backupData = async () => {
+    try {
+      await this.client.connect();
+      const adminDb = this.client.db('admin');
+      const databaseList = await adminDb.admin().listDatabases();
+      const dataExportJSON = {};
+      for (const dbInfo of databaseList.databases) {
+        if (dbInfo.name !== 'admin' && dbInfo.name !== 'local') {
+          const db = this.client.db(dbInfo.name);
+          const collections = await db.listCollections().toArray();
+          let collectionsObj = [];
+          for (const collection of collections) {
+            const thisCollection = db.collection(collection.name);
+            const findResult = await thisCollection.find({}).toArray();
+            collectionsObj.push({ _collectionName: collection.name, _collectionData: findResult })
+          }
+          extend(dataExportJSON, { [dbInfo.name]: collectionsObj });
+          collectionsObj = [];
+        }
+      }
+      return dataExportJSON;
+    } catch (error) {
+      console.error('Backup failed:', error);
+      return null;
+    }
+  }
+
+  restoreData = async (backupJSONData = {}, cleanup = false) => {
+    try {
+      await this.client.connect();
+      const adminDb = this.client.db('admin');
+      let databaseList = await adminDb.admin().listDatabases();
+      databaseList = get(databaseList, 'databases', []);
+      databaseList = databaseList.map(item => item.name);
+      const restoringDBList = Object.keys(backupJSONData);
+      if (cleanup) {
+        await this.deleteDatabases(restoringDBList);
+        for (const [dbName, dbCollection] of Object.entries(backupJSONData)) {
+          const dbObject = this.client.db(dbName);
+          dbCollection.forEach(c => {
+            const colObject = dbObject.collection(c._collectionName);
+            colObject.insertMany(c._collectionData);
+          });
+        }
+      } else {
+        for (const [dbName, dbCollection] of Object.entries(backupJSONData)) {
+          if (!databaseList.includes(dbName)) {
+            const dbObject = this.client.db(dbName);
+            dbCollection.forEach(c => {
+              const colObject = dbObject.collection(c._collectionName);
+              colObject.insertMany(c._collectionData);
+            });
+          }
+        }
+      }
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      console.log(await this.backupData());
+    } catch (error) {
+      console.error('Restore failed:', error);
     }
   }
 
@@ -91,11 +158,10 @@ let MongoConnect = class {
   }
 
   get = async () => {
-    const client = new MongoClient(this.uri);
     try {
-      await client.connect();
+      await this.client.connect();
       this.info();
-      const db = client.db(this.dbName);
+      const db = this.client.db(this.dbName);
       const collection = db.collection(this.colName);
       const findResult = await collection.find({}).toArray();
       if (IS_DEBUG) {
@@ -105,16 +171,13 @@ let MongoConnect = class {
     } catch (e) {
       console.dir(e);
       return [];
-    } finally {
-      await client.close();
     }
   }
 
   add = async (object) => {
-    const client = new MongoClient(this.uri);
     try {
-      await client.connect();
-      const db = client.db(this.dbName);
+      await this.client.connect();
+      const db = this.client.db(this.dbName);
       const collection = db.collection(this.colName);
       const insertResult = await collection.insertMany([object]);
       if (IS_DEBUG) {
@@ -122,16 +185,13 @@ let MongoConnect = class {
       }
     } catch (e) {
       console.dir(e);
-    } finally {
-      await client.close();
     }
   }
 
   status = async () => {
-    const client = new MongoClient(this.uri);
     try {
-      const connection = !!await client.connect();
-      const dbStatus = client.db(this.dbName);
+      const connection = !!await this.client.connect();
+      const dbStatus = this.client.db(this.dbName);
       const collection = !!dbStatus.collection(this.colName);
       return {
         connection,
@@ -145,16 +205,13 @@ let MongoConnect = class {
         collection: false,
         error: e
       };
-    } finally {
-      await client.close();
     }
   }
 
   delete = async (object) => {
-    const client = new MongoClient(this.uri);
     try {
-      await client.connect();
-      const db = client.db(this.dbName);
+      await this.client.connect();
+      const db = this.client.db(this.dbName);
       const collection = db.collection(this.colName);
       const deleteResult = await collection.deleteMany(object);
       if (IS_DEBUG) {
@@ -162,16 +219,13 @@ let MongoConnect = class {
       }
     } catch (e) {
       console.dir(e);
-    } finally {
-      await client.close();
     }
   }
 
   update = async (object, objectUpdate) => {
-    const client = new MongoClient(this.uri);
     try {
-      await client.connect();
-      const db = client.db(this.dbName);
+      await this.client.connect();
+      const db = this.client.db(this.dbName);
       const collection = db.collection(this.colName);
       const updateResult = await collection.updateOne(object, objectUpdate);
       if (IS_DEBUG) {
@@ -179,10 +233,31 @@ let MongoConnect = class {
       }
     } catch (e) {
       console.dir(e);
-    } finally {
-      await client.close();
     }
   }
+
+  deleteDatabases = async (dbNames, silent = true) => {
+    for (let i = 0; i < dbNames.length; i++) {
+      const dbName = dbNames[i];
+      try {
+        await this.client.connect();
+        const adminDb = this.client.db(dbName);
+        const result = await adminDb.command({ dropDatabase: 1, writeConcern: { w: 'majority' } });
+        if (result.ok === 1) {
+          if (!silent) {
+            console.log(`Database '${dbName}' deleted successfully`);
+          }
+        } else {
+          if (!silent) {
+            console.error('Database deletion failed:', result);
+          }
+        }
+      } catch (error) {
+        console.error('Error deleting database:', error);
+      }
+    };
+  }
+
 }
 
 module.exports = MongoConnect;

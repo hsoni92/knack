@@ -580,6 +580,8 @@ function git-reset() {
   branch_name=${branch_name:-HEAD}
   git fetch origin
   git reset --hard origin/$branch_name
+  # Delete other branches locally
+  git branch | grep -v "$branch_name" | xargs git branch -D
 }
 #END
 
@@ -651,6 +653,12 @@ function bye() {
 }
 #END
 
+function port-kill() {
+  portpid=$(sudo lsof -i :$1 | awk 'NR==2{print $2}')
+  kill -9 $portpid
+  echo "Closed Port: $1 with PID: $portpid"
+}
+
 # Docker Utils
 # =================================
 
@@ -678,3 +686,7 @@ function docker-info() {
   docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$1"
 }
 # END
+
+function mdb-backup() {
+  node $RC_DIR/app_util/cli-middleware.js backup "$@"
+}

@@ -1,4 +1,5 @@
 const sqlite3 = require('sqlite3').verbose();
+const crypto = require('crypto');
 const chalk = require('chalk');
 const { extend, get, isNaN } = require('lodash');
 const ping = require('ping');
@@ -55,6 +56,45 @@ const fonts = {
             : COLORS.WHITE;
         return chalk.bold.rgb(r, g, b)(text);
     }
+}
+
+const renderProgress = (percent = 0) => {
+    const step = 5;
+    const progressArray = [];
+    const symbl = '|';
+    const totalSteps = Math.ceil(100 / step);
+    const drawSteps = Math.ceil(percent / step);
+    for (let index = 0; index < totalSteps; index++) {
+        if (index <= drawSteps) {
+            progressArray.push(fonts.text(symbl, 'GREEN'));
+        } else {
+            progressArray.push(fonts.text(symbl, 'GRAY'));
+        }
+    }
+    return `${progressArray.join('')}`;
+}
+
+const renderProgressMeter = (percent = 0) => {
+    let color = 'GREEN';
+    if (percent > 50) {
+        color = 'YELLOW';
+    }
+    if (percent > 80) {
+        color = 'RED';
+    }
+    const step = 5;
+    const progressArray = [];
+    const symbl = '|';
+    const totalSteps = Math.ceil(100 / step);
+    const drawSteps = Math.ceil(percent / step);
+    for (let index = 0; index < totalSteps; index++) {
+        if (index <= drawSteps) {
+            progressArray.push(fonts.text(symbl, color));
+        } else {
+            progressArray.push(fonts.text(symbl, 'GRAY'));
+        }
+    }
+    return `${progressArray.join('')}`;
 }
 
 const sqliteCreateTable = (tableName, fieldArray) => {
@@ -165,9 +205,18 @@ const sqliteGetRow = (where='', tableName) => {
 
 module.exports = {
     capitalizeWords,
+    renderProgress,
+    renderProgressMeter,
     fonts,
     pool,
     isRemoteDBEnabled,
+    hash: data => crypto.createHash('md5').update(data).digest("hex"),
+    statusIcon: (isReachable)  =>{
+        const SYMBOL_DOT = '\u2022';
+        return isReachable
+            ? `${fonts.text(SYMBOL_DOT, 'GREEN')}`
+            : `${fonts.text(SYMBOL_DOT, 'RED')}`;
+    },
     isHostReachable: async (host = '8.8.8.8') => {
         const response = await ping.promise.probe(host, isAlive => {
             return isAlive;
@@ -227,7 +276,9 @@ module.exports = {
             tableEntries = tableEntries - 1;
         }
         const tableConfig = {
-            border: getBorderCharacters(`norc`),
+            // border: getBorderCharacters(`norc`),
+            border: getBorderCharacters(`void`),
+            drawHorizontalLine: () => false,
             columnDefault: {
                 width: 30,
             },
@@ -255,7 +306,7 @@ module.exports = {
         }
         console.log("\n");
         if (title) {
-            console.log(`${fonts.text(title)} : ${tableEntries}`);
+            console.log(` ${fonts.text(title)} ${fonts.text('|', 'GRAY')} Showing ${tableEntries} items`);
             console.log("\n");
         }
         console.log(table(data, tableConfig));
@@ -340,5 +391,13 @@ module.exports = {
             byteUnits[i] = ' B';
         }
         return `${fileSize.toFixed(1)}${byteUnits[i]}`;
+    },
+    getFormattedTimestamp: () => {
+        const currentDate = new Date();
+        const timestamp = currentDate.toISOString()
+            .replace(/[-:T.]/g, '')
+            .substr(0, 14)
+            .replace(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/, '$1-$2-$3-$4-$5-$6');
+        return timestamp;
     }
 };
