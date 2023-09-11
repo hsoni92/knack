@@ -25,25 +25,30 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
+const defaultSpec = {nvpn:{username:'himanshu.soni',password:'Nutanix/1992'},devvm:{ip:'10.48.209.20',username:'himanshu.soni',password:'Nutanix/4u'},gerrit:{username:'himanshu.soni',password:'vIqX1DoWSuDa32wEToT9wyesrr6BhvHf/8H3GWMDJA'},artemis:{database:'hsoni',collection:'artemis_nodes',uri:'mongodb+srv://hsoni92:jonathandavis@cluster0.g2jr6cb.mongodb.net'},db:{mongodb:['mongodb+srv://hsoni92:jonathandavis@cluster0.g2jr6cb.mongodb.net'],firebasedb:[]},switches:{use_remote_cluster_db:false,load_artemis_bash:true,load_devvm_bash:true,load_ntnx_bash:true,load_generic_bash:true,github_repo_prefix:false},branch:'main'};
+
 module.exports = {
-  createUser: async (username = 'Icarus CLI', email, password, userData = {}) => {
-    const response = await createUserWithEmailAndPassword(auth, email, password);
-    const encData = encryptJSON(userData, password);
-    updateProfile(auth.currentUser, {
-      displayName: username,
-      photoURL: JSON.stringify(encData)
-    });
-    console.log(response);
-    return response;
+  createUser: async (email, password, username = 'Icarus CLI', userData = defaultSpec) => {
+    try {
+      const response = await createUserWithEmailAndPassword(auth, email, password);
+      const encData = encryptJSON(userData, password);
+      updateProfile(auth.currentUser, {
+        displayName: username,
+        photoURL: JSON.stringify(encData)
+      });
+      return response;
+    } catch (err) {
+      return null;
+    }
   },
   login: async (email, password) => {
     try {
       await signInWithEmailAndPassword(auth, email, password);
       const userSpec = auth.currentUser.toJSON();
-      extend(userSpec, { userData: decryptJSON(JSON.parse(userData.photoURL), password)})
-      console.log('userSpec', userSpec);
+      extend(userSpec, { userData: decryptJSON(JSON.parse(userSpec.photoURL), password)});
+      return userSpec;
     } catch (error) {
-      console.log(error);
+      return null;
     }
   }
 }

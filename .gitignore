@@ -10,3 +10,4 @@ data_record/*
 local-config.json
 app_util/node_modules
 file_storage/temp/*
+!file_storage/temp/.placeholder

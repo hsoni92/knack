@@ -55,7 +55,12 @@ try {
 const listDatabases = async (silent = false) => {
     const tableData = [];
     const remoteMongoDBURIs = get(config, 'db.mongodb', []);
-    const containersList = await listContainers();
+    let containersList = [];
+    try {
+        containersList = await listContainers();
+    } catch (err) {
+        containersList = [];
+    }
     const localMongoDBs = containersList.filter(item => {
         return get(item, 'Image', '').startsWith('mongo:');
     });

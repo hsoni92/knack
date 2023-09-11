@@ -38,25 +38,26 @@ fi
 
 # Config JSON
 CONFIG_JSON="$HOME/custom-bash/local-config.json"
-CONFIG_JSON_SAMPLE="$HOME/custom-bash/local-config.sample.json"
 
 
 if [ ! -f "$CONFIG_JSON" ]; then
-  cp $CONFIG_JSON_SAMPLE $CONFIG_JSON
+  if command -v node &>/dev/null; then
+    node_version=$(node -v)
+    echo "Node.js is installed. Version: $node_version"
+    printf "\n\n"
+    echo -e "${YELLOW}Warning: local-config.json not found. This is likely a first time setup.${NC}"
+    printf "\n\n"
+    gbash
+    cd $RC_DIR/app_util && npm install;
+    node $RC_DIR/app_util/configuration-util.js login
+    return 1 2>/dev/null
+  else
+    echo "Node.js is not installed. Please install and continue setup."
+  fi
 fi
 
 # Default  functions always load
 source $RC_DIR/.custom_bashrc_default
-
-# Sanity test local-config.json
-if [ "$ALL_REQUIRED_CONSTANTS_SET" = false ] ; then
-  printf "\n\n"
-  echo -e "${YELLOW}Warning: local-config.json doesn't have all the fields required. This is likely a first time setup.${NC}"
-  printf "\n\n"
-  gbash
-  node $RC_DIR/app_util/configuration-util.js config
-  return 1 2>/dev/null
-fi
 
 # Source custom bash as per flags in config.sh
 if [ "$LOAD_GENERIC_BASH" = true ] ; then

@@ -36,6 +36,7 @@ function install-dependencies() {
 
   # Brew install
   declare -a brewInstallArray=(
+    "snap"
     "coreutils"
     "speedtest-cli"
     "sublime-text"
@@ -44,12 +45,12 @@ function install-dependencies() {
     "xterm"
     "lftp"
     "xclip"
-    "snap"
     "jq"
     "meld"
     "figlet"
   )
   declare -a brewWhichArray=(
+    "snap"
     "gtimeout"
     "speedtest-cli"
     "subl"
@@ -57,7 +58,6 @@ function install-dependencies() {
     "git"
     "xterm"
     "xclip"
-    "snap"
     "jq"
     "meld"
     "figlet"
@@ -116,7 +116,7 @@ function install-dependencies() {
       if ! command -v $COMMAND_WHICH &> /dev/null
       then
         echo " $COMMAND brew package not found. Installing..."
-        sudo snap install $COMMAND
+        brew install $COMMAND
       else
         if [ -z "$1" ]
         then
