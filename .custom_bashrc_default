@@ -15,58 +15,6 @@ source $RC_DIR/install_scripts/install-main.sh
 
 # Config JSON 
 CONFIG_JSON="$HOME/custom-bash/local-config.json"
-CONFIG_JSON_SAMPLE="$HOME/custom-bash/local-config.sample.json"
-
-function openconnect-install() {
-  if [ "$IS_MAC_OS" = true ]
-  then
-    _echo_red "Openconnect install is only supported on linux"
-    return
-  fi
-
-  cd $HOME
-  rm -rf openconnect
-
-  git clone git://git.infradead.org/users/dwmw2/openconnect.git
-  sudo apt-get install pkg-config -y
-
-  cd openconnect/
-  sudo apt-get install autotools-dev -y
-  sudo apt-get install automake -y
-  sudo apt-get install libtool -y
-  ./autogen.sh
-  sudo apt-get install libxml2-dev -y
-
-  cd /tmp
-  wget https://www.openssl.org/source/openssl-1.1.1.tar.gz --no-check-certificate
-  tar xvf openssl-1.1.1.tar.gz
-  cd openssl-1.1.1
-  sudo ./config -Wl,--enable-new-dtags,-rpath,'$(LIBRPATH)'
-  sudo apt install make 
-  sudo make
-  sudo make install
-
-  # Create a file named “vpnc-script” in location “/etc/vpnc/” and copy the code present in following link into the “/etc/vpnc/vpnc-script” file
-  # // VPC Script download
-  # https://www.dropbox.com/s/d136hsuk60flr7m/vpnc-script?dl=0
-  # Note: If the /etc/vpnc/ folder is not present create it and give permissions(sudo chmod 777 /etc/vpnc/vpnc-script)
-
-  # VPC Script Config
-  sudo mkdir -p /etc/vpnc/
-  sudo cp $RC_DIR$FILE_STORAGE/vpnc-script /etc/vpnc/
-  sudo chmod 777 /etc/vpnc/vpnc-script
-
-
-  cd $HOME/openconnect/
-  sudo apt-get install gettext -y
-  sudo apt-get install zlib1g-dev -y
-  ./configure --with-vpnc-script=/etc/vpnc/vpnc-script
-  sudo make
-  sudo make install
-
-  # Run using:
-  # sudo ./openconnect --protocol=gp  gp.nutanix.com
-}
 
 function wait_ntnx_remote() {
   PING_ADDRESS="fetch-gerrit.dyn.nutanix.com"
@@ -136,13 +84,11 @@ function setup_ignored_files() {
     "$RC_DIR/config/hshell.db"
     "$RC_DIR/config/imeld_path"
     "$RC_DIR/config/mount_paths"
-    "$RC_DIR/local-config.json"
   )
   declare -a sourceFileLocations=(
     "$RC_DIR/file_storage/hshell.db"
     "$RC_DIR/file_storage/imeld_path"
     "$RC_DIR/file_storage/mount_paths"
-    "$RC_DIR/local-config.sample.json"
   )
 
   # Sanity Checks

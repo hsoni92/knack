@@ -185,7 +185,6 @@ then
   git clone https://${TOKEN}:x-oauth-basic@github.com/hsoni92/custom-bash.git custom-bash-downloaded/custom-bash
   rm -rf $HOME/custom-bash
   mv custom-bash-downloaded/custom-bash $HOME/
-  cp $HOME/custom-bash/local-config.sample.json $HOME/custom-bash/local-config.json
   rm -rf custom-bash-downloaded
   cd $MYPWD
 

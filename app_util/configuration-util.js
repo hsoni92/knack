@@ -10,9 +10,6 @@ const {
 
 const debugging = false;
 
-// if adding a new required here:
-// update it in local-config.sample.json as well
-
 const file_path = __filename;
 config_path = file_path.replace('app_util/configuration-util.js', 'local-config.json');
 
