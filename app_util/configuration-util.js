@@ -62,6 +62,8 @@ const autoInitUserConfig = async () => {
         terminate();
     }
     const data = get(user, 'userData', {});
+    extend(data, {
+        auth: { username, password } });
     await fs.promises.writeFile(config_path, JSON.stringify(data, null, 2));
 
     
