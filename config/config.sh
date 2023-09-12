@@ -94,6 +94,13 @@ NUTANIX_CLONED_MAIN_DIR="$NUTANIX_MAIN_CLONEDIR/$NUTANIX_BACKBONE_REPO_NAME"
 
 if command -v jq &>/dev/null; then
   if [ -f "$CONFIG_JSON" ]; then
+    # Auth
+    value=($(jq -r '.auth.username' $CONFIG_JSON))
+    AUTH_USERNAME=${value[@]}
+
+    value=($(jq -r '.auth.password' $CONFIG_JSON))
+    AUTH_PASSWORD=${value[@]}
+
     # VPN
     value=($(jq -r '.nvpn.password' $CONFIG_JSON))
     VPN_PASSWORD=${value[@]}

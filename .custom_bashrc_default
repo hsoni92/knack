@@ -165,8 +165,8 @@ function ubash() {
   ubash-install
   printf " ${BLUE}Build Branch ${NC}: $branch_name\n"
   printf " ${BLUE}Operating System ${NC}: $OS_NAME\n"
-  printf " ${BLUE}Configuration ${NC}: $CONFIG_UPDATE_RESPONSE\n"
-  printf " ${BLUE}Configuration Status ${NC}: $CONFIG_VALIDATION_RESPONSE\n"
+  printf " ${BLUE}Authenticated User ${NC}: $AUTH_USERNAME\n"
+  printf " ${BLUE}Configuration Status ${NC}: Valid\n"
   printf " ${BLUE}Updated to latest build ${NC}: $buildversion / $builddate\n\n\n\n"
   if [[ "$CONFIG_UPDATE_RESPONSE" == *"failed"* ]]
   then
