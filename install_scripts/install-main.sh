@@ -57,6 +57,7 @@ function install-dependencies() {
     "curl"
     "git"
     "xterm"
+    "lftp"
     "xclip"
     "jq"
     "meld"
