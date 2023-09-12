@@ -1,6 +1,6 @@
 const prompt = require('prompt');
 const path = require('path');
-const { get, isNil } = require('lodash');
+const { get, isNil, extend } = require('lodash');
 const fs = require("fs");
 const {
     login,
@@ -30,10 +30,43 @@ const initUserConfig = async () => {
         terminate();
     }
     const data = get(user, 'userData', {});
+    extend(data, {
+        auth: { username, password } });
     await fs.promises.writeFile(config_path, JSON.stringify(data, null, 2));
     
     if (!fs.existsSync(config_path)) {
         console.error(`User configurations not found at ${config_path}`);
+        terminate();
+    } else {
+        console.log(`\nSuccessfully logged in as: ${username}\n`);
+    }
+}
+
+const autoInitUserConfig = async () => {
+    prompt.start();
+    console.log('\n\nLogin to initialise configuration:\n');
+    let username = null;
+    let password = null;
+    if (fs.existsSync(config_path)) {
+        const configJSON = require(config_path);
+        username = get(configJSON, 'auth.username');
+        password = get(configJSON, 'auth.password');
+    } else {
+        const userObject = await prompt.get(['username', 'password']);
+        username = userObject.username;
+        password = userObject.password;
+    }
+    const user = await login(username, password);
+    if (isNil(user)) {
+        console.error('Login failed');
+        terminate();
+    }
+    const data = get(user, 'userData', {});
+    await fs.promises.writeFile(config_path, JSON.stringify(data, null, 2));
+
+    
+    if (!fs.existsSync(config_path)) {
+        console.error(`Failed to initialize user configuration for ${username}`);
         terminate();
     } else {
         console.log(`\nSuccessfully logged in as: ${username}\n`);
@@ -60,7 +93,8 @@ const createNewUser = async () => {
     const nargs = largs.length;
     const valid_inputs = [
         'create',
-        'login'
+        'login',
+        'autologin'
     ];
     const validInputStr = valid_inputs.join("\n");
     if (nargs === 0) {
@@ -77,6 +111,9 @@ const createNewUser = async () => {
             break;
         case valid_inputs[1]:
             initUserConfig();
+            break;
+        case valid_inputs[2]:
+            autoInitUserConfig();
             break;
         default:
             console.log(`Invalid command.\n\nTry these:\n ${valid_inputs.join("\n ")}\n\n`);

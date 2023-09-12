@@ -158,7 +158,7 @@ function ubash() {
 
   cd $RC_DIR/app_util
   npm install &>/dev/null
-  CONFIG_VALIDATION_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js login)
+  node $RC_DIR/app_util/configuration-util.js autologin
   cd $RC_DIR
   buildversion=$(git log --pretty=format:"%h" -1)
   builddate=$(git log --pretty=format:"%ad" -1)
