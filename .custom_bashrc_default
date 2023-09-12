@@ -216,17 +216,18 @@ function guide-ntnx() {
 echo "
 ${BOLD}[+]${NC}Ntnx manual gerrit and github configuration
 --------------------------------------
+To see this again use: guide-ntnx
 "
 
 echo -e "
 
-${GREEN}I. Copy below ssh key to your Github Account:
-----------------------------------------------------${NC} 
-"
+${GREEN}[+]${NC} I. Copy below ssh key to your Github Account:
+-------------------------------------------------------"
+
 ssh-util-pub
 
 echo -e "
-${GREEN}II. Generate HTTPS password in gerrit > Settings
+${GREEN}[+]${NC} II. Generate HTTPS password in gerrit > Settings
 ----------------------------------------------------${NC}
 Set the https password at local-config.json
 "
@@ -244,6 +245,7 @@ function ntnx-ots() {
 
 function ntnx-one-time-setup() {
   wait_ntnx_remote
+  # Git global config
   echo -e "${BOLD}[+] Setting ntnx github global credentials:${NC}"
   git config --global user.name "$VPN_USERNAME"
   git config --global user.email "$VPN_EMAIL"
@@ -297,4 +299,5 @@ Git Credentials Store: ~/.git-credentials Content:"
   cd $HOME$NUTANIX_REACT_CLONEDIR
   rm -rf $NUTANIX_REACT_REPO_NAME
   rntnx-clone
+  guide-ntnx
 }
