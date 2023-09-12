@@ -44,7 +44,6 @@ const initUserConfig = async () => {
 
 const autoInitUserConfig = async () => {
     prompt.start();
-    console.log('\n\nLogin to initialise configuration:\n');
     let username = null;
     let password = null;
     if (fs.existsSync(config_path)) {
@@ -58,7 +57,7 @@ const autoInitUserConfig = async () => {
     }
     const user = await login(username, password);
     if (isNil(user)) {
-        console.error('Login failed');
+        console.error(' Login failed');
         terminate();
     }
     const data = get(user, 'userData', {});
@@ -68,10 +67,10 @@ const autoInitUserConfig = async () => {
 
     
     if (!fs.existsSync(config_path)) {
-        console.error(`Failed to initialize user configuration for ${username}`);
+        console.error(` Failed to initialize user configuration for ${username}`);
         terminate();
     } else {
-        console.log(`\nSuccessfully logged in as: ${username}\n`);
+        console.log(` Autologin: ${username}\n`);
     }
 }
 
