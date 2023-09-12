@@ -102,6 +102,12 @@ if command -v jq &>/dev/null; then
     AUTH_PASSWORD=${value[@]}
 
     # VPN
+    value=($(jq -r '.nvpn.username' $CONFIG_JSON))
+    VPN_USERNAME=${value[@]}
+
+    value=($(jq -r '.nvpn.email' $CONFIG_JSON))
+    VPN_EMAIL=${value[@]}
+
     value=($(jq -r '.nvpn.password' $CONFIG_JSON))
     VPN_PASSWORD=${value[@]}
 

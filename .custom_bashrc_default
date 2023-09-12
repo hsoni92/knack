@@ -214,46 +214,21 @@ function ubash-install() {
 
 function guide-ntnx() {
 echo "
-Custom Bash Setup Guide
-=======================
-Author: Himanshu soni
-
-You can reopen this guide using: gbash"
-
+${BOLD}[+]${NC}Ntnx manual gerrit and github configuration
+--------------------------------------
+"
 
 echo -e "
 
 ${GREEN}I. Copy below ssh key to your Github Account:
-======================================================${NC} 
+----------------------------------------------------${NC} 
 "
 ssh-util-pub
 
 echo -e "
-
-${YELLOW}Fix these github globals using(If Incorrect):${NC}
-
-git config --global user.name <github ntnx username>
-git config --global user.email <github ntnx email>
-git config --global core.editor '<gedit(recommended) or some other editor>'
-"
-git config --global core.editor "gedit"
-git config --global --list | grep user.name
-git config --global --list | grep user.email
-git config --global --list | grep core.editor
-
-echo -e "
 ${GREEN}II. Generate HTTPS password in gerrit > Settings
-======================================================${NC}
-We will need it for configuration
-"
-
-echo -e "
-${GREEN}III. Finish all above configurations:
-======================================================${NC}
-  Run:
-  1. sbash
-  2. ntnx-ots
-
+----------------------------------------------------${NC}
+Set the https password at local-config.json
 "
 }
 
@@ -269,6 +244,13 @@ function ntnx-ots() {
 
 function ntnx-one-time-setup() {
   wait_ntnx_remote
+  echo -e "${BOLD}[+] Setting ntnx github global credentials:${NC}"
+  git config --global user.name "$VPN_USERNAME"
+  git config --global user.email "$VPN_EMAIL"
+  git config --global core.editor gedit
+  git config --global --list
+  echo -e "${YELLOW}Fix if incorrect using:${NC} git config --global --edit"
+
   # Gerrit HTTP Setup:
   git config --global http.sslverify false
   touch ~/.git-credentials

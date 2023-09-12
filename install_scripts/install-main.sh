@@ -24,6 +24,7 @@ function install-dependencies() {
     "jq"
     "meld"
     "figlet"
+    "gedit"
   )
 
   # Snap install
@@ -48,6 +49,7 @@ function install-dependencies() {
     "jq"
     "meld"
     "figlet"
+    "gedit"
   )
   declare -a brewWhichArray=(
     "snap"
@@ -62,6 +64,7 @@ function install-dependencies() {
     "jq"
     "meld"
     "figlet"
+    "gedit"
   )
 
   # NPM Install
