@@ -212,7 +212,7 @@ function ubash-install() {
   install-dependencies silent
 }
 
-function gbash() {
+function guide-ntnx() {
 echo "
 Custom Bash Setup Guide
 =======================
@@ -252,12 +252,12 @@ ${GREEN}III. Finish all above configurations:
 ======================================================${NC}
   Run:
   1. sbash
-  2. ots
+  2. ntnx-ots
 
 "
 }
 
-function ots() {
+function ntnx-ots() {
   if [ "$LOAD_NTNX_BASH" = true ] ; then
     ntnx-one-time-setup
     else
