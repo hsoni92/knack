@@ -20,14 +20,6 @@ function terminate(silent = false) {
     process.exit();
 }
 
-function debuggingConsoles(...consoleit) {
-    if (debugging) {
-        consoleit.forEach(text => {
-            console.log(text);
-        });
-    }
-}
-
 const initUserConfig = async () => {
     prompt.start();
     console.log('\n\nLogin to initialise configuration:\n');
@@ -41,7 +33,7 @@ const initUserConfig = async () => {
     await fs.promises.writeFile(config_path, JSON.stringify(data, null, 2));
     
     if (!fs.existsSync(config_path)) {
-        console.log(`User configurations not found at ${config_path}`);
+        console.error(`User configurations not found at ${config_path}`);
         terminate();
     } else {
         console.log(`\nSuccessfully logged in as: ${username}\n`);

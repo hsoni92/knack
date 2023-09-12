@@ -5,7 +5,7 @@
 #
 # Custom bashrc functions by Himanshu Soni
 # ----------
-# RC_DIR="\$HOME/custom-bash"
+# RC_DIR="$HOME/custom-bash"
 # Sourcing from: \$RC_DIR
 # function icarus() {
 #  if [ -f $RC_DIR/.custom_bashrc_loader ]; then
@@ -43,11 +43,10 @@ CONFIG_JSON="$HOME/custom-bash/local-config.json"
 if [ ! -f "$CONFIG_JSON" ]; then
   if command -v node &>/dev/null; then
     node_version=$(node -v)
+    printf "\n\n"
+    echo -e "${BOLD}[+]${NC} Setting up new user"
     echo "Node.js is installed. Version: $node_version"
     printf "\n\n"
-    echo -e "${YELLOW}Warning: local-config.json not found. This is likely a first time setup.${NC}"
-    printf "\n\n"
-    gbash
     cd $RC_DIR/app_util && npm install;
     node $RC_DIR/app_util/configuration-util.js login
     return 1 2>/dev/null

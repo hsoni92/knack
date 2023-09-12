@@ -122,10 +122,6 @@ function sbash() {
   source ~/.$RCFILENAME
 }
 
-function cbash() {
-  node $RC_DIR/app_util/configuration-util.js config
-}
-
 function cbash-edit() {
   code $RC_DIR/local-config.json
 }
@@ -135,14 +131,14 @@ function ubash() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR
 
-  # Set branch from local-config.json
-  git remote update origin --prune > /dev/null 2>&1
-  git checkout $CURRENT_BRANCH > /dev/null 2>&1
-
   # Get Branch Name
   branch_name=$(git symbolic-ref -q HEAD)
   branch_name=${branch_name##refs/heads/}
-  branch_name=${branch_name:-HEAD}
+  CURRENT_BRANCH=${branch_name:-HEAD}
+
+  # Set branch from local-config.json
+  git remote update origin/$CURRENT_BRANCH --prune > /dev/null 2>&1
+  git checkout $CURRENT_BRANCH > /dev/null 2>&1
 
   render-shellheader
 
@@ -162,8 +158,7 @@ function ubash() {
 
   cd $RC_DIR/app_util
   npm install &>/dev/null
-  CONFIG_UPDATE_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js update_silent)
-  CONFIG_VALIDATION_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js validate)
+  CONFIG_VALIDATION_RESPONSE=$(node $RC_DIR/app_util/configuration-util.js login)
   cd $RC_DIR
   buildversion=$(git log --pretty=format:"%h" -1)
   builddate=$(git log --pretty=format:"%ad" -1)
@@ -175,9 +170,8 @@ function ubash() {
   printf " ${BLUE}Updated to latest build ${NC}: $buildversion / $builddate\n\n\n\n"
   if [[ "$CONFIG_UPDATE_RESPONSE" == *"failed"* ]]
   then
-    node $RC_DIR/app_util/configuration-util.js update
+    echo "Failed to get user configuration"
   fi
-  node $RC_DIR/app_util/configuration-util.js config_silent
   cd $CURRENT_PWD
   sbash
 }

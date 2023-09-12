@@ -44,23 +44,25 @@ CONFIG_JSON="$HOME/custom-bash/local-config.json"
 # Switches:
 # =======================================================================
 if command -v jq &>/dev/null; then
-  value=($(jq -r '.switches.load_artemis_bash' $CONFIG_JSON))
-  LOAD_ARTEMIS_BASH=${value[@]}
+  if [ -f "$CONFIG_JSON" ]; then
+    value=($(jq -r '.switches.load_artemis_bash' $CONFIG_JSON))
+    LOAD_ARTEMIS_BASH=${value[@]}
 
-  value=($(jq -r '.switches.load_ntnx_bash' $CONFIG_JSON))
-  LOAD_NTNX_BASH=${value[@]}
+    value=($(jq -r '.switches.load_ntnx_bash' $CONFIG_JSON))
+    LOAD_NTNX_BASH=${value[@]}
 
-  value=($(jq -r '.switches.load_generic_bash' $CONFIG_JSON))
-  LOAD_GENERIC_BASH=${value[@]}
+    value=($(jq -r '.switches.load_generic_bash' $CONFIG_JSON))
+    LOAD_GENERIC_BASH=${value[@]}
 
-  value=($(jq -r '.switches.github_repo_prefix' $CONFIG_JSON))
-  GITHUB_REPO_PREFIX=${value[@]}
+    value=($(jq -r '.switches.github_repo_prefix' $CONFIG_JSON))
+    GITHUB_REPO_PREFIX=${value[@]}
 
-  value=($(jq -r '.switches.load_devvm_bash' $CONFIG_JSON))
-  LOAD_DEVVM_BASH=${value[@]}
+    value=($(jq -r '.switches.load_devvm_bash' $CONFIG_JSON))
+    LOAD_DEVVM_BASH=${value[@]}
 
-  value=($(jq -r '.branch' $CONFIG_JSON))
-  CURRENT_BRANCH=${value[@]}
+    value=($(jq -r '.branch' $CONFIG_JSON))
+    CURRENT_BRANCH=${value[@]}
+  fi
 fi
 
 # Path Variables here:
@@ -91,25 +93,27 @@ NUTANIX_CLONED_MAIN_DIR="$NUTANIX_MAIN_CLONEDIR/$NUTANIX_BACKBONE_REPO_NAME"
 # =======================================================================
 
 if command -v jq &>/dev/null; then
-  # VPN
-  value=($(jq -r '.nvpn.password' $CONFIG_JSON))
-  VPN_PASSWORD=${value[@]}
+  if [ -f "$CONFIG_JSON" ]; then
+    # VPN
+    value=($(jq -r '.nvpn.password' $CONFIG_JSON))
+    VPN_PASSWORD=${value[@]}
 
-  # Dev VM
-  value=($(jq -r '.devvm.ip' $CONFIG_JSON))
-  DEV_VM_IP=${value[@]}
+    # Dev VM
+    value=($(jq -r '.devvm.ip' $CONFIG_JSON))
+    DEV_VM_IP=${value[@]}
 
-  value=($(jq -r '.devvm.username' $CONFIG_JSON))
-  DEV_VM_USER=${value[@]}
+    value=($(jq -r '.devvm.username' $CONFIG_JSON))
+    DEV_VM_USER=${value[@]}
 
-  value=($(jq -r '.devvm.password' $CONFIG_JSON))
-  DEV_VM_PASSWORD=${value[@]}
+    value=($(jq -r '.devvm.password' $CONFIG_JSON))
+    DEV_VM_PASSWORD=${value[@]}
 
-  # Gerrit
-  value=($(jq -r '.gerrit.password' $CONFIG_JSON))
-  GERRIT_PASSWORD=${value[@]}
-  GERRIT_URI_ENCODED_PASSWORD=$(echo -n "$GERRIT_PASSWORD" | jq -sRr @uri)
+    # Gerrit
+    value=($(jq -r '.gerrit.password' $CONFIG_JSON))
+    GERRIT_PASSWORD=${value[@]}
+    GERRIT_URI_ENCODED_PASSWORD=$(echo -n "$GERRIT_PASSWORD" | jq -sRr @uri)
 
-  value=($(jq -r '.gerrit.username' $CONFIG_JSON))
-  GERRIT_USERNAME=${value[@]}
+    value=($(jq -r '.gerrit.username' $CONFIG_JSON))
+    GERRIT_USERNAME=${value[@]}
+  fi
 fi
