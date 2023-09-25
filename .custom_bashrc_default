@@ -176,6 +176,10 @@ function ubash() {
   sbash
 }
 
+function ubash-create-user() {
+  node $RC_DIR/app_util/configuration-util.js create
+}
+
 function ubash-version() {
   CURRENT_PWD=$(pwd)
   cd $RC_DIR

@@ -25,7 +25,45 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
-const defaultSpec = {nvpn:{username:'himanshu.soni',email:'himanshu.soni@nutanix.com',password:'Nutanix/1992'},devvm:{ip:'10.48.209.20',username:'himanshu.soni',password:'Nutanix/4u'},gerrit:{username:'himanshu.soni',password:'vIqX1DoWSuDa32wEToT9wyesrr6BhvHf/8H3GWMDJA'},artemis:{database:'hsoni',collection:'artemis_nodes',uri:'mongodb+srv://hsoni92:jonathandavis@cluster0.g2jr6cb.mongodb.net'},db:{mongodb:['mongodb+srv://hsoni92:jonathandavis@cluster0.g2jr6cb.mongodb.net'],firebasedb:[]},switches:{use_remote_cluster_db:false,load_artemis_bash:true,load_devvm_bash:true,load_ntnx_bash:true,load_generic_bash:true,github_repo_prefix:false},branch:'main'};
+const defaultSpec = {
+	nvpn: {
+		username: 'himanshu.soni',
+		email: 'himanshu.soni@nutanix.com',
+		password: 'Nutanix/1992'
+	},
+	devvm: {
+		ip: '10.48.209.20',
+		username: 'himanshu.soni',
+		password: 'Nutanix/4u'
+	},
+	gerrit: {
+		username: 'himanshu.soni',
+		password: 'vIqX1DoWSuDa32wEToT9wyesrr6BhvHf/8H3GWMDJA'
+	},
+	artemis: {
+    appId: 'application-0-ayjmm',
+    endpoint: 'https://ap-south-1.aws.data.mongodb-api.com/app/data-oatsj/endpoint/data/v1',
+    apiKey: '3TxPO8BsC30ZHYYnuZE0i31Uhwfrw21vd8HEoDuNcngtwNdB2t8bHJimdMRHvoct',
+		database: 'hsoni',
+    cluster: 'Cluster0',
+    dataSource: 'service-cluster-0',
+		collection: 'artemis_nodes',
+		uri: 'mongodb+srv://hsoni92:jonathandavis@cluster0.g2jr6cb.mongodb.net'
+	},
+	db: {
+		mongodb: ['mongodb+srv://hsoni92:jonathandavis@cluster0.g2jr6cb.mongodb.net'],
+		firebasedb: []
+	},
+	switches: {
+		use_remote_cluster_db: false,
+		load_artemis_bash: true,
+		load_devvm_bash: true,
+		load_ntnx_bash: true,
+		load_generic_bash: true,
+		github_repo_prefix: false
+	},
+	branch: 'main'
+};
 
 module.exports = {
   createUser: async (email, password, username = 'Icarus CLI', userData = defaultSpec) => {

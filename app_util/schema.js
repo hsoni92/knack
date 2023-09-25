@@ -2,7 +2,7 @@
 const { capitalizeWords } =  require('./common');
 
 const apiDataDropbox = {
-    account_id: 'dbid:AADf2WpGgqHHkicubXciIgTwAx9Jus5I9MQ',
+    account_id: 'dbid:loremipsum',
     name: {
         given_name: 'zeus_5965',
         surname: 'artemis',
@@ -10,12 +10,12 @@ const apiDataDropbox = {
         display_name: 'zeus_5965 artemis',
         abbreviated_name: 'ZA'
     },
-    email: 'zeus5965mail@yandex.com',
+    email: 'loremipsum@loremipsum.com',
     email_verified: true,
     disabled: false,
     country: 'IN',
     locale: 'en',
-    referral_link: 'https://www.dropbox.com/referrals/AACjzmxnndFBNEOdo8alS8tzZQ9MnvyAUnY?src=app9-8262368',
+    referral_link: 'www.dropbox.com',
     is_paired: false,
     account_type: { '.tag': 'basic' },
     root_info: {
@@ -35,11 +35,11 @@ const apiDataGdrive = {
     kind: 'drive#about',
     user: {
         kind: 'drive#user',
-        displayName: 'svc-710@api-project-694802914105.iam.gserviceaccount.com',
-        photoLink: 'https://lh3.googleusercontent.com/a/default-user=s64',
+        displayName: 'loremipsum.iam.gserviceaccount.com',
+        photoLink: 'https://lh3.googleusercontent.com/',
         me: true,
         permissionId: '10353241480334499086',
-        emailAddress: 'svc-710@api-project-694802914105.iam.gserviceaccount.com'
+        emailAddress: 'loremipsum@loremipsum-project.iam.gserviceaccount.com'
     },
     storageQuota: {
         limit: '16106127360',
