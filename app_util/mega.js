@@ -14,9 +14,6 @@ const {
   getFileExtension
 } = require('./common');
 
-const EMAIL = 'erebus8956@yandex.com';
-const PASSWORD = 'jonathandavis';
-
 const searchFile = async (email, password, query) => {
   const storage = new Storage({
     email,

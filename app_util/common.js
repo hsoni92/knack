@@ -358,18 +358,13 @@ module.exports = {
       return parseFloat(gb.toFixed(2));
     },
     sizeRange(input) {
-        switch (true) {
-            case input < 5:
-                return "S";
-            case input >= 5 && input < 10:
-                return "M";
-            case input >= 10.1 && input < 20:
-                return "L";
-            case input >= 20:
-                return "XL";
-            default:
-                return "XXS";
-        }
+        if (input > 49.0) return 'XXL';
+        if (input > 19.9) return 'XL';
+        if (input > 9.9) return 'L';
+        if (input > 4.9) return 'M';
+        if (input > 1.9) return 'S';
+        if (input > 0.9) return 'XS';
+        return 'XXS';
     },
     getFileExtension: (filePath) => {
       const filename = filePath.split('/').pop();
