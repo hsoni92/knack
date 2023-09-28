@@ -6,6 +6,7 @@
 
 var path = require('path');
 const { cloneDeep, get } = require('lodash');
+const { STORAGE_KIND } = require('./constants');
 var fs = require('fs');
 const {
   getAccountSchema
@@ -160,7 +161,7 @@ module.exports = {
           // Structuring response with schema
           const schema = cloneDeep(getAccountSchema);
           schema.account_id = get(result_ca,'account_id');
-          schema.kind = 'dropbox';
+          schema.kind = STORAGE_KIND.DROPBOX;
           schema.size = sizeRange(bytesToGB(allocated));
           schema.name.given = get(result_ca,'name.given_name');
           schema.name.surname = get(result_ca,'name.surname');

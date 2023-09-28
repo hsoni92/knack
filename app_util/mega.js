@@ -3,6 +3,7 @@
 
 const { Storage, File, API } = require('megajs');
 const { cloneDeep, get, has } = require('lodash');
+const { STORAGE_KIND } = require('./constants');
 const {
   getAccountSchema,
   getMatchesSchema,
@@ -113,7 +114,7 @@ const getAccount = async (email, password) => {
     // Structuring response with schema
     const schema = cloneDeep(getAccountSchema);
     schema.account_id = get(storage, 'user');
-    schema.kind = 'mega';
+    schema.kind = STORAGE_KIND.MEGA;
     schema.size = sizeRange(bytesToGB(allocated));
     schema.name = nameObjectFormatter(get(storage, 'name', ''));
     schema.email = get(storage, 'email');

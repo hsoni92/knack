@@ -4,7 +4,7 @@ const _ = require('lodash');
 const axios = require('axios');
 const fs = require('fs');
 const MongoConnect = require('./mongodb.js');
-
+const { STORAGE_KIND } = require('./constants');
 
 const file_path = __filename;
 config_path = file_path.replace('app_util/artemis-util.js', 'local-config.json');
@@ -40,6 +40,9 @@ const {
     searchFile: searchFileMega,
     getFileLink: getFileLinkMega
 } = require('./mega.js');
+const {
+    getAccount: getAccountPCloud
+} = require('./pcloud.js');
 const {
     GDrive,
 } = require('./google-api.js');
@@ -135,15 +138,18 @@ async function node_data(node) {
 
     for (let index = 0; index < result.length; index++) {
         if (result[index].node === node) {
-            if (result[index].type === 'dropbox') {
+            if (result[index].type === STORAGE_KIND.DROPBOX) {
                 nodeData = await getAccount(result[index].accessToken);
             }
-            if (result[index].type === 'gdrive') {
+            if (result[index].type === STORAGE_KIND.GDRIVE) {
                 const gdrive = new GDrive(result[index].email, result[index].private_key);
                 nodeData = await gdrive.getAccount();
             }
-            if (result[index].type === 'mega') {
+            if (result[index].type === STORAGE_KIND.MEGA) {
                 nodeData = await getAccountMega(result[index].email, result[index].login_password);
+            }
+            if (result[index].type === STORAGE_KIND.PCLOUD) {
+                promises.push(getAccountPCloud(result[index].email, result[index].login_password));
             }
             break;
         }
@@ -190,15 +196,18 @@ async function cluster_data(enableConsole=true) {
     let totalUsed = 0n;
     const cluster = [];
     for (let index = 0; index < result.length; index++) {
-        if (result[index].type === 'dropbox') {
+        if (result[index].type === STORAGE_KIND.DROPBOX) {
             promises.push(getAccount(result[index].accessToken));
         }
-        if (result[index].type === 'gdrive') {
+        if (result[index].type === STORAGE_KIND.GDRIVE) {
             const gdrive = new GDrive(result[index].email, result[index].private_key);
             promises.push(gdrive.getAccount());
         }
-        if (result[index].type === 'mega') {
+        if (result[index].type === STORAGE_KIND.MEGA) {
             promises.push(getAccountMega(result[index].email, result[index].login_password));
+        }
+        if (result[index].type === STORAGE_KIND.PCLOUD) {
+            promises.push(getAccountPCloud(result[index].email, result[index].login_password));
         }
     }
 
@@ -298,14 +307,14 @@ async function search(query, pathId = null, printable = true) {
     await artemisMongodb.cleanup();
     let promises = [];
     for (let index = 0; index < result.length; index++) {
-        if (result[index].type === 'dropbox') {
+        if (result[index].type === STORAGE_KIND.DROPBOX) {
             promises.push(searchFile(result[index].accessToken, query));
         }
-        if (result[index].type === 'gdrive') {
+        if (result[index].type === STORAGE_KIND.GDRIVE) {
             const gdrive = new GDrive(result[index].email, result[index].private_key);
             promises.push(gdrive.searchFile(query));
         }
-        if (result[index].type === 'mega') {
+        if (result[index].type === STORAGE_KIND.MEGA) {
             promises.push(searchFileMega(result[index].email, result[index].login_password, query));
         }
     }
@@ -314,7 +323,7 @@ async function search(query, pathId = null, printable = true) {
         let matches = _.get(promise, 'value.matches', []);
         if (matches.length > 0) {
             matches = matches.map(item => {
-                if (result[index].type === 'dropbox') {
+                if (result[index].type === STORAGE_KIND.DROPBOX) {
                     Object.assign(item, {
                         accessToken: result[index].accessToken,
                         node: result[index].node,
@@ -324,7 +333,7 @@ async function search(query, pathId = null, printable = true) {
                         ...item.metadata
                     });
                 }
-                if (result[index].type === 'gdrive') {
+                if (result[index].type === STORAGE_KIND.GDRIVE) {
                     Object.assign(item, {
                         accessToken: result[index].private_key,
                         node: result[index].node,
@@ -334,7 +343,7 @@ async function search(query, pathId = null, printable = true) {
                         ...item.metadata
                     });
                 }
-                if (result[index].type === 'mega') {
+                if (result[index].type === STORAGE_KIND.MEGA) {
                     Object.assign(item, {
                         accessToken: result[index].login_password,
                         node: result[index].node,
@@ -402,7 +411,7 @@ async function shareLink(query, pathId, printable = true) {
     } else {
         try {
             let response = {}
-            if (results[0].type === 'dropbox') {
+            if (results[0].type === STORAGE_KIND.DROPBOX) {
                 response = await getFileLink(results[0].accessToken, results[0].path_display);
                 // For already existing links
                 if (Object.prototype.hasOwnProperty.call(response, 'links')) {
@@ -417,14 +426,14 @@ async function shareLink(query, pathId, printable = true) {
                     console.log(`[${fonts.text(results[0].node, 'GREEN')}] ${results[0].path_display} ${fonts.text(getReadableFileSize(results[0].size), 'GREEN')}    ${fonts.text(transformID(results[0].id), 'GRAY')} ${hyperlinker(`Download`, link)}`);
                 }
             }
-            if (results[0].type === 'gdrive') {
+            if (results[0].type === STORAGE_KIND.GDRIVE) {
                 const gdrive = new GDrive(results[0].email, results[0].accessToken);
                 link = await gdrive.getSharedLink(results[0].id);
                 if (printable) {
                     console.log(`[${fonts.text(results[0].node, 'GREEN')}] ${results[0].path_display} ${fonts.text(getReadableFileSize(results[0].size), 'GREEN')}    ${fonts.text(transformID(results[0].id), 'GRAY')} ${hyperlinker(`Download`, link)}`);
                 }
             }
-            if (results[0].type === 'mega') {
+            if (results[0].type === STORAGE_KIND.MEGA) {
                 link = await getFileLinkMega(results[0].email, results[0].accessToken, results[0].id);
                 if (printable) {
                     console.log(`[${fonts.text(results[0].node, 'GREEN')}] ${results[0].path_display} ${fonts.text(getReadableFileSize(results[0].size), 'GREEN')}    ${fonts.text(transformID(results[0].id), 'GRAY')} ${hyperlinker(`Download`, link)}`);
