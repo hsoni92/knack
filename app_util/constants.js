@@ -5,7 +5,7 @@ module.exports = {
         SEARCH_NODE: 'search-node'
     },
     STORAGE_KIND: {
-        PCLOUD: 'pCloud',
+        PCLOUD: 'pcloud',
         MEGA: 'mega',
         GDRIVE: 'gdrive',
         DROPBOX: 'dropbox'

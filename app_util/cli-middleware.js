@@ -1,4 +1,4 @@
-const { isHostReachable, fonts } = require('./common.js');
+const { isHostReachable, fonts, getRandomNumber } = require('./common.js');
 const path = require('path');
 const uuid4 = require('uuid4');
 const prompt = require('prompt-sync')();
@@ -16,7 +16,8 @@ const {
 const {
     backupMongoDBFile,
     restoreMongoDBFromFile,
-    listDatabases
+    listDatabases,
+    deploy_mongodb
 } = require('./db-util.js');
 const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please check your internet connection.`;
 const currentDirectory = __dirname;
@@ -90,7 +91,11 @@ const currentDirectory = __dirname;
             param_validation([query], ["Query"]);
             await search(query, pathId);
         },
-        mdb_backup: async () => {
+        'db.deploy': async = async () => {
+            const result = await deploy_mongodb();
+            console.log(result);
+        },
+        'db.backup': async () => {
             const dbmap = await listDatabases();
             const aliasAnswer = prompt('Choose DB from above. Alias? ');
             const dbSpec = dbmap.find(item => {
@@ -101,7 +106,7 @@ const currentDirectory = __dirname;
             }
             await backupMongoDBFile(`${aliasAnswer}-`, dbSpec.uri);
         },
-        mdb_restore: async () => {
+        'db.restore': async () => {
             const query = 'mongodb-';
             await search(query);
             const idx = prompt('Choose backup by ID from above: ');
@@ -120,7 +125,7 @@ const currentDirectory = __dirname;
             await downloadFile(query, idx, savePath);
             await restoreMongoDBFromFile(savePath, uri);
         },
-        mdb_list: async () => {
+        'db.list': async () => {
             await listDatabases();
         }
     }

@@ -394,5 +394,10 @@ module.exports = {
             .substr(0, 14)
             .replace(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/, '$1-$2-$3-$4-$5-$6');
         return timestamp;
+    },
+    getRandomNumber: (min, max) => {
+        const randomDecimal = Math.random();
+        const randomInRange = min + randomDecimal * (max - min);
+        return Math.floor(randomInRange);
     }
 };

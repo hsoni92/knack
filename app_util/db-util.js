@@ -3,10 +3,11 @@ const {
     getFormattedTimestamp,
     tableRender,
     statusIcon,
+    getRandomNumber,
     hash
 } = require('./common.js');
 const fs = require('fs');
-const { get } = require('lodash');
+const { get, isNil } = require('lodash');
 const path = require('path');
 const {
     push_file,
@@ -104,7 +105,10 @@ const listDatabases = async (silent = false) => {
     return dbMap;
 }
 
-const deploy_mongodb = async (port) => {
+const deploy_mongodb = async (port = null) => {
+    if (isNil(port)) {
+        port = getRandomNumber(7001-7999);
+    }
     await createContainer({
         Image: 'mongo:4.4.23-rc0-focal',
         name: `icarus-mongo-${port}`,
