@@ -37,6 +37,7 @@ function install-dependencies() {
 
   # Brew install
   declare -a brewInstallArray=(
+    "hudochenkov/sshpass/sshpass"
     "snap"
     "coreutils"
     "speedtest-cli"
@@ -52,6 +53,7 @@ function install-dependencies() {
     "gedit"
   )
   declare -a brewWhichArray=(
+    "sshpass"
     "snap"
     "gtimeout"
     "speedtest-cli"

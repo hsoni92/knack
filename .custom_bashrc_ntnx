@@ -1202,7 +1202,17 @@ function gerrit-new-push() {
   branch_name=$(git symbolic-ref -q HEAD)
   branch_name=${branch_name##refs/heads/}
   branch_name=${branch_name:-HEAD}
-
+  if [ "$branch_name" = "HEAD" ]; then
+    echo ""
+    echo "Branch is detached, mention a branch or press enter (default: $br1): "
+    read branchname_input
+    if [[ "$branchname_input" == "" ]]
+    then
+      branch_name="$br1"
+    else
+      branch_name="$branchname_input"
+    fi
+  fi
   _echo_yellow "Gerrit New CR with base branch: $branch_name"
   gitdir=$(git rev-parse --git-dir); scp -p -P 29418 $GERRIT_USERNAME@gerrit.eng.nutanix.com:hooks/commit-msg ${gitdir}/hooks/
   git commit --amend --no-edit

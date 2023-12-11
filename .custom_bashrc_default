@@ -59,6 +59,11 @@ function ssh-util-gen() {
 }
 #END
 
+function ssh-getkey() {
+  cat ~/.ssh/id_rsa.pub
+}
+#END
+
 function ssh-util-pub() {
   PUBLIC_KEY_FILE="$HOME/.ssh/id_rsa.pub"
   if [[ -f "$PUBLIC_KEY_FILE" ]]; then
