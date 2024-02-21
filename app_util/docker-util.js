@@ -5,7 +5,20 @@ const { get, isNil } = require('lodash');
 // https://docs.docker.com/engine/api/v1.37/#tag/Container/operation/ContainerStart
 
 // Create a Docker instance
-const docker = new Docker({ socketPath: '///var/run/docker.sock' });
+// To check socket
+// sudo lsof -U | grep docker
+const socketPath = '///var/run/docker.sock';
+const docker = new Docker({ socketPath });
+
+// Function to check if container service is up and working
+const isContainerServiceUp = async () => {
+    try {
+        const info = await docker.info();
+        return true;
+    } catch (err) {
+        return false;
+    }
+}
 
 // Function to list containers
 const listContainers = async () => {
@@ -112,6 +125,7 @@ const listImages = async () => {
 };
 
 module.exports = {
+    isContainerServiceUp,
     createContainer,
     updateContainer,
     deleteContainer,

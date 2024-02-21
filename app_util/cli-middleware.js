@@ -132,7 +132,7 @@ const currentDirectory = __dirname;
     try {
         funcMap[command]();
     } catch (error) {
-        console.log(error);
+        console.error(`Command: '${command}' is not supported.`);
     }
 
 })();

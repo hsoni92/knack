@@ -662,6 +662,12 @@ function port-kill() {
 # Docker Utils
 # =================================
 
+function docker-info() {
+  docker info
+  sudo lsof -U | grep docker
+}
+#END
+
 function docker-login() {
   echo "Exit using: Ctrl+p, Ctrl+q"
   docker exec -it $1 bash
@@ -687,6 +693,6 @@ function docker-info() {
 }
 # END
 
-function mdb-backup() {
-  node $RC_DIR/app_util/cli-middleware.js backup "$@"
+function nyx() {
+  node $RC_DIR/app_util/cli-middleware.js "db.$@"
 }

@@ -1135,7 +1135,7 @@ module.exports = {
    // This is your root absolute path to Prism Aphrodite.
    aphroditeMain: '$MAIN_TICKET_ROOT_DIR',
    // Set to true if environment is Linux.
-   isLinux: true
+   isLinux: false
 };"
   echo "$config_text" > my-local-dev.js
     echo "Check Main-Repo-Link below:"
@@ -1148,7 +1148,7 @@ module.exports = {
    // This is your root absolute path to Prism Aphrodite.
    aphroditeMain: '$1',
    // Set to true if environment is Linux.
-   isLinux: true
+   isLinux: false
 };"
   echo "$config_text" > my-local-dev.js
     echo "Check Main-Repo-Link below:"
@@ -1412,6 +1412,10 @@ function nlogin() {
   fi
 }
 #END
+
+function ntnx-util() {
+  node $RC_DIR/app_util/ntnx-util.js "$@"
+}
 
 # Zenity Utils
 # https://www.tecmint.com/zenity-creates-graphical-gtk-dialog-boxes-in-command-line-and-shell-scripts/#:~:text=Zenity%20is%20an%20open%20source,from%20shell%20in%20Graphical%20Boxes.

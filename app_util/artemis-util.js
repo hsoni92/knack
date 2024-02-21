@@ -54,7 +54,7 @@ function specPrinter(key, jsonObject, specPath) {
 const columnsLayout = {
     columns: [
         {
-            width: 20,
+            width: 30,
             alignment: 'left'
         },
         {

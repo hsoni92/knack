@@ -12,7 +12,12 @@ const path = require('path');
 const {
     push_file,
 } = require('./artemis-util.js');
-const { createContainer, getContainerStats, listContainers } = require('./docker-util.js');
+const {
+    isContainerServiceUp,
+    createContainer,
+    getContainerStats,
+    listContainers
+} = require('./docker-util.js');
 
 const columnsLayout = {
     columns: [
@@ -106,8 +111,12 @@ const listDatabases = async (silent = false) => {
 }
 
 const deploy_mongodb = async (port = null) => {
+    const status = await isContainerServiceUp();
+    if (!status) {
+        return 'Container services are down or unaccessible.';
+    }
     if (isNil(port)) {
-        port = getRandomNumber(7001-7999);
+        port = getRandomNumber(7001, 7999);
     }
     await createContainer({
         Image: 'mongo:4.4.23-rc0-focal',
