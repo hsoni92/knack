@@ -249,7 +249,6 @@ function ntnx-ots() {
     echo -e "${BLUE}NTNX Bash is not enabled nothing to setup.${NC}"
     echo -e "${YELLOW}If this is a mistake -- Enable the NTNX bash using: cbash.${NC}"
   fi
-  
 }
 
 function ntnx-one-time-setup() {

@@ -1,12 +1,17 @@
 const prompt = require('prompt');
 const path = require('path');
-const { get, isNil, extend } = require('lodash');
+const { get, isNil, extend, isEqual } = require('lodash');
+const {
+    parseJSON,
+    isValidJSON,
+    ensureEmailSuffix
+} = require("./common.js")
 const fs = require("fs");
 const {
     login,
-    createUser
+    createUser,
+    updateUser
 } = require('./firebase.js');
-
 
 const debugging = false;
 
@@ -24,7 +29,8 @@ const initUserConfig = async () => {
     prompt.start();
     console.log('\n\nLogin to initialise configuration:\n');
     const {username, password} = await prompt.get(['username', 'password']);
-    const user = await login(username, password);
+    const userEmail = ensureEmailSuffix(username);
+    const user = await login(userEmail, password);
     if (isNil(user)) {
         console.error('Login failed');
         terminate();
@@ -33,12 +39,12 @@ const initUserConfig = async () => {
     extend(data, {
         auth: { username, password } });
     await fs.promises.writeFile(config_path, JSON.stringify(data, null, 2));
-    
+
     if (!fs.existsSync(config_path)) {
         console.error(`User configurations not found at ${config_path}`);
         terminate();
     } else {
-        console.log(`\nSuccessfully logged in as: ${username}\n`);
+        console.log(`\nSuccessfully logged in as: ${userEmail}\n`);
     }
 }
 
@@ -55,7 +61,8 @@ const autoInitUserConfig = async () => {
         username = userObject.username;
         password = userObject.password;
     }
-    const user = await login(username, password);
+    const userEmail = ensureEmailSuffix(username);
+    const user = await login(userEmail, password);
     if (isNil(user)) {
         console.error(' Login failed');
         terminate();
@@ -65,12 +72,11 @@ const autoInitUserConfig = async () => {
         auth: { username, password } });
     await fs.promises.writeFile(config_path, JSON.stringify(data, null, 2));
 
-    
     if (!fs.existsSync(config_path)) {
-        console.error(` Failed to initialize user configuration for ${username}`);
+        console.error(` Failed to initialize user configuration for ${userEmail}`);
         terminate();
     } else {
-        console.log(` Autologin: ${username}\n`);
+        console.log(` Autologin: ${userEmail}\n`);
     }
 }
 
@@ -78,14 +84,55 @@ const createNewUser = async () => {
     prompt.start();
     console.log('\n\nCreate a new user:\n');
     const {username, password} = await prompt.get(['username', 'password']);
-    await createUser(username, password);
-    const user = await login(username, password);
+    const userEmail = ensureEmailSuffix(username);
+    await createUser(userEmail, password);
+    const user = await login(userEmail, password);
     if (isNil(user)) {
         console.error('Login failed');
         terminate();
     } else {
         console.error('User created successfully');
         console.log(get(user, 'userData', {}));
+    }
+}
+const updateExistingUser = async () => {
+    let isSuccess = false;
+    prompt.start();
+    console.log('\n\Update user:\n');
+    const {username, password, data} = await prompt.get(['username', 'password', 'data']);
+    const userEmail = ensureEmailSuffix(username);
+    if (!isValidJSON(data)) {
+        console.error('Invalid Json data object');
+        terminate();
+    }
+    const parsedData = parseJSON(data);
+    isSuccess = await updateUser(userEmail, password, parsedData);
+    if (isSuccess) {
+        const user = await login(userEmail, password);
+        const userData = get(user, 'userData', {});
+        isSuccess = isEqual(parsedData, userData);
+    }
+    if (!isSuccess) {
+        console.error('Update failed');
+        terminate();
+    } else {
+        console.error('User updated successfully');
+        console.log(userEmail, data);
+    }
+}
+
+const getUser = async () => {
+    prompt.start();
+    console.log('\n\Fetch user:\n');
+    const { username, password } = await prompt.get(['username', 'password']);
+    const userEmail = ensureEmailSuffix(username);
+    try {
+        const user = await login(userEmail, password);
+        const userData = get(user, 'userData', {});
+        console.log('username:', userEmail);
+        console.log('data:', JSON.stringify(userData), '\n');
+    } catch (err) {
+        console.error(`No User: ${userEmail}`);
     }
 }
 
@@ -95,7 +142,9 @@ const createNewUser = async () => {
     const valid_inputs = [
         'create',
         'login',
-        'autologin'
+        'autologin',
+        'update',
+        'getuser',
     ];
     const validInputStr = valid_inputs.join("\n");
     if (nargs === 0) {
@@ -115,6 +164,12 @@ const createNewUser = async () => {
             break;
         case valid_inputs[2]:
             autoInitUserConfig();
+            break;
+        case valid_inputs[3]:
+            updateExistingUser();
+            break;
+        case valid_inputs[4]:
+            getUser();
             break;
         default:
             console.log(`Invalid command.\n\nTry these:\n ${valid_inputs.join("\n ")}\n\n`);

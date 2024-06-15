@@ -696,3 +696,9 @@ function docker-info() {
 function nyx() {
   node $RC_DIR/app_util/cli-middleware.js "db.$@"
 }
+# END
+
+function jarvis() {
+  node $RC_DIR/app_util/cli-middleware.js "jarvis"
+}
+# END

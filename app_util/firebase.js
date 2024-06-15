@@ -1,72 +1,63 @@
-const { extend } = require('lodash');
+require('./setupFetch');
+const { extend, get } = require('lodash');
 const {
   encryptJSON,
   decryptJSON
 } = require('./crypto-util.js');
 const {
+  getDefaultUserSchema
+} = require('./common.js');
+const {
   initializeApp
 } = require("firebase/app");
+const {
+  getVertexAI,
+  getGenerativeModel
+} = require("firebase/vertexai-preview");
 const {
   getAuth,
   updateProfile,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword
 } = require("firebase/auth");
+const {
+  ref,
+  listAll,
+  getStorage
+} = require("firebase/storage");
 
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
 // Your web app's Firebase configuration
 
+const file_path = __filename;
+config_path = file_path.replace('app_util/firebase.js', 'local-config.json');
+let config = {};
+try {
+    config = require(config_path);
+} catch {
+    console.log(`config file not found. Path: ${config_path}`);
+}
+
 const firebaseConfig = {
   apiKey: "AIzaSyCv5_2GJF26Pt3a7BtV0Fz1s3vn-zME0ks",
+  authDomain: get(config, 'firebase.authDomain', ''),
   projectId: "auth-service-001",
+  storageBucket: get(config, 'firebase.storageBucket', ''),
+  messagingSenderId: get(config, 'firebase.messagingSenderId', ''),
+  appId: get(config, 'firebase.appId', ''),
+  measurementId: get(config, 'firebase.measurementId', '')
 };
 
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
 
-const defaultSpec = {
-	nvpn: {
-		username: 'himanshu.soni',
-		email: 'himanshu.soni@nutanix.com',
-		password: 'Nutanix/1992'
-	},
-	devvm: {
-		ip: '10.48.209.20',
-		username: 'himanshu.soni',
-		password: 'Nutanix/4u'
-	},
-	gerrit: {
-		username: 'himanshu.soni',
-		password: 'vIqX1DoWSuDa32wEToT9wyesrr6BhvHf/8H3GWMDJA'
-	},
-	artemis: {
-    appId: 'application-0-ayjmm',
-    endpoint: 'https://ap-south-1.aws.data.mongodb-api.com/app/data-oatsj/endpoint/data/v1',
-    apiKey: '3TxPO8BsC30ZHYYnuZE0i31Uhwfrw21vd8HEoDuNcngtwNdB2t8bHJimdMRHvoct',
-		database: 'hsoni',
-    cluster: 'Cluster0',
-    dataSource: 'service-cluster-0',
-		collection: 'artemis_nodes',
-		uri: 'mongodb+srv://hsoni92:jonathandavis@cluster0.g2jr6cb.mongodb.net'
-	},
-	db: {
-		mongodb: ['mongodb+srv://hsoni92:jonathandavis@cluster0.g2jr6cb.mongodb.net'],
-		firebasedb: []
-	},
-	switches: {
-		use_remote_cluster_db: false,
-		load_artemis_bash: true,
-		load_devvm_bash: true,
-		load_ntnx_bash: true,
-		load_generic_bash: true,
-		github_repo_prefix: false
-	},
-	branch: 'main'
-};
+const auth = getAuth(app);
+const storage = getStorage(app);
+const vertexAI = getVertexAI(app);
 
 module.exports = {
-  createUser: async (email, password, username = 'Icarus CLI', userData = defaultSpec) => {
+  // Auth
+  createUser: async (email, password, username = 'Icarus CLI', userData = getDefaultUserSchema()) => {
     try {
       const response = await createUserWithEmailAndPassword(auth, email, password);
       const encData = encryptJSON(userData, password);
@@ -79,6 +70,19 @@ module.exports = {
       return null;
     }
   },
+  updateUser: async (email, password, userData = {}) => {
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      const encData = encryptJSON(userData, password);
+      updateProfile(auth.currentUser, {
+        photoURL: JSON.stringify(encData)
+      });
+      return true;
+    } catch (err) {
+      console.log('failed: ', err);
+      return false;
+    }
+  },
   login: async (email, password) => {
     try {
       await signInWithEmailAndPassword(auth, email, password);
@@ -87,6 +91,38 @@ module.exports = {
       return userSpec;
     } catch (error) {
       return null;
+    }
+  },
+  // Gemini
+  genAI: async (prompt = '') => {
+    if (prompt === '') {
+      console.log('No prompt provided.')
+      return null;
+    }
+
+    try {
+      const model = getGenerativeModel(vertexAI, { model: "gemini-1.5-flash" });
+      const result = await model.generateContent(prompt);
+      const response = result.response;
+      const text = response.text();
+      console.log(text);
+      return text;
+    } catch (error) {
+      console.error('Error Vertex AI:', error);
+      throw error;
+    }
+  },
+  // Storage
+  listFiles: async (directoryPath) => {
+    try {
+      const storageRef = ref(storage, directoryPath);
+      const fileList = await listAll(storageRef);
+      const fileItems = fileList.items.map(itemRef => itemRef.fullPath);
+      console.log('Files in directory:', fileItems);
+      return fileItems;
+    } catch (error) {
+      console.error('Error listing files:', error);
+      throw error;
     }
   }
 }

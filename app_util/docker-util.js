@@ -7,7 +7,8 @@ const { get, isNil } = require('lodash');
 // Create a Docker instance
 // To check socket
 // sudo lsof -U | grep docker
-const socketPath = '///var/run/docker.sock';
+// const socketPath = '///var/run/docker.sock';
+const socketPath = '/Users/himanshu.soni/.rd/docker.sock';
 const docker = new Docker({ socketPath });
 
 // Function to check if container service is up and working

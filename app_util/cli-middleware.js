@@ -4,6 +4,9 @@ const uuid4 = require('uuid4');
 const prompt = require('prompt-sync')();
 const { get, isNil } = require('lodash');
 const {
+    genAI,
+} = require('./firebase.js');
+const {
     push_file,
     cluster_data,
     cluster_status,
@@ -39,7 +42,12 @@ const currentDirectory = __dirname;
         'share',
         'pull',
         'status',
-        'search'
+        'search',
+        'db.list',
+        'db.backup',
+        'db.restore',
+        'db.deploy',
+        'jarvis',
     ];
 
     const validInputStr = valid_inputs.join("\n");
@@ -127,6 +135,10 @@ const currentDirectory = __dirname;
         },
         'db.list': async () => {
             await listDatabases();
+        },
+        jarvis: async () => {
+            const query = prompt('Prompt: ');
+            await genAI(query);
         }
     }
     try {
