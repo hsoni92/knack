@@ -26,41 +26,30 @@ const koofrAuthenticate = async (email, password) => {
   return client;
 };
 
-const listSharedLinks = async (client, mountId, path) => {
+const listSharedLinks = async (email, password) => {
   try {
-    const links = await client.linksList(mountId, path);
-    return links;
+    const client = await koofrAuthenticate(email, password);
+    const mounts = await client.mounts();
+    const mountId = mounts[0].id;
+    const response = await client.linksList(mountId);
+    return get(response, 'links', []);
   } catch (err) {
     throw err;
   }
 };
 
-const transformID = (id) => {
-  if (!id.includes(':')) return id;
-  let counter = 0;
-  let response = id.split(':')[1].toLowerCase().replace('pc_', '').replace('_', '').replace('-', '');
-  response = response.split('');
-  const result = [];
-  for (let index = 0; index < response.length; index++) {
-    const char = response[index];
-    if (char === 'a') {
-      const charNext = response[(index + 1) % response.length];
-      if (charNext === 'a') {
-        counter++;
-      } else {
-        result.push(`${char}${counter}`);
-      }
-    } else {
-      result.push(char);
-    }
-  }
-  return result.join('');
-};
-
-const getFileLink = async (client, mountId, path) => {
+const getFileLink = async (email, password, mountId, path) => {
   try {
-    const link = await client.linksCreate(mountId, path, { writable: false });
-    return link;
+    const client = await koofrAuthenticate(email, password);
+    const mounts = await client.mounts();
+    const response = await client.linksList(mounts[0].id);
+    const existingLinks = get(response, 'links', []);
+    const foundLink = existingLinks.find(item => item.path.toLowerCase() === path.toLowerCase());
+    if (foundLink) {
+      return get(foundLink, '[0].url');
+    }
+    const link = await client.linksCreate(mountId, path);
+    return get(link, 'url');
   } catch (err) {
     if (err.response && err.response.data && err.response.data.error === 'linkAlreadyExists') {
       return listSharedLinks(client, mountId, path);
@@ -187,7 +176,6 @@ const searchFile = async (email, password, query) => {
 };
 
 module.exports = {
-  transformID,
   listSharedLinks,
   getFileLink,
   uploadFile,
@@ -196,5 +184,7 @@ module.exports = {
   searchFile
 };
 
-searchFile('troy_5434@aol.com', 'h3fv0pkygmjmj775', '.23-2023-09-13-05-16-47');
+getFileLink('troy_5434@aol.com', 'h3fv0pkygmjmj775', '6bb69bca-9c17-4d27-b921-7534346f42c7', '/temp/cluster0.g2jr6cb.mongodb.net-mongodb-4.4.23-2024-06-15-19-22-52.json');
+// listSharedLinks('troy_5434@aol.com', 'h3fv0pkygmjmj775');
+// searchFile('troy_5434@aol.com', 'h3fv0pkygmjmj775', '.23-2023-09-13-05-16-47');
 // getAccount('troy_5434@aol.com', 'h3fv0pkygmjmj775');
