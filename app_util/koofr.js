@@ -6,8 +6,16 @@ const path = require('path');
 const fs = require('fs');
 const { cloneDeep, get } = require('lodash');
 const { STORAGE_KIND } = require('./constants');
-const { getAccountSchema } = require('./schema');
-const { megabytesToGB, sizeRange } = require('./common');
+const {
+  getAccountSchema,
+  getMatchesSchema
+} = require('./schema');
+const {
+  megabytesToGB,
+  getFileExtension,
+  sizeRange,
+  hash
+} = require('./common');
 const Koofr = require('./KoofrExtended');
 
 const IS_DEBUG = false;
@@ -114,10 +122,10 @@ const getAccount = async (email, password) => {
     schema.size = sizeRange(megabytesToGB(allocated));
     schema.name.given = accountInfo.users[0].name;
     schema.name.surname = accountInfo.users[0].name;
-    schema.name.familiar = accountInfo.users[0].email;
+    schema.name.familiar = accountInfo.users[0].name;
     schema.name.display = `${accountInfo.users[0].name}`;
     schema.name.abbreviated = `${accountInfo.users[0].name.charAt(0)}${accountInfo.users[0].name.charAt(1)}`;
-    schema.email = accountInfo.users[0].name;
+    schema.email = accountInfo.users[0].email;
     schema.email_verified = true;
     schema.disabled = false;
     schema.referral_link = '';
@@ -144,9 +152,35 @@ const searchFile = async (email, password, query) => {
   const mountId = mounts[0].id;
 
   try {
-    const result = await client.searchFiles(mountId, query, { limit: 100 });
-    console.log('result', result);
-    return result;
+    const response = await client.searchFiles({
+      query: '',
+      path: '/',
+      mountId
+    });
+
+    const results = get(response, 'hits', []);
+    let filteredResults = results.filter((item) => {
+      return get(item, 'name').toLowerCase().includes(query);
+    }) || [];
+    filteredResults = filteredResults.map((file) => {
+      const schema = cloneDeep(getMatchesSchema);
+      schema.id = hash(file.path);
+      schema.name = file.name;
+      schema.client_modified = file.modified;
+      schema.server_modified = file.modified;
+      schema.rev = file.name;
+      schema.size = parseInt(file.size, 10);
+      schema.is_downloadable = true;
+      schema.content_hash = hash(file.path);
+      schema.fileExtension = getFileExtension(file.name);
+      schema.path_lower = file.path.toLowerCase();
+      schema.path_display = file.path;
+      return schema;
+    });
+    console.log('filteredResults', filteredResults);
+    return {
+      matches: filteredResults
+    };
   } catch (err) {
     throw err;
   }
@@ -162,5 +196,5 @@ module.exports = {
   searchFile
 };
 
-// searchFile('troy_5434@aol.com', 'h3fv0pkygmjmj775', 'doc');
-getAccount('troy_5434@aol.com', 'h3fv0pkygmjmj775');
+searchFile('troy_5434@aol.com', 'h3fv0pkygmjmj775', '.23-2023-09-13-05-16-47');
+// getAccount('troy_5434@aol.com', 'h3fv0pkygmjmj775');
