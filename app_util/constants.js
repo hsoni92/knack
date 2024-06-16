@@ -8,6 +8,7 @@ module.exports = {
         PCLOUD: 'pcloud',
         MEGA: 'mega',
         GDRIVE: 'gdrive',
-        DROPBOX: 'dropbox'
+        DROPBOX: 'dropbox',
+        KOOFR: 'koofr',
     }
 };

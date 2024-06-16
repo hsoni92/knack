@@ -338,7 +338,8 @@ async function search(query, pathId = null, printable = true) {
                         accessToken: result[index].private_key,
                         node: result[index].node,
                         type: result[index].type,
-                        location: `${result[index].node}:/${item.metadata.path_display}`,
+                        location: `${result[index].node}:/${item.path_display}`,
+                        // location: `${result[index].node}:/${item.metadata.path_display}`,
                         email: result[index].email,
                         ...item.metadata
                     });
@@ -348,7 +349,7 @@ async function search(query, pathId = null, printable = true) {
                         accessToken: result[index].login_password,
                         node: result[index].node,
                         type: result[index].type,
-                        location: `${result[index].node}:/${item.metadata.path_display}`,
+                        location: `${result[index].node}:/${item.path_display}`,
                         email: result[index].email,
                         ...item.metadata
                     });
@@ -362,7 +363,8 @@ async function search(query, pathId = null, printable = true) {
     matchResults = _.flatten(matchResults);
     if (pathId) {
         matchResults = matchResults.filter(item => {
-            return (transformID(item.id) === pathId);
+            // return (transformID(item.id) === pathId);
+            return (JSON.stringify(item).toLowerCase().includes(pathId.toLowerCase()));
         });
     }
     if (printable) {

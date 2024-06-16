@@ -1,0 +1,166 @@
+// https://app.koofr.net/developers
+// https://koofr.eu/help/linking-koofr-with-desktops/how-to-generate-an-application-specific-password-in-koofr/
+// https://koofr.github.io/node-koofr/
+
+const path = require('path');
+const fs = require('fs');
+const { cloneDeep, get } = require('lodash');
+const { STORAGE_KIND } = require('./constants');
+const { getAccountSchema } = require('./schema');
+const { megabytesToGB, sizeRange } = require('./common');
+const Koofr = require('./KoofrExtended');
+
+const IS_DEBUG = false;
+
+const koofrAuthenticate = async (email, password) => {
+  const client = new Koofr('https://app.koofr.net');
+  await client.authenticate(email, password);
+  return client;
+};
+
+const listSharedLinks = async (client, mountId, path) => {
+  try {
+    const links = await client.linksList(mountId, path);
+    return links;
+  } catch (err) {
+    throw err;
+  }
+};
+
+const transformID = (id) => {
+  if (!id.includes(':')) return id;
+  let counter = 0;
+  let response = id.split(':')[1].toLowerCase().replace('pc_', '').replace('_', '').replace('-', '');
+  response = response.split('');
+  const result = [];
+  for (let index = 0; index < response.length; index++) {
+    const char = response[index];
+    if (char === 'a') {
+      const charNext = response[(index + 1) % response.length];
+      if (charNext === 'a') {
+        counter++;
+      } else {
+        result.push(`${char}${counter}`);
+      }
+    } else {
+      result.push(char);
+    }
+  }
+  return result.join('');
+};
+
+const getFileLink = async (client, mountId, path) => {
+  try {
+    const link = await client.linksCreate(mountId, path, { writable: false });
+    return link;
+  } catch (err) {
+    if (err.response && err.response.data && err.response.data.error === 'linkAlreadyExists') {
+      return listSharedLinks(client, mountId, path);
+    }
+    throw err;
+  }
+};
+
+const uploadFile = async ({ sourceFilePath, destinationPath, email, password }) => {
+  if (!fs.existsSync(sourceFilePath)) {
+    console.log(`\nFile: ${sourceFilePath} does not exist. Please provide a valid file path.\n`.red);
+    return;
+  }
+
+  const client = await koofrAuthenticate(email, password);
+  const mounts = await client.mounts();
+  const mountId = mounts[0].id;
+
+  try {
+    const result = await client.filesUpload(mountId, destinationPath, fs.createReadStream(sourceFilePath));
+    console.log(result);
+  } catch (err) {
+    console.error(err);
+  }
+};
+
+const downloadFile = async (remotePath, email, password) => {
+  const client = await koofrAuthenticate(email, password);
+  const mounts = await client.mounts();
+  const mountId = mounts[0].id;
+  const filename = path.basename(remotePath);
+
+  try {
+    const stream = fs.createWriteStream(`./${filename}`);
+    await client.filesDownload(mountId, remotePath, stream);
+    return `./${filename}`;
+  } catch (err) {
+    throw err;
+  }
+};
+
+const getAccount = async (email, password) => {
+  const client = await koofrAuthenticate(email, password);
+
+  try {
+    const mounts = await client.mounts();
+    const accountInfo = mounts[0];
+
+    if (IS_DEBUG) {
+      console.log(accountInfo);
+    }
+
+    const allocated = accountInfo.spaceTotal;
+    const used = accountInfo.spaceUsed;
+
+    const schema = cloneDeep(getAccountSchema);
+    schema.account_id = accountInfo.id;
+    schema.kind = STORAGE_KIND.KOOFR;
+    schema.size = sizeRange(megabytesToGB(allocated));
+    schema.name.given = accountInfo.users[0].name;
+    schema.name.surname = accountInfo.users[0].name;
+    schema.name.familiar = accountInfo.users[0].email;
+    schema.name.display = `${accountInfo.users[0].name}`;
+    schema.name.abbreviated = `${accountInfo.users[0].name.charAt(0)}${accountInfo.users[0].name.charAt(1)}`;
+    schema.email = accountInfo.users[0].name;
+    schema.email_verified = true;
+    schema.disabled = false;
+    schema.referral_link = '';
+    schema.is_paired = false;
+    schema.account_type = '';
+    schema.root_info = {};
+
+    schema.storage.used = used;
+    schema.storage.allocation.allocated = allocated;
+    schema.allocated = allocated;
+    schema.used = used;
+    schema.storageInGB.allocated = megabytesToGB(allocated);
+    schema.storageInGB.used = megabytesToGB(used);
+    console.log('schema', schema);
+    return schema;
+  } catch (err) {
+    throw err;
+  }
+};
+
+const searchFile = async (email, password, query) => {
+  const client = await koofrAuthenticate(email, password);
+  const mounts = await client.mounts();
+  const mountId = mounts[0].id;
+
+  try {
+    const result = await client.searchFiles(mountId, query, { limit: 100 });
+    console.log('result', result);
+    return result;
+  } catch (err) {
+    throw err;
+  }
+};
+
+module.exports = {
+  transformID,
+  listSharedLinks,
+  getFileLink,
+  uploadFile,
+  downloadFile,
+  getAccount,
+  searchFile
+};
+
+// searchFile('troy_5434@aol.com', 'h3fv0pkygmjmj775', 'doc');
+getAccount('troy_5434@aol.com', 'h3fv0pkygmjmj775');

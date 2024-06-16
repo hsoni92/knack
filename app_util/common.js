@@ -358,6 +358,11 @@ module.exports = {
     const gb = bytes / Math.pow(1024, 3);
     return parseFloat(gb.toFixed(2));
   },
+  megabytesToGB: (megabytes) => {
+    const bytes = megabytes * Math.pow(1024, 2); // Convert megabytes to bytes
+    const gb = bytes / Math.pow(1024, 3); // Convert bytes to gigabytes
+    return parseFloat(gb.toFixed(2)); // Return the result with two decimal places
+  },
   sizeRange(input) {
     if (input > 49.0) return 'XXL';
     if (input > 19.9) return 'XL';
