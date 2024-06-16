@@ -51,9 +51,6 @@ const getFileLink = async (email, password, mountId, path) => {
     const link = await client.linksCreate(mountId, path);
     return get(link, 'url');
   } catch (err) {
-    if (err.response && err.response.data && err.response.data.error === 'linkAlreadyExists') {
-      return listSharedLinks(client, mountId, path);
-    }
     throw err;
   }
 };
@@ -184,7 +181,7 @@ module.exports = {
   searchFile
 };
 
-getFileLink('troy_5434@aol.com', 'h3fv0pkygmjmj775', '6bb69bca-9c17-4d27-b921-7534346f42c7', '/temp/cluster0.g2jr6cb.mongodb.net-mongodb-4.4.23-2024-06-15-19-22-52.json');
+// getFileLink('troy_5434@aol.com', 'h3fv0pkygmjmj775', '6bb69bca-9c17-4d27-b921-7534346f42c7', '/temp/cluster0.g2jr6cb.mongodb.net-mongodb-4.4.23-2024-06-15-19-22-52.json');
 // listSharedLinks('troy_5434@aol.com', 'h3fv0pkygmjmj775');
 // searchFile('troy_5434@aol.com', 'h3fv0pkygmjmj775', '.23-2023-09-13-05-16-47');
 // getAccount('troy_5434@aol.com', 'h3fv0pkygmjmj775');
