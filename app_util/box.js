@@ -1,3 +1,4 @@
+https://github.com/box/box-typescript-sdk-gen
 const BoxSDK = require('box-node-sdk');
 
 const getAccount = async () => {

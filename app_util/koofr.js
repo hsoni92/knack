@@ -1,4 +1,5 @@
 // https://app.koofr.net/developers
+// https://app.koofr.net/developers/api
 // https://koofr.eu/help/linking-koofr-with-desktops/how-to-generate-an-application-specific-password-in-koofr/
 // https://koofr.github.io/node-koofr/
 
@@ -38,7 +39,7 @@ const listSharedLinks = async (email, password) => {
   }
 };
 
-const getFileLink = async (email, password, mountId, path) => {
+const getFileLink = async (email, password, path) => {
   try {
     const client = await koofrAuthenticate(email, password);
     const mounts = await client.mounts();
@@ -46,16 +47,16 @@ const getFileLink = async (email, password, mountId, path) => {
     const existingLinks = get(response, 'links', []);
     const foundLink = existingLinks.find(item => item.path.toLowerCase() === path.toLowerCase());
     if (foundLink) {
-      return get(foundLink, '[0].url');
+      return get(foundLink, 'url');
     }
-    const link = await client.linksCreate(mountId, path);
+    const link = await client.linksCreate(mounts[0].id, path);
     return get(link, 'url');
   } catch (err) {
     throw err;
   }
 };
 
-const uploadFile = async ({ sourceFilePath, destinationPath, email, password }) => {
+const uploadFile = async ({ sourceFilePath, email, password }) => {
   if (!fs.existsSync(sourceFilePath)) {
     console.log(`\nFile: ${sourceFilePath} does not exist. Please provide a valid file path.\n`.red);
     return;
@@ -66,8 +67,9 @@ const uploadFile = async ({ sourceFilePath, destinationPath, email, password }) 
   const mountId = mounts[0].id;
 
   try {
-    const result = await client.filesUpload(mountId, destinationPath, fs.createReadStream(sourceFilePath));
-    console.log(result);
+    const fileName = path.basename(sourceFilePath);
+    const result = await client.filesUpload(mountId, sourceFilePath, fileName);
+    console.log('result', fileName, result);
   } catch (err) {
     console.error(err);
   }
@@ -151,6 +153,7 @@ const searchFile = async (email, password, query) => {
     filteredResults = filteredResults.map((file) => {
       const schema = cloneDeep(getMatchesSchema);
       schema.id = hash(file.path);
+      schema.mountId = mountId;
       schema.name = file.name;
       schema.client_modified = file.modified;
       schema.server_modified = file.modified;
@@ -181,7 +184,15 @@ module.exports = {
   searchFile
 };
 
-// getFileLink('troy_5434@aol.com', 'h3fv0pkygmjmj775', '6bb69bca-9c17-4d27-b921-7534346f42c7', '/temp/cluster0.g2jr6cb.mongodb.net-mongodb-4.4.23-2024-06-15-19-22-52.json');
-// listSharedLinks('troy_5434@aol.com', 'h3fv0pkygmjmj775');
-// searchFile('troy_5434@aol.com', 'h3fv0pkygmjmj775', '.23-2023-09-13-05-16-47');
-// getAccount('troy_5434@aol.com', 'h3fv0pkygmjmj775');
+(async () => {
+  // uploadFile({
+  //     sourceFilePath: '/Users/himanshu.soni/Documents/hsoni.email_nodes.json',
+  //     email: 'troy_5434@aol.com',
+  //     password: 'h3fv0pkygmjmj775'
+  // });
+  // const response = await getFileLink('troy_5434@aol.com', 'h3fv0pkygmjmj775', '/temp/cluster0.g2jr6cb.mongodb.net-mongodb-4.4.23-2024-06-15-19-22-52.json');
+  // const response = await listSharedLinks('troy_5434@aol.com', 'h3fv0pkygmjmj775');
+  const response = searchFile('troy_5434@aol.com', 'h3fv0pkygmjmj775', '.23-2023-09-13-05-16-47');
+  // const response = getAccount('troy_5434@aol.com', 'h3fv0pkygmjmj775');
+  // console.log('response', response);
+})();

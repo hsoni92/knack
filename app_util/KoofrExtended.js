@@ -1,4 +1,7 @@
 const Koofr = require('koofr');
+const fs = require('fs');
+const FormData = require('form-data');
+
 const { isString } = require('lodash');
 
 class KoofrExtended extends Koofr {
@@ -63,6 +66,49 @@ class KoofrExtended extends Koofr {
       .catch((err) => {
         console.error(err);
       });
+  };
+
+  // Function to upload a file
+  filesUpload(mountId, filePath, filename, options = {}) {
+    const url = `/api/v2.1/mounts/${mountId}/files/put`;
+
+    // Example headers based on your curl request
+    const headers = {
+      'accept': 'application/json; charset=utf-8',
+      'content-type': `multipart/form-data; boundary=${FormData.DEFAULT_BOUNDARY}`, // Use form-data boundary
+    };
+
+    // Create FormData object
+    const formData = new FormData();
+    formData.append('file', fs.createReadStream(filePath), { filename });
+
+    // Append additional form fields
+    formData.append('path', options.path || '/');
+    formData.append('info', options.info || true);
+    formData.append('overwrite', options.overwrite || false);
+    formData.append('overwriteIfModified', options.overwriteIfModified || 0);
+    formData.append('overwriteIfSize', options.overwriteIfSize || 0);
+    formData.append('overwriteIfHash', options.overwriteIfHash || '');
+    formData.append('overwriteIgnoreNonexistent', options.overwriteIgnoreNonexistent || false);
+    formData.append('autorename', options.autorename || false);
+    formData.append('modified', options.modified || Date.now());
+    formData.append('tags', options.tags || '');
+
+    // Assuming `this.request` method handles HTTP requests similarly to Axios or Fetch API
+    return this.request('POST', url, {
+      headers: formData.getHeaders(), // Get headers from FormData object
+      body: formData, // Pass FormData object as the body
+    })
+    .then((res) => {
+      if (![200, 201].includes(res.statusCode)) {
+        throw new Error(`Failed to upload file: ${res.body}`);
+      }
+      return res.json(); // Adjust based on API response format
+    })
+    .catch((err) => {
+      console.error('Error uploading file:', err);
+      throw err;
+    });
   }
 }
 

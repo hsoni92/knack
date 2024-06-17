@@ -41,6 +41,11 @@ const {
     getFileLink: getFileLinkMega
 } = require('./mega.js');
 const {
+    getAccount: getAccountKoofr,
+    searchFile: searchFileKoofr,
+    getFileLink: getFileLinkKoofr
+} = require('./koofr.js');
+const {
     getAccount: getAccountPCloud
 } = require('./pcloud.js');
 const {
@@ -148,6 +153,9 @@ async function node_data(node) {
             if (result[index].type === STORAGE_KIND.MEGA) {
                 nodeData = await getAccountMega(result[index].email, result[index].login_password);
             }
+            if (result[index].type === STORAGE_KIND.KOOFR) {
+                nodeData = await getAccountKoofr(result[index].email, result[index].login_password);
+            }
             if (result[index].type === STORAGE_KIND.PCLOUD) {
                 promises.push(getAccountPCloud(result[index].email, result[index].login_password));
             }
@@ -205,6 +213,9 @@ async function cluster_data(enableConsole=true) {
         }
         if (result[index].type === STORAGE_KIND.MEGA) {
             promises.push(getAccountMega(result[index].email, result[index].login_password));
+        }
+        if (result[index].type === STORAGE_KIND.KOOFR) {
+            promises.push(getAccountKoofr(result[index].email, result[index].login_password));
         }
         if (result[index].type === STORAGE_KIND.PCLOUD) {
             promises.push(getAccountPCloud(result[index].email, result[index].login_password));
@@ -317,6 +328,9 @@ async function search(query, pathId = null, printable = true) {
         if (result[index].type === STORAGE_KIND.MEGA) {
             promises.push(searchFileMega(result[index].email, result[index].login_password, query));
         }
+        if (result[index].type === STORAGE_KIND.KOOFR) {
+            promises.push(searchFileKoofr(result[index].email, result[index].login_password, query));
+        }
     }
     promises = await Promise.allSettled(promises);
     let matchResults = promises.map((promise, index) => {
@@ -345,6 +359,16 @@ async function search(query, pathId = null, printable = true) {
                     });
                 }
                 if (result[index].type === STORAGE_KIND.MEGA) {
+                    Object.assign(item, {
+                        accessToken: result[index].login_password,
+                        node: result[index].node,
+                        type: result[index].type,
+                        location: `${result[index].node}:/${item.path_display}`,
+                        email: result[index].email,
+                        ...item.metadata
+                    });
+                }
+                if (result[index].type === STORAGE_KIND.KOOFR) {
                     Object.assign(item, {
                         accessToken: result[index].login_password,
                         node: result[index].node,
@@ -437,6 +461,12 @@ async function shareLink(query, pathId, printable = true) {
             }
             if (results[0].type === STORAGE_KIND.MEGA) {
                 link = await getFileLinkMega(results[0].email, results[0].accessToken, results[0].id);
+                if (printable) {
+                    console.log(`[${fonts.text(results[0].node, 'GREEN')}] ${results[0].path_display} ${fonts.text(getReadableFileSize(results[0].size), 'GREEN')}    ${fonts.text(transformID(results[0].id), 'GRAY')} ${hyperlinker(`Download`, link)}`);
+                }
+            }
+            if (results[0].type === STORAGE_KIND.KOOFR) {
+                link = await getFileLinkKoofr(results[0].email, results[0].accessToken, results[0].path);
                 if (printable) {
                     console.log(`[${fonts.text(results[0].node, 'GREEN')}] ${results[0].path_display} ${fonts.text(getReadableFileSize(results[0].size), 'GREEN')}    ${fonts.text(transformID(results[0].id), 'GRAY')} ${hyperlinker(`Download`, link)}`);
                 }
