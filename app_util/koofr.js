@@ -184,15 +184,15 @@ module.exports = {
   searchFile
 };
 
-(async () => {
-  // uploadFile({
-  //     sourceFilePath: '/Users/himanshu.soni/Documents/hsoni.email_nodes.json',
-  //     email: 'troy_5434@aol.com',
-  //     password: 'h3fv0pkygmjmj775'
-  // });
-  // const response = await getFileLink('troy_5434@aol.com', 'h3fv0pkygmjmj775', '/temp/cluster0.g2jr6cb.mongodb.net-mongodb-4.4.23-2024-06-15-19-22-52.json');
-  // const response = await listSharedLinks('troy_5434@aol.com', 'h3fv0pkygmjmj775');
-  const response = searchFile('troy_5434@aol.com', 'h3fv0pkygmjmj775', '.23-2023-09-13-05-16-47');
-  // const response = getAccount('troy_5434@aol.com', 'h3fv0pkygmjmj775');
-  // console.log('response', response);
-})();
+// (async () => {
+//   // uploadFile({
+//   //     sourceFilePath: '/Users/himanshu.soni/Documents/hsoni.email_nodes.json',
+//   //     email: 'troy_5434@aol.com',
+//   //     password: 'h3fv0pkygmjmj775'
+//   // });
+//   // const response = await getFileLink('troy_5434@aol.com', 'h3fv0pkygmjmj775', '/temp/cluster0.g2jr6cb.mongodb.net-mongodb-4.4.23-2024-06-15-19-22-52.json');
+//   // const response = await listSharedLinks('troy_5434@aol.com', 'h3fv0pkygmjmj775');
+//   // const response = await searchFile('troy_5434@aol.com', 'r4rrcfkwycheuo3v', '.23-2023-09-13-05-16-47');
+//   const response = getAccount('troy_5434@aol.com', 'h3fv0pkygmjmj775');
+//   console.log('response', response);
+// })();

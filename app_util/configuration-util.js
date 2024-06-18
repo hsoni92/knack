@@ -26,9 +26,23 @@ function terminate(silent = false) {
 }
 
 const initUserConfig = async () => {
+    const schema = {
+        properties: {
+            username: {
+                description: 'Username',
+                required: true
+            },
+            password: {
+                description: 'Password',
+                hidden: true,
+                replace: '*',
+                required: true
+            }
+        }
+    };
     prompt.start();
     console.log('\n\nLogin to initialise configuration:\n');
-    const {username, password} = await prompt.get(['username', 'password']);
+    const {username, password} = await prompt.get(schema);
     const userEmail = ensureEmailSuffix(username);
     const user = await login(userEmail, password);
     if (isNil(user)) {
@@ -81,9 +95,22 @@ const autoInitUserConfig = async () => {
 }
 
 const createNewUser = async () => {
+    const schema = {
+        properties: {
+            username: {
+                description: 'Username',
+                required: true
+            },
+            password: {
+                description: 'Password',
+                hidden: true,
+                replace: '*',
+                required: true
+            }
+        }
+    };
     prompt.start();
-    console.log('\n\nCreate a new user:\n');
-    const {username, password} = await prompt.get(['username', 'password']);
+    const {username, password} = await prompt.get(schema);
     const userEmail = ensureEmailSuffix(username);
     await createUser(userEmail, password);
     const user = await login(userEmail, password);
@@ -96,10 +123,27 @@ const createNewUser = async () => {
     }
 }
 const updateExistingUser = async () => {
+    const schema = {
+        properties: {
+            username: {
+                description: 'Username',
+                required: true
+            },
+            password: {
+                description: 'Password',
+                hidden: true,
+                replace: '*',
+                required: true
+            },
+            data: {
+                description: 'Confguration (JSON)',
+                required: false
+            }
+        }
+    };
     let isSuccess = false;
     prompt.start();
-    console.log('\n\Update user:\n');
-    const {username, password, data} = await prompt.get(['username', 'password', 'data']);
+    const {username, password, data} = await prompt.get(schema);
     const userEmail = ensureEmailSuffix(username);
     if (!isValidJSON(data)) {
         console.error('Invalid Json data object');
@@ -122,17 +166,33 @@ const updateExistingUser = async () => {
 }
 
 const getUser = async () => {
+    const schema = {
+        properties: {
+            username: {
+                description: 'Username',
+                required: true
+            },
+            password: {
+                description: 'Password',
+                hidden: true,
+                replace: '*',
+                required: true
+            }
+        }
+    };
     prompt.start();
-    console.log('\n\Fetch user:\n');
-    const { username, password } = await prompt.get(['username', 'password']);
+    const { username, password } = await prompt.get(schema);
     const userEmail = ensureEmailSuffix(username);
     try {
         const user = await login(userEmail, password);
+        if (isNil(user)) {
+            throw('Login error');
+        }
         const userData = get(user, 'userData', {});
         console.log('username:', userEmail);
         console.log('data:', JSON.stringify(userData), '\n');
     } catch (err) {
-        console.error(`No User: ${userEmail}`);
+        console.error(`User not found, ${userEmail}`);
     }
 }
 
@@ -144,7 +204,7 @@ const getUser = async () => {
         'login',
         'autologin',
         'update',
-        'getuser',
+        'get',
     ];
     const validInputStr = valid_inputs.join("\n");
     if (nargs === 0) {
