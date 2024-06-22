@@ -1,4 +1,3 @@
-require('./setupFetch');
 const { extend, get } = require('lodash');
 const {
   encryptJSON,
@@ -99,7 +98,11 @@ module.exports = {
       console.log('No prompt provided.')
       return null;
     }
-
+    const fetchModule = await import('node-fetch');
+    global.fetch = fetchModule.default;
+    global.Headers = fetchModule.Headers;
+    global.Request = fetchModule.Request;
+    global.Response = fetchModule.Response;
     try {
       const model = getGenerativeModel(vertexAI, { model: "gemini-1.5-flash" });
       const result = await model.generateContent(prompt);
