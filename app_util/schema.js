@@ -78,7 +78,7 @@ const nameObjectFormatter = (name) => {
         display: capitalizeWords(name),
         abbreviated: `${parts[0].toUpperCase()[0]}${parts[1].toUpperCase()[0]}`
     }
-}
+};
 
 module.exports = {
     nameObjectFormatter,

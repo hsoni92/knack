@@ -702,3 +702,11 @@ function jarvis() {
   node $RC_DIR/app_util/cli-middleware.js "jarvis"
 }
 # END
+
+function psource() {
+  if [ ! -d "./venv" ]; then
+    python3 -m venv ./venv
+  fi
+  source ./venv/bin/activate
+}
+#END

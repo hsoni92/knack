@@ -179,6 +179,9 @@ async function node_data(node) {
     specPrinter('Email Password', dbData, 'email_password');
     specPrinter('Enabled', dbData, 'isEnabled');
     specPrinter('Login Password', dbData, 'login_password');
+    if (_.get(dbData, 'type') === STORAGE_KIND.DROPBOX) {
+        specPrinter('AccessToken', dbData, 'accessToken');
+    }
     return dbData;
 }
 

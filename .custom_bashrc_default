@@ -291,7 +291,7 @@ Git Credentials Store: ~/.git-credentials Content:"
     then
       mkdir -p ${arrNTNXPaths[i]}
     fi
-  
+
     if [[ -d "${arrNTNXPaths[i]}" ]]
     then
       echo "NTNX Dir: ${arrNTNXPaths[i]} created successfully"
