@@ -1,23 +1,23 @@
-const MongoConnect = require('./mongodb.js');
-const {
+import MongoConnect from './mongodb.js';
+import {
     getFormattedTimestamp,
     tableRender,
     statusIcon,
     getRandomNumber,
-    hash
-} = require('./common.js');
-const fs = require('fs');
-const { get, isNil } = require('lodash');
-const path = require('path');
-const {
-    push_file,
-} = require('./artemis-util.js');
-const {
+    hash,
+    config,
+    paths,
+} from './common.js';
+import fs from 'fs';
+import { get, isNil } from 'lodash-es';
+import path from 'path';
+import { push_file } from './artemis-util.js';
+import {
     isContainerServiceUp,
     createContainer,
     getContainerStats,
     listContainers
-} = require('./docker-util.js');
+} from './docker-util.js';
 
 const columnsLayout = {
     columns: [
@@ -47,16 +47,6 @@ const columnsLayout = {
         }
     ]
 };
-
-const currentDirectory = __dirname;
-const config_filepath = path.join(currentDirectory, '../local-config.json');
-let config = {};
-try {
-    config = require(config_filepath);
-} catch {
-    console.log(`config file not found. Path: ${config_filepath}`);
-}
-
 
 const listDatabases = async (silent = false) => {
     const tableData = [];
@@ -142,8 +132,8 @@ const backupMongoDBFile = async (filenamePrefix = '', uri = null) => {
         throw new Error(`Not a valid URI: ${null}`);
     }
     const filePath = path.join(
-        currentDirectory,
-        `../file_storage/temp/${filenamePrefix}mongodb-4.4.23-${getFormattedTimestamp()}.json`);
+        paths.file_storage,
+        `/temp/${filenamePrefix}mongodb-4.4.23-${getFormattedTimestamp()}.json`);
     const artemisMongodb = new MongoConnect('admin', '', uri);
     const jsonData = await artemisMongodb.backupData();
     await artemisMongodb.cleanup();
@@ -184,7 +174,7 @@ const restoreMongoDBFromFile = async (filePath = null, uri = null) => {
     }
 }
 
-module.exports = {
+export {
     restoreMongoDBFromFile,
     backupMongoDBFile,
     deploy_mongodb,

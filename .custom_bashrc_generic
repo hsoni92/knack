@@ -585,6 +585,11 @@ function git-reset() {
 }
 #END
 
+function git-resolve-theirs() {
+  git checkout --theirs -- "$1"
+  git add "$1"
+}
+
 function git-prune-deleted() {
   git fetch -p && for branch in $(git for-each-ref --format '%(refname) %(upstream:track)' refs/heads | awk '$2 == "[gone]" {sub("refs/heads/", "", $1); print $1}'); do git branch -D $branch; done
 }
@@ -665,6 +670,7 @@ function port-kill() {
 function docker-info() {
   docker info
   sudo lsof -U | grep docker
+  docker system df
 }
 #END
 
@@ -679,17 +685,21 @@ function docker-exec() {
 }
 #END
 
-function docker-cleanup() {
-  IMG_ID=$(docker ps -a --filter "name=$1" --format "{{.Image}}")
-  echo "removing container: $IMG_ID"
-  docker stop $1; docker rm $1;
-  echo "removing image linked: $IMG_ID"
-  docker image rm $IMG_ID
+function docker-compose-stop() {
+  docker ps -q --filter "label=com.docker.compose.project" | xargs docker stop
+  docker ps -aq --filter "label=com.docker.compose.project" | xargs docker rm -f
 }
 # END
 
-function docker-info() {
-  docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$1"
+function docker-prune() {
+  docker system df
+  echo -n "Proceed with pruning unused Docker resources? (y/N): "
+  read confirm
+  if [[ "$confirm" =~ ^[Yy]$ ]]; then
+    docker system prune -a --volumes
+  else
+    echo "Prune cancelled."
+  fi
 }
 # END
 
@@ -700,6 +710,17 @@ function nyx() {
 
 function jarvis() {
   node $RC_DIR/app_util/cli-middleware.js "jarvis"
+}
+# END
+
+function hostmanager() {
+  node $RC_DIR/app_util/cli-middleware.js list
+}
+# END
+
+
+function discord() {
+  node $RC_DIR/app_util/cli-middleware.js discord.test
 }
 # END
 

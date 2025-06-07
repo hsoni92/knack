@@ -476,9 +476,12 @@ function main-npm-setup() {
 function main-clone() {
   wait_ntnx_remote
   echo "cloning $NUTANIX_BACKBONE_REPO_NAME.git repo"
-  git clone https://fetch-gerrit.dyn.nutanix.com/a/$NUTANIX_BACKBONE_REPO_NAME
-  cd $NUTANIX_BACKBONE_REPO_NAME
-  git remote set-url --push origin https://gerrit.eng.nutanix.com/a/$NUTANIX_BACKBONE_REPO_NAME
+  git clone "https://$GERRIT_USERNAME@nugerrit.ntnxdpro.com/a/prismui" && (cd "prismui" && gitdir=$(git rev-parse --git-dir);
+  curl -o ${gitdir}/hooks/commit-msg https://nugerrit.ntnxdpro.com/tools/hooks/commit-msg;
+  chmod +x ${gitdir}/hooks/commit-msg)
+  # git clone https://fetch-gerrit.dyn.nutanix.com/a/$NUTANIX_BACKBONE_REPO_NAME
+  # cd $NUTANIX_BACKBONE_REPO_NAME
+  # git remote set-url --push origin https://gerrit.eng.nutanix.com/a/$NUTANIX_BACKBONE_REPO_NAME
   git checkout prismui-master
 }
 #END
@@ -624,7 +627,7 @@ function main-pc-config() {
     //-------------
     var env = {
       app: {
-        proxyHost: '10.15.18.106',
+        proxyHost: '127.0.0.1',
         userName: 'admin',
         userPass: 'Nutanix.123'
       }
@@ -695,19 +698,13 @@ function main-pe-config(){
 //-------------
 var env = {
   app: {
-    proxyHost: 'stark-c3',
+    proxyHost: '127.0.0.1',
     userName: 'admin',
     userPass: 'Nutanix.123'
   }
 };
 module.exports = env;"
   echo "$config_text" > prism/front_end_development/dev_server/my_local_config.js
-}
-#END
-
-function main-pe-config() {
-  main-nav
-  code  prism/front_end_development/dev_server/my_local_config.js
 }
 #END
 
@@ -1166,7 +1163,7 @@ function gerrit-push() {
     branch_name=${branch_name##refs/heads/}
     branch_name=${branch_name:-HEAD}
     eval $(_has_not_subtring "$branch_name" "HEAD" "The branch is detached with FETCH HEAD. gerrit-push command needs a branch to push.")
-    
+
     _echo_yellow "Pushing gerrit change to branch: $branch_name"
     git commit --amend --no-edit
     _echo_yellow "git push origin HEAD:refs/for/$branch_name"
@@ -1214,7 +1211,7 @@ function gerrit-new-push() {
     fi
   fi
   _echo_yellow "Gerrit New CR with base branch: $branch_name"
-  gitdir=$(git rev-parse --git-dir); scp -p -P 29418 $GERRIT_USERNAME@gerrit.eng.nutanix.com:hooks/commit-msg ${gitdir}/hooks/
+  gitdir=$(git rev-parse --git-dir); scp -p -P 29418 $GERRIT_USERNAME@nugerrit.ntnxdpro.com:hooks/commit-msg ${gitdir}/hooks/
   git commit --amend --no-edit
   git push origin HEAD:refs/for/$branch_name
 }
@@ -1366,7 +1363,7 @@ function cluster() {
 function valid_ip()
 {
     local ip=$1
- 
+
     if expr "$ip" : '[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*$' >/dev/null; then
         for i in 1 2 3 4; do
             if [ $(echo "$ip" | cut -d. -f$i) -gt 255 ]; then
@@ -1412,6 +1409,27 @@ function nlogin() {
   fi
 }
 #END
+
+function ntnx-jumphost () {
+  ssh -i ~/Downloads/nutanix ubuntu@$1
+}
+
+function ntnx-jumphost-pf () {
+  # $1 Jumpt Host IP
+  # $2 PC IP
+  # $3: Optional username (defaults to 'ubuntu')
+  local username=${3:-ubuntu}
+  ssh -i ~/Downloads/nutanix -L 9440:$2:9440 $username@$1
+}
+
+function ntnx-jumphost-scp () {
+  # $1: Jump Host IP
+  # $2: PC IP
+  # $3: Optional username (defaults to 'ubuntu')
+  local username=${3:-ubuntu}
+  scp -i ~/Downloads/nutanix $1 $username@$2:/home/$username
+}
+
 
 function ntnx-util() {
   node $RC_DIR/app_util/ntnx-util.js "$@"

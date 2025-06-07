@@ -1,12 +1,11 @@
-const { isHostReachable, fonts, getRandomNumber } = require('./common.js');
-const path = require('path');
-const uuid4 = require('uuid4');
-const prompt = require('prompt-sync')();
-const { get, isNil } = require('lodash');
-const {
-    genAI,
-} = require('./firebase.js');
-const {
+import { isHostReachable, fonts, paths } from './common.js';
+import path from 'path';
+import { v4 as uuid4 } from 'uuid';
+import promptSync from 'prompt-sync';
+const prompt = promptSync();
+import { get, isNil } from 'lodash-es';
+import { genAI } from './firebase.js';
+import {
     push_file,
     cluster_data,
     cluster_status,
@@ -15,15 +14,16 @@ const {
     shareLink,
     downloadFile,
     param_validation
-} = require('./artemis-util.js');
-const {
+} from './artemis-util.js';
+import {
     backupMongoDBFile,
     restoreMongoDBFromFile,
     listDatabases,
     deploy_mongodb
-} = require('./db-util.js');
+} from './db-util.js';
+import { promptSequenceAddHost } from './hostmanager.js';
+import DiscordBot from './discord.js';
 const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please check your internet connection.`;
-const currentDirectory = __dirname;
 
 (async function arg_parser() {
     let pathPattern = '';
@@ -47,6 +47,7 @@ const currentDirectory = __dirname;
         'db.backup',
         'db.restore',
         'db.deploy',
+        'host.add',
         'jarvis',
     ];
 
@@ -57,9 +58,9 @@ const currentDirectory = __dirname;
         return;
     };
 
-    command = largs[0];
+    let command = largs[0];
     largs.shift();
-    params = largs;
+    let params = largs;
 
     const funcMap = {
         get: async () => {
@@ -99,7 +100,7 @@ const currentDirectory = __dirname;
             param_validation([query], ["Query"]);
             await search(query, pathId);
         },
-        'db.deploy': async = async () => {
+        'db.deploy':  async () => {
             const result = await deploy_mongodb();
             console.log(result);
         },
@@ -128,13 +129,19 @@ const currentDirectory = __dirname;
             }
             const tempid = uuid4();
             const savePath = path.join(
-                currentDirectory,
-                `../file_storage/temp/temp-${tempid}.json`);
+                paths.file_storage,
+                `/temp/temp-${tempid}.json`);
             await downloadFile(query, idx, savePath);
             await restoreMongoDBFromFile(savePath, uri);
         },
         'db.list': async () => {
             await listDatabases();
+        },
+        'host.add': async () => {
+            promptSequenceAddHost();
+        },
+        'discord.test': async () => {
+            const dbot = new DiscordBot();
         },
         jarvis: async () => {
             const query = prompt('Prompt: ');
@@ -142,7 +149,8 @@ const currentDirectory = __dirname;
         }
     }
     try {
-        funcMap[command]();
+        await funcMap[command]();
+        process.exit(0);
     } catch (error) {
         console.error(`Command: '${command}' is not supported.`);
     }

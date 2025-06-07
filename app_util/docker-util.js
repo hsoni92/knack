@@ -1,5 +1,5 @@
-const Docker = require('dockerode');
-const { get, isNil } = require('lodash');
+import Docker from 'dockerode';
+import { get, isNil } from 'lodash-es';
 // https://www.npmjs.com/package/dockerode
 // https://docs.docker.com/engine/api/v1.37/#tag/Container/operation/ContainerCreate
 // https://docs.docker.com/engine/api/v1.37/#tag/Container/operation/ContainerStart
@@ -125,7 +125,7 @@ const listImages = async () => {
     }
 };
 
-module.exports = {
+export {
     isContainerServiceUp,
     createContainer,
     updateContainer,

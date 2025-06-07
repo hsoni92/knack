@@ -3,19 +3,20 @@
  * https://googleapis.dev/nodejs/googleapis/latest/drive/index.html
  */
 
-const { google } = require("googleapis");
-var fs = require('fs');
-const { get, omit, cloneDeep } = require("lodash");
-const {
+import { google } from 'googleapis';
+import fs from 'fs';
+import { get, omit, cloneDeep } from 'lodash-es';
+
+import {
   getAccountSchema,
   getMatchesSchema
-} = require('./schema');
+} from './schema.js';
 
-const {
+import {
   csvToJSON,
   bytesToGB,
   sizeRange
-} = require('./common.js');
+} from './common.js';
 
 
 // Helper function to get all folders in the Google Drive account
@@ -245,7 +246,7 @@ class GDrive {
   }
 };
 
-module.exports = {
+export {
   GDrive,
   GSheet
 };

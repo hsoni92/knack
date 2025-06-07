@@ -9,5 +9,7 @@ config/mount_paths_saved
 data_record/*
 local-config.json
 app_util/node_modules
+app_util/filesystem/keys/*.*
+app_util/filesystem/jsondb/*.*
 file_storage/temp/*
 !file_storage/temp/.placeholder

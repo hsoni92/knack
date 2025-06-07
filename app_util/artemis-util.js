@@ -1,56 +1,57 @@
-const hyperlinker = require('hyperlinker');
-const path = require('path');
-const _ = require('lodash');
-const axios = require('axios');
-const fs = require('fs');
-const MongoConnect = require('./mongodb.js');
-const { STORAGE_KIND } = require('./constants');
+import hyperlinker from 'hyperlinker';
+import path from 'path';
+import _ from 'lodash';
+import axios from 'axios';
+import fs from 'fs';
+import MongoConnect from './mongodb.js';
+import { STORAGE_KIND } from './constants.js';
 
-const file_path = __filename;
-config_path = file_path.replace('app_util/artemis-util.js', 'local-config.json');
-let config = {};
-try {
-    config = require(config_path);
-} catch {
-    console.log(`config file not found. Path: ${config_path}`);
-}
+import {
+  fonts,
+  tableRender,
+  renderProgressMeter,
+  getReadableFileSize,
+  cacheResponse,
+  statusIcon,
+  retrieveCacheResponse,
+  config,
+} from './common.js';
+
+import {
+  uploadFile,
+  getFileLink,
+  transformID,
+  getAccount,
+  searchFile
+} from './dropbox.js';
+
+import {
+  getAccount as getAccountMega,
+  searchFile as searchFileMega,
+  getFileLink as getFileLinkMega
+} from './mega.js';
+
+import {
+  getAccount as getAccountKoofr,
+  searchFile as searchFileKoofr,
+  getFileLink as getFileLinkKoofr
+} from './koofr.js';
+
+import {
+  getAccount as getAccountPCloud
+} from './pcloud.js';
+
+import {
+  GDrive,
+} from './google-api.js';
+
+// Config loading
+
 const artemisdbURI = _.get(config, 'artemis.uri', '');
 const artemisDB = _.get(config, 'artemis.database', '');
 const artemisCollection = _.get(config, 'artemis.collection', '');
-const artemisMongodb = new MongoConnect(artemisDB, artemisCollection, artemisdbURI);
 
-const {
-    fonts,
-    tableRender,
-    renderProgressMeter,
-    getReadableFileSize,
-    cacheResponse,
-    statusIcon,
-    retrieveCacheResponse
-} = require('./common.js');
-const {
-    uploadFile,
-    getFileLink,
-    transformID,
-    getAccount,
-    searchFile
-} = require('./dropbox.js');
-const {
-    getAccount: getAccountMega,
-    searchFile: searchFileMega,
-    getFileLink: getFileLinkMega
-} = require('./mega.js');
-const {
-    getAccount: getAccountKoofr,
-    searchFile: searchFileKoofr,
-    getFileLink: getFileLinkKoofr
-} = require('./koofr.js');
-const {
-    getAccount: getAccountPCloud
-} = require('./pcloud.js');
-const {
-    GDrive,
-} = require('./google-api.js');
+const artemisMongodb = new MongoConnect(artemisDB, artemisCollection, artemisdbURI);
 
 function specPrinter(key, jsonObject, specPath) {
     console.log(fonts.text(`${key}:`), _.get(jsonObject, specPath, ''));
@@ -518,7 +519,7 @@ async function downloadFile(query, pathId = null, fileSavePath = null, printable
     }
 }
 
-module.exports = {
+export {
     push_file,
     node_data,
     cluster_data,

@@ -1,19 +1,19 @@
-const axios = require('axios');
+import axios from 'axios';
 // https://docs.pcloud.com/methods/folder/listfolder.html
 
-const { Storage, File, API } = require('megajs');
-const { cloneDeep, get, has } = require('lodash');
-const { STORAGE_KIND } = require('./constants');
-const {
-  getAccountSchema,
-  getMatchesSchema,
-  nameObjectFormatter
-} = require('./schema');
-const {
-  bytesToGB,
-  sizeRange,
-  getFileExtension
-} = require('./common');
+import { Storage, File, API } from 'megajs';
+import { cloneDeep, get, has } from 'lodash-es';
+import { STORAGE_KIND } from './constants.js';
+import {
+    getAccountSchema,
+    getMatchesSchema,
+    nameObjectFormatter
+} from './schema.js';
+import {
+    bytesToGB,
+    sizeRange,
+    getFileExtension
+} from './common.js';
 
 const searchFile = async (email, password, query) => {
     let filesList = [];
@@ -130,7 +130,7 @@ const getAccount = async (email, password) => {
     return schema;
 }
 
-module.exports = {
+export {
   searchFile,
   getAccount,
   getFileLink

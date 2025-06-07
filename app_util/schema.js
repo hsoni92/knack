@@ -1,5 +1,5 @@
 // https://docs.pcloud.com/sdks/javascript.html
-const { capitalizeWords } =  require('./common');
+import { capitalizeWords } from './common.js';
 
 const apiDataDropbox = {
     account_id: 'dbid:loremipsum',
@@ -80,60 +80,63 @@ const nameObjectFormatter = (name) => {
     }
 };
 
-module.exports = {
+export {
     nameObjectFormatter,
-    mocks: {
-        apiDataGdrive,
-        apiDataDropbox
+    apiDataGdrive,
+    apiDataDropbox,
+    getMatchesSchema,
+    getAccountSchema
+};
+
+// If you want to export the schema objects, define them here:
+const getMatchesSchema = {
+    match_type: { '.tag': 'filename' },
+    '.tag': 'file',
+    id: '<String>',
+    name: '<String>',
+    path_lower: '<String>',
+    path_display: '<String>',
+    fileExtension: '<String>',
+    client_modified: '<String>',
+    server_modified: '<String>',
+    rev: '<String>',
+    size: '<Int>',
+    is_downloadable: '<Bool>',
+    content_hash: '<String>'
+};
+
+const getAccountSchema = {
+    account_id: '<string>',
+    kind: '<string>',
+    name: {
+        given: '<string>',
+        surname: '<string>',
+        familiar: '<string>',
+        display: '<string>',
+        abbreviated: '<string>'
     },
-    getMatchesSchema: {
-        match_type: { '.tag': 'filename' },
-        '.tag': 'file',
-        id: '<String>',
-        name: '<String>',
-        path_lower: '<String>',
-        path_display: '<String>',
-        fileExtension: '<String>',
-        client_modified: '<String>',
-        server_modified: '<String>',
-        rev: '<String>',
-        size: '<Int>',
-        is_downloadable: '<Bool>',
-        content_hash: '<String>'
+    size: 'S',
+    email: '<string>',
+    email_verified: '<boolean>',
+    disabled: '<boolean>',
+    country: 'IN',
+    locale: 'en',
+    referral_link: '<string>',
+    is_paired: false,
+    account_type: { '.tag': 'basic' },
+    root_info: {
+        '.tag': 'user',
+        root_namespace_id: 0,
+        home_namespace_id: 0,
     },
-    getAccountSchema: {
-        account_id: '<string>',
-        kind: '<string>',
-        name: {
-            given: '<string>',
-            surname: '<string>',
-            familiar: '<string>',
-            display: '<string>',
-            abbreviated: '<string>'
-        },
-        size: 'S',
-        email: '<string>',
-        email_verified: '<boolean>',
-        disabled: '<boolean>',
-        country: 'IN',
-        locale: 'en',
-        referral_link: '<string>',
-        is_paired: false,
-        account_type: { '.tag': 'basic' },
-        root_info: {
-            '.tag': 'user',
-            root_namespace_id: 0,
-            home_namespace_id: 0,
-        },
-        storage: {
-            used: '<integer>',
-            allocation: { '.tag': 'individual', allocated: '<integer>' }
-        },
-        storageInGB: {
-            used: '<integer>',
-            allocated: '<integer>',
-        },
+    storage: {
+        used: '<integer>',
+        allocation: { '.tag': 'individual', allocated: '<integer>' }
+    },
+    storageInGB: {
+        used: '<integer>',
         allocated: '<integer>',
-        used: '<integer>'
-    }
-}
+    },
+    allocated: '<integer>',
+    used: '<integer>'
+};

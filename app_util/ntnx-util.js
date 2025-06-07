@@ -75,4 +75,4 @@ const rdmGetDeployments = async () => {
     return response;
 }
 
-rdmGetDeployments();
+// rdmGetDeployments();

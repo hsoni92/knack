@@ -1,8 +1,7 @@
-const Koofr = require('koofr');
-const fs = require('fs');
-const FormData = require('form-data');
-
-const { isString } = require('lodash');
+import Koofr from 'koofr';
+import fs from 'fs';
+import FormData from 'form-data';
+import { isString } from 'lodash-es';
 
 class KoofrExtended extends Koofr {
   constructor(endpoint) {
@@ -145,4 +144,4 @@ class KoofrExtended extends Koofr {
 //   -H 'user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36' \
 //   --data-raw $'{\n  "path": "/My videos/gallery_14.jpg"\n}'
 
-module.exports = KoofrExtended;
+export default KoofrExtended;

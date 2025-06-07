@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  zrok:
+    image: openziti/zrok
+    restart: unless-stopped
+    user: "${UID}"
+    ports:
+      - "9000:8080"
+    # volumes:
+    #   - ${HOME}/.zrok:/.zrok
+    environment:
+      PFXLOG_NO_JSON: "true"
+    command: share reserved "myapp" --headless

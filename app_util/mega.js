@@ -1,19 +1,19 @@
 // https://mega.js.org/
 // https://mega.js.org/docs/api
 
-const { Storage, File, API } = require('megajs');
-const { cloneDeep, get, has } = require('lodash');
-const { STORAGE_KIND } = require('./constants');
-const {
+import { Storage, File, API } from 'megajs';
+import { cloneDeep, get, has } from 'lodash-es';
+import { STORAGE_KIND } from './constants.js';
+import {
   getAccountSchema,
   getMatchesSchema,
   nameObjectFormatter
-} = require('./schema');
-const {
+} from './schema.js';
+import {
   bytesToGB,
   sizeRange,
   getFileExtension
-} = require('./common');
+} from './common.js';
 
 const searchFile = async (email, password, query) => {
   const storage = new Storage({
@@ -24,7 +24,9 @@ const searchFile = async (email, password, query) => {
   try {
     await storage.ready;
   } catch (e) {
-    console.log(e);
+    return {
+      matches: []
+    };
   }
   const files = Object.values(storage.files).filter(file => file.name.includes(query));
 
@@ -101,10 +103,11 @@ const getAccount = async (email, password) => {
             accountInfo = await storage.getAccountInfo();
             break; // break out of loop if successful
         } catch (e) {
-            // console.log(`Node ${email} failed on try ${tries + 1}`);
             tries++;
         }
     }
+
+    if (tries === 3) return null;
 
     storage.close();
 
@@ -132,7 +135,7 @@ const getAccount = async (email, password) => {
     return schema;
 }
 
-module.exports = {
+export {
   searchFile,
   getAccount,
   getFileLink

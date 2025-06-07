@@ -2,20 +2,18 @@
 // https://www.npmjs.com/package/mongodb
 // https://cloud.mongodb.com/
 
-const fs = require('fs');
-const { extend, get } = require('lodash');
-const { MongoClient } = require("mongodb");
+import fs from 'fs';
+import { extend, get } from 'lodash-es';
+import { MongoClient } from 'mongodb';
+import { fileURLToPath } from 'url';
+import { config } from './common.js'; // Assuming you have a config.js that exports the config object
+import path from 'path';
 
 const IS_DEBUG = false;
 
-const file_path = __filename;
-config_path = file_path.replace('app_util/mongodb.js', 'local-config.json');
-let config = {};
-try {
-    config = require(config_path);
-} catch {
-    console.log(`config file not found. Path: ${config_path}`);
-}
+// Get __filename and __dirname in ESM
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const options = {
   useNewUrlParser: true,
@@ -260,4 +258,4 @@ let MongoConnect = class {
 
 }
 
-module.exports = MongoConnect;
+export default MongoConnect;
