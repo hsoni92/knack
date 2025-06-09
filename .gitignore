@@ -13,3 +13,4 @@ app_util/filesystem/keys/*.*
 app_util/filesystem/jsondb/*.*
 file_storage/temp/*
 !file_storage/temp/.placeholder
+file_storage/key/*

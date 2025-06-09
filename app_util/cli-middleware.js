@@ -21,7 +21,7 @@ import {
     listDatabases,
     deploy_mongodb
 } from './db-util.js';
-import { promptSequenceAddHost } from './hostmanager.js';
+import { promptSequenceAddHost, getConnectionDetails } from './hostmanager.js';
 import DiscordBot from './discord.js';
 const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please check your internet connection.`;
 
@@ -140,6 +140,11 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
         'host.add': async () => {
             promptSequenceAddHost();
         },
+        'host.find': async () => {
+            const name = params[0] || '';
+            const result = await getConnectionDetails(name);
+            console.log(result);
+        },
         'discord.test': async () => {
             const dbot = new DiscordBot();
         },
@@ -153,6 +158,7 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
         process.exit(0);
     } catch (error) {
         console.error(`Command: '${command}' is not supported.`);
+        console.error(`Error: ${error}`);
     }
 
 })();

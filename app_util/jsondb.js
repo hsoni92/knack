@@ -1,100 +1,134 @@
-import { LowSync } from 'lowdb';
-import { JSONFile, JSONFileSync } from 'lowdb/node'
+import { Low } from 'lowdb';
+import { JSONFile } from 'lowdb/node';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 class LowDB {
   constructor(dbFile) {
+    // Get the directory of the current module
+    const __dirname = fileURLToPath(new URL('.', import.meta.url));
     // Initialize the lowdb adapter and database
-    const adapter = new JSONFileSync(dbFile);
-    this.db = LowSync(adapter);
+    const adapter = new JSONFile(join(__dirname, dbFile));
+    this.db = new Low(adapter, { items: [] });
+  }
 
-    // Set default structure if the DB is empty
-    this.db.defaults({ items: [] }).write();
+  // Initialize the database (read and set default structure if empty)
+  async init() {
+    await this.db.read();
+    if (!this.db.data) {
+      this.db.data = { items: [] };
+      await this.db.write();
+    }
   }
 
   // Get all items from the database
-  getAll() {
-    return this.db.get('items').value();
+  async getAll() {
+    await this.db.read();
+    return this.db.data.items;
   }
 
-  // Get an item by a condition (e.g. { id: 1 })
-  getBy(condition) {
-    return this.db.get('items').find(condition).value();
+  // Get an item by a condition (e.g., { id: 1 })
+  async getBy(condition) {
+    await this.db.read();
+    return this.db.data.items.find(item =>
+      Object.entries(condition).every(([key, value]) => item[key] === value)
+    );
   }
 
   // Add a new item to the database
-  add(item) {
-    this.db.get('items')
-      .push(item)
-      .write();
+  async add(item) {
+    await this.db.read();
+    this.db.data.items.push(item);
+    await this.db.write();
   }
 
   // Update an existing item by a condition
-  update(condition, updates) {
-    this.db.get('items')
-      .find(condition)
-      .assign(updates)
-      .write();
+  async update(condition, updates) {
+    await this.db.read();
+    const item = this.db.data.items.find(item =>
+      Object.entries(condition).every(([key, value]) => item[key] === value)
+    );
+    if (item) {
+      Object.assign(item, updates);
+      await this.db.write();
+    }
   }
 
   // Delete an item by a condition
-  delete(condition) {
-    this.db.get('items')
-      .remove(condition)
-      .write();
+  async delete(condition) {
+    await this.db.read();
+    this.db.data.items = this.db.data.items.filter(item =>
+      !Object.entries(condition).every(([key, value]) => item[key] === value)
+    );
+    await this.db.write();
   }
 
   // Check if an item exists based on a condition
-  exists(condition) {
-    return this.db.get('items').find(condition).value() !== undefined;
+  async exists(condition) {
+    await this.db.read();
+    return this.db.data.items.some(item =>
+      Object.entries(condition).every(([key, value]) => item[key] === value)
+    );
   }
 
   // Get all items with a specific key/value pair (filtering)
-  findBy(key, value) {
-    return this.db.get('items')
-      .filter(item => item[key] === value)
-      .value();
+  async findBy(key, value) {
+    await this.db.read();
+    return this.db.data.items.filter(item => item[key] === value);
   }
 
   // Clear all data in the database
-  clear() {
-    this.db.set('items', []).write();
+  async clear() {
+    this.db.data.items = [];
+    await this.db.write();
   }
 
   // Count the number of items in the database
-  count() {
-    return this.db.get('items').size().value();
+  async count() {
+    await this.db.read();
+    return this.db.data.items.length;
   }
 
-  // Get the first item or null if the collection is empty
-  first() {
-    return this.db.get('items').first().value();
+  // Get the first item or undefined if the collection is empty
+  async first() {
+    await this.db.read();
+    return this.db.data.items[0];
   }
 
-  // Get the last item or null if the collection is empty
-  last() {
-    return this.db.get('items').last().value();
+  // Get the last item or undefined if the collection is empty
+  async last() {
+    await this.db.read();
+    return this.db.data.items[this.db.data.items.length - 1];
   }
 
-  // Chainable method to query data
-  query() {
-    return this.db.get('items');
+  // Chainable method to query data (returns array for manual chaining)
+  async query() {
+    await this.db.read();
+    return this.db.data.items;
   }
 
   // Example: Find items with a property `active` set to true
-  findActive() {
-    return this.db.get('items').filter(item => item.active === true).value();
+  async findActive() {
+    await this.db.read();
+    return this.db.data.items.filter(item => item.active === true);
   }
 
   // Example: Sort items by a specific key (ascending)
-  sortBy(key) {
-    return this.db.get('items').sortBy(key).value();
+  async sortBy(key) {
+    await this.db.read();
+    return [...this.db.data.items].sort((a, b) => {
+      if (a[key] < b[key]) return -1;
+      if (a[key] > b[key]) return 1;
+      return 0;
+    });
   }
 
   // Example: Get paginated items
-  paginate(page = 1, limit = 10) {
-    return this.db.get('items')
-      .slice((page - 1) * limit, page * limit)
-      .value();
+  async paginate(page = 1, limit = 10) {
+    await this.db.read();
+    const start = (page - 1) * limit;
+    const end = page * limit;
+    return this.db.data.items.slice(start, end);
   }
 }
 

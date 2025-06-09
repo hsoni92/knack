@@ -18,13 +18,15 @@ const file_path = __filename;
 const db_path = file_path.replace('app_util/common.js', 'config/hshell.db');
 const config_path = file_path.replace('app_util/common.js', 'local-config.json');
 const file_storage_path = file_path.replace('app_util/common.js', 'file_storage');
+const key_storage_path = file_path.replace('app_util/common.js', 'file_storage/key');
 
 // Load config manually using fs
 const configRaw = fs.readFileSync(config_path, 'utf-8');
 export const config = JSON.parse(configRaw);
 
 export const paths = {
-  file_storage: file_storage_path
+  file_storage: file_storage_path,
+  key_storage: key_storage_path
 };
 
 export const isRemoteDBEnabled = get(config, 'switches.use_remote_cluster_db', false);

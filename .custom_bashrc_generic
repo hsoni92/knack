@@ -714,10 +714,9 @@ function jarvis() {
 # END
 
 function hostmanager() {
-  node $RC_DIR/app_util/cli-middleware.js list
+  node $RC_DIR/app_util/cli-middleware.js "host.$@"
 }
 # END
-
 
 function discord() {
   node $RC_DIR/app_util/cli-middleware.js discord.test
