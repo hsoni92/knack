@@ -1,7 +1,7 @@
 import fs from 'fs-extra';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
-import { first } from 'lodash-es';
+import { first, omit } from 'lodash-es';
 import readline from 'readline';
 import LowDB from './jsondb.js'; // Ensure this is ESM-compatible
 import { paths } from './common.js'; // Adjust the import path as necessary
@@ -34,12 +34,14 @@ class HostManager {
     return entry;
   }
 
-  getAllHosts() {
-    return this.db.getAll();
+  async getAllHosts() {
+    let result = await this.db.getAll();
+    result = result.map(item => omit(item, ['sshKey', 'password']));
+    return result;
   }
 
-  getHostByUUID(uuid) {
-    return this.db.getBy({ uuid });
+  async getHostByUUID(uuid) {
+    return await this.db.getBy({ uuid });
   }
 
   updateHost(uuid, updates) {
@@ -56,12 +58,12 @@ class HostManager {
     return this.getHostByUUID(uuid);
   }
 
-  deleteHost(uuid) {
-    this.db.delete({ uuid });
+  async deleteHost(uuid) {
+    return await this.db.delete({ uuid });
   }
 
-  findByName(name) {
-    return this.db.findBy('name', name);
+  async findByName(name) {
+    return await this.db.findBy('name', name);
   }
 
   hostExists(uuid) {
@@ -91,7 +93,7 @@ const askQuestion = (question) => {
   });
 };
 
-export async function getConnectionDetails(name) {
+export async function getConnectionDetails(name, format = 'json') {
   const manager = new HostManager();
   let result = await manager.findByName(name);
   if (result.length === 0) return '';
@@ -99,8 +101,11 @@ export async function getConnectionDetails(name) {
   const filePath = path.join(
     paths.key_storage,
     `${result?.name}-key`);
-  fs.writeFileSync(filePath, result?.sshKey);
+  fs.writeFileSync(filePath, result?.sshKey, { mode: 0o600 });
   result.sshKeyPath = filePath;
+  if (format === 'command') {
+    return `ssh -i ${filePath} ${result.username}@${result.host}`;
+  }
   return result;
 }
 

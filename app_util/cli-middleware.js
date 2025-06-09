@@ -21,7 +21,7 @@ import {
     listDatabases,
     deploy_mongodb
 } from './db-util.js';
-import { promptSequenceAddHost, getConnectionDetails } from './hostmanager.js';
+import { promptSequenceAddHost, getConnectionDetails, HostManager } from './hostmanager.js';
 import DiscordBot from './discord.js';
 const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please check your internet connection.`;
 
@@ -49,6 +49,9 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
         'db.deploy',
         'host.add',
         'jarvis',
+    ];
+    const interactive_inputs = [
+        'host.add'
     ];
 
     const validInputStr = valid_inputs.join("\n");
@@ -140,9 +143,25 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
         'host.add': async () => {
             promptSequenceAddHost();
         },
-        'host.find': async () => {
+        'host.list': async () => {
+            const manager = new HostManager();
+            const result = await manager.getAllHosts();
+            console.log(result);
+        },
+        'host.delete': async () => {
+            const uuid = params[0] || '';
+            const manager = new HostManager();
+            const result = await manager.deleteHost(uuid);
+            console.log(result);
+        },
+        'host.get': async () => {
             const name = params[0] || '';
             const result = await getConnectionDetails(name);
+            console.log(result);
+        },
+        'host.connect': async () => {
+            const name = params[0] || '';
+            const result = await getConnectionDetails(name, 'command');
             console.log(result);
         },
         'discord.test': async () => {
@@ -155,7 +174,9 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
     }
     try {
         await funcMap[command]();
-        process.exit(0);
+        if (!interactive_inputs.includes(command)) {
+            process.exit(0);
+        }
     } catch (error) {
         console.error(`Command: '${command}' is not supported.`);
         console.error(`Error: ${error}`);

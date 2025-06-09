@@ -1410,8 +1410,11 @@ function nlogin() {
 }
 #END
 
-function ntnx-jumphost () {
-  ssh -i ~/Downloads/nutanix ubuntu@$1
+function host-login () {
+  local cmdlogin
+  cmdlogin=$(node "$RC_DIR/app_util/cli-middleware.js" "host.connect" "$1")
+  echo "Executing: $cmdlogin"
+  eval "$cmdlogin"
 }
 
 function ntnx-jumphost-pf () {
