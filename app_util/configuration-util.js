@@ -1,5 +1,5 @@
 import prompt from 'prompt';
-import { get, isNil, extend, isEqual } from 'lodash';
+import { get, isNil, extend, isEqual } from 'lodash-es';
 import { parseJSON, isValidJSON, ensureEmailSuffix } from './common.js';
 import fs from 'fs';
 import { login, createUser, updateUser } from './firebase.js';
