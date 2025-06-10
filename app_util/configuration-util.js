@@ -58,7 +58,8 @@ const autoInitUserConfig = async () => {
     let username = null;
     let password = null;
     if (fs.existsSync(config_path)) {
-        const configJSON = require(config_path);
+        const configRaw = fs.readFileSync(config_path, 'utf-8');
+        const configJSON = JSON.parse(configRaw);
         username = get(configJSON, 'auth.username');
         password = get(configJSON, 'auth.password');
     } else {
