@@ -3,9 +3,11 @@ import { get, isNil, extend, isEqual } from 'lodash-es';
 import { parseJSON, isValidJSON, ensureEmailSuffix } from './common.js';
 import fs from 'fs';
 import { login, createUser, updateUser } from './firebase.js';
+import { fileURLToPath } from 'url';
 
-const file_path = __filename;
-config_path = file_path.replace('app_util/configuration-util.js', 'local-config.json');
+// Get current file path
+const __filename = fileURLToPath(import.meta.url);
+const config_path = __filename.replace('app_util/configuration-util.js', 'local-config.json');
 
 function terminate(silent = false) {
     if (!silent) {
