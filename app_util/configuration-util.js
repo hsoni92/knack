@@ -1,19 +1,8 @@
-const prompt = require('prompt');
-const path = require('path');
-const { get, isNil, extend, isEqual } = require('lodash');
-const {
-    parseJSON,
-    isValidJSON,
-    ensureEmailSuffix
-} = require("./common.js")
-const fs = require("fs");
-const {
-    login,
-    createUser,
-    updateUser
-} = require('./firebase.js');
-
-const debugging = false;
+import prompt from 'prompt';
+import { get, isNil, extend, isEqual } from 'lodash';
+import { parseJSON, isValidJSON, ensureEmailSuffix } from './common.js';
+import fs from 'fs';
+import { login, createUser, updateUser } from './firebase.js';
 
 const file_path = __filename;
 config_path = file_path.replace('app_util/configuration-util.js', 'local-config.json');
