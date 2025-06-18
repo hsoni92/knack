@@ -1,10 +1,10 @@
-const path = require('path');
-const fs = require('fs');
-const _ = require('lodash');
-const chalk = require('chalk');
-const exec = require('child_process').exec;
-const pm2 = require('pm2');
-const { tableRender, fonts } = require('./common.js');
+import fs from 'fs';
+import _ from 'lodash';
+import chalk from 'chalk';
+import { exec } from 'child_process';
+import pm2 from 'pm2';
+import { tableRender, fonts } from './common.js';
+
 const SYMBOL_DOT = '\u2022';
 
 function pm2StatusRender(status) {
@@ -39,14 +39,14 @@ function ticketList(prismuiPath, reactPath) {
                 tableData.push(["#", "Ticket", "PrismUI", "React"])
                 allDirs.forEach((dir, index) => {
                     hasReact = cross, hasPrismui = cross;
-                    if (prismfiles.includes(dir)) {
+                    if (prismfiles?.includes(dir)) {
                         hasPrismui = tick;
                         if (!fs.existsSync(`${prismuiPath}/${dir}/prismui/prism/aphrodite/package.json`)) {
                             hasPrismui = warning;
                         }
                         prismStatus = matchPM2Process(pm2list, `${prismuiPath}/${dir}`);
                     }
-                    if (reactFiles.includes(dir)) {
+                    if (reactFiles?.includes(dir)) {
                         hasReact = tick;
                         if (!fs.existsSync(`${reactPath}/${dir}/prism-ui-ntnx-react-ui-app/services/package.json`)) {
                             hasPrismui = warning;
@@ -117,7 +117,7 @@ function ticketInfo(prismuiPath, reactPath) {
 }
 
 
-function arg_parser() {
+(async () => {
     const largs = process.argv.slice(2);
     const nargs = largs.length;
     const valid_inputs = [
@@ -129,24 +129,21 @@ function arg_parser() {
         console.log(`No command given.\n\nTry these commands:\n\n${validInputStr}\n\n`);
         return;
     };
-    command = largs[0];
+    const command = largs[0];
     largs.shift();
-    params = largs;
+    const params = largs;
     const prismuiPath = params[0];
     const reactPath = params[1];
 
     switch (command) {
         case valid_inputs[0]:
-            ticketList(prismuiPath, reactPath);
+            await ticketList(prismuiPath, reactPath);
             break;
         case valid_inputs[1]:
-            ticketInfo(prismuiPath, reactPath);
+            await ticketInfo(prismuiPath, reactPath);
             break;
         default:
             console.log(`No Inputs given.\n\nTry below commands: ${valid_inputs}\n\n`);
-            return;
-            break;
+            process.exit(0);
     }
-}
-
-arg_parser()
+})();

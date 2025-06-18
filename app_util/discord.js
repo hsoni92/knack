@@ -1,4 +1,23 @@
 import { Client, IntentsBitField, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
+import { pick } from 'lodash-es';
+import { readlineInstance } from './common.js'; // Adjust the import path as necessary
+
+
+export const ID = {
+  CHANNEL: {
+    TESTHIVE_ALERTS: '1384230540764516392',
+    DEV_GENERAL: '1384416867325706272'
+  },
+  BOT_INVITE_URL: 'https://discord.com/oauth2/authorize?client_id=1352484638068834414&permissions=125952&integration_type=0&scope=bot'
+};
+
+const askQuestion = (question) => {
+  return new Promise((resolve) => {
+    readlineInstance.question(question, (answer) => {
+      resolve(answer.trim());
+    });
+  });
+};
 
 class DiscordBot {
   constructor(token = 'MTM1MjQ4NDYzODA2ODgzNDQxNA.GFuMud.XPnE57x4GpUXSrN3Y4kYGjjscN6wAdxXP7tGHM') {
@@ -31,6 +50,22 @@ class DiscordBot {
 
   onMessageCreate(callback) {
     this.client.on('messageCreate', callback);
+  }
+
+  async startChatInstance(channelId) {
+    while (true) {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      const existingMessages = await this.fetchAllMessages(channelId, true);
+      console.clear();
+      existingMessages.reverse().forEach(item => console.log(item));
+      console.log('\n----------------------------------\n')
+      const message = (await askQuestion('')).trim();
+      if (!message) {
+        console.log('Cannot send empty message.');
+      } else {
+        this.sendMessage(channelId, message);
+      }
+    }
   }
 
   // Send a message to a channel
@@ -74,6 +109,45 @@ class DiscordBot {
       return await this.client.channels.fetch(channelId);
     } catch (error) {
       throw new Error(`Failed to fetch channel: ${error.message}`);
+    }
+  }
+
+  // Fetch all messages from a channel
+  async fetchAllMessages(channelId, onlyText = false, limit = Infinity) {
+    try {
+      const channel = await this.getChannel(channelId);
+      if (!channel.isTextBased()) throw new Error('Channel is not text-based');
+
+      let messages = [];
+      let lastMessageId = null;
+
+      while (true) {
+        const fetchedMessages = await channel.messages.fetch({
+          limit: Math.min(100, limit - messages.length),
+          ...(lastMessageId && { before: lastMessageId }),
+        });
+
+        if (fetchedMessages.size === 0) break;
+
+        messages = [...messages, ...fetchedMessages.values()];
+        lastMessageId = fetchedMessages.last().id;
+
+        if (fetchedMessages.size < 100 || messages.length >= limit) break;
+      }
+
+      if (onlyText) {
+        messages = messages.map(item => `${item?.author?.username || ''}: ${item?.content || ''}`);
+      } else {
+        messages = messages.map(item => pick(item, [
+          'channelId', 'guildId', 'id', 'createdTimestamp',
+          'content', 'author.username', 'mentions.everyone', 'mentions.users',
+          'editedTimestamp', 'mentions.roles',
+        ]));
+      }
+
+      return messages;
+    } catch (error) {
+      throw new Error(`Failed to fetch messages: ${error.message}`);
     }
   }
 

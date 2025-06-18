@@ -714,12 +714,34 @@ function jarvis() {
 # END
 
 function hostmanager() {
+  local cmdlogin
+  if [[ "$1" == "login" || "$1" == "portforward" ]]; then
+    local jscmd=$1
+    shift
+    cmdlogin=$(node $RC_DIR/app_util/cli-middleware.js host.$jscmd $@)
+    echo "Executing: $cmdlogin"
+    eval "$cmdlogin"
+    return
+  fi
   node $RC_DIR/app_util/cli-middleware.js "host.$@"
 }
 # END
 
 function discord() {
-  node $RC_DIR/app_util/cli-middleware.js discord.test
+  node $RC_DIR/app_util/cli-middleware.js "discord.$@"
+}
+# END
+
+function gitmanager() {
+  if [[ "$1" == "clone" ]]; then
+    local cmdClone
+    cmdClone=$(node "$RC_DIR/app_util/cli-middleware.js" "git.$@")
+    echo "Executing: $cmdClone"
+    eval "$cmdClone"
+    return  # Skip the final node call
+  fi
+
+  node "$RC_DIR/app_util/cli-middleware.js" "git.$@"
 }
 # END
 

@@ -7,7 +7,7 @@ import { extend, get, isNaN, isString, isObject, isArray } from 'lodash-es';
 import ping from 'ping';
 import { table, getBorderCharacters } from 'table';
 import { fileURLToPath } from 'url';
-import { dirname } from 'path';
+import readline from 'readline';
 import fs from 'fs';
 
 // Convert __filename equivalent for ES modules
@@ -465,3 +465,8 @@ export const getDefaultUserSchema = () => {
   };
   return decryptJSON(key, 'default');
 };
+
+export const readlineInstance = readline.createInterface({
+  input: process.stdin,
+  output: process.stdout
+});

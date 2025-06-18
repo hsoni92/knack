@@ -2,6 +2,7 @@ import { isHostReachable, fonts, paths } from './common.js';
 import path from 'path';
 import { v4 as uuid4 } from 'uuid';
 import promptSync from 'prompt-sync';
+import prettyjson from 'prettyjson';
 const prompt = promptSync();
 import { get, isNil } from 'lodash-es';
 import { genAI } from './firebase.js';
@@ -22,7 +23,8 @@ import {
     deploy_mongodb
 } from './db-util.js';
 import { promptSequenceAddHost, getConnectionDetails, HostManager } from './hostmanager.js';
-import DiscordBot from './discord.js';
+import { promptSequenceAddCredential, getCredentialDetails, GitManager } from './gitManager.js';
+import DiscordBot, { ID } from './discord.js';
 const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please check your internet connection.`;
 
 (async function arg_parser() {
@@ -140,13 +142,33 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
         'db.list': async () => {
             await listDatabases();
         },
-        'host.add': async () => {
-            promptSequenceAddHost();
+        'git.list': async () => {
+            const manager = new GitManager();
+            const result = await manager.getAllCredentials();
+            console.log(result);
+        },
+        'git.add': async () => {
+            await promptSequenceAddCredential();
+        },
+        'git.delete': async () => {
+            const uuid = params[0] || '';
+            const manager = new GitManager();
+            const result = await manager.deleteCredential(uuid);
+            console.log(result);
+        },
+        'git.clone': async () => {
+            const name = params[0] || '';
+            const repoAddress = params[1] || '';
+            const result = await getCredentialDetails(name, repoAddress, 'command');
+            console.log(result);
         },
         'host.list': async () => {
             const manager = new HostManager();
             const result = await manager.getAllHosts();
             console.log(result);
+        },
+        'host.add': async () => {
+            await promptSequenceAddHost();
         },
         'host.delete': async () => {
             const uuid = params[0] || '';
@@ -159,13 +181,28 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
             const result = await getConnectionDetails(name);
             console.log(result);
         },
-        'host.connect': async () => {
+        'host.login': async () => {
             const name = params[0] || '';
-            const result = await getConnectionDetails(name, 'command');
+            const result = await getConnectionDetails(name, 'command-ssh');
             console.log(result);
         },
-        'discord.test': async () => {
+        // TODO: Add scp
+        'host.portforward': async () => {
+            const name = params[0] || '';
+            const environment = params[1] || '';
+            const result = await getConnectionDetails(name, `command-portforwarding-${environment}`);
+            console.log(result);
+        },
+        'discord.chat': async () => {
             const dbot = new DiscordBot();
+            await dbot.start();
+            await dbot.startChatInstance(ID.CHANNEL.DEV_GENERAL);
+        },
+        'discord.read': async () => {
+            const dbot = new DiscordBot();
+            await dbot.start();
+            const messages = await dbot.fetchAllMessages(ID.CHANNEL.DEV_GENERAL, true);
+            console.log(prettyjson.render(messages));
         },
         jarvis: async () => {
             const query = prompt('Prompt: ');
@@ -174,9 +211,7 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
     }
     try {
         await funcMap[command]();
-        if (!interactive_inputs.includes(command)) {
-            process.exit(0);
-        }
+        process.exit(0);
     } catch (error) {
         console.error(`Command: '${command}' is not supported.`);
         console.error(`Error: ${error}`);

@@ -469,7 +469,7 @@ function main-npm-setup() {
   wait_ntnx_remote
 	main-nav
 	cd prism/aphrodite/
-	npm run firstTimeSetup
+	npm run cleaninstall
 }
 #END
 
@@ -1409,30 +1409,6 @@ function nlogin() {
   fi
 }
 #END
-
-function host-login () {
-  local cmdlogin
-  cmdlogin=$(node "$RC_DIR/app_util/cli-middleware.js" "host.connect" "$1")
-  echo "Executing: $cmdlogin"
-  eval "$cmdlogin"
-}
-
-function ntnx-jumphost-pf () {
-  # $1 Jumpt Host IP
-  # $2 PC IP
-  # $3: Optional username (defaults to 'ubuntu')
-  local username=${3:-ubuntu}
-  ssh -i ~/Downloads/nutanix -L 9440:$2:9440 $username@$1
-}
-
-function ntnx-jumphost-scp () {
-  # $1: Jump Host IP
-  # $2: PC IP
-  # $3: Optional username (defaults to 'ubuntu')
-  local username=${3:-ubuntu}
-  scp -i ~/Downloads/nutanix $1 $username@$2:/home/$username
-}
-
 
 function ntnx-util() {
   node $RC_DIR/app_util/ntnx-util.js "$@"

@@ -1,10 +1,9 @@
 import fs from 'fs-extra';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
-import { first, omit } from 'lodash-es';
-import readline from 'readline';
+import { first, omit, set } from 'lodash-es';
 import LowDB from './jsondb.js'; // Ensure this is ESM-compatible
-import { paths } from './common.js'; // Adjust the import path as necessary
+import { paths, readlineInstance } from './common.js'; // Adjust the import path as necessary
 
 fs.ensureDirSync(paths.key_storage); // Ensure the key storage directory exists
 class HostManager {
@@ -12,9 +11,9 @@ class HostManager {
     this.db = new LowDB(dbFile);
   }
 
-  addHost(hostDetails) {
-    const { host, username, sshKeyPath, password, name } = hostDetails;
-    console.log(hostDetails);
+  async addHost(hostDetails) {
+    const { sshKeyPath } = hostDetails;
+
     let sshKey = '';
     if (sshKeyPath && fs.existsSync(sshKeyPath)) {
       sshKey = fs.readFileSync(path.resolve(sshKeyPath), 'utf8');
@@ -22,16 +21,10 @@ class HostManager {
       throw new Error(`SSH key path does not exist: ${sshKeyPath}`);
     }
 
-    const entry = {
-      uuid: uuidv4(),
-      host,
-      username,
-      sshKey,
-      password,
-      name
-    };
-    this.db.add(entry);
-    return entry;
+    set(hostDetails, 'uuid', uuidv4());
+    await this.db.add(hostDetails);
+
+    return hostDetails;
   }
 
   async getAllHosts() {
@@ -79,15 +72,9 @@ class HostManager {
   }
 }
 
-// Readline setup
-const rl = readline.createInterface({
-  input: process.stdin,
-  output: process.stdout
-});
-
 const askQuestion = (question) => {
   return new Promise((resolve) => {
-    rl.question(question, (answer) => {
+    readlineInstance.question(question, (answer) => {
       resolve(answer.trim());
     });
   });
@@ -103,15 +90,22 @@ export async function getConnectionDetails(name, format = 'json') {
     `${result?.name}-key`);
   fs.writeFileSync(filePath, result?.sshKey, { mode: 0o600 });
   result.sshKeyPath = filePath;
-  if (format === 'command') {
+  if (format === 'command-ssh') {
     return `ssh -i ${filePath} ${result.username}@${result.host}`;
+  }
+  if (format === 'command-portforwarding-pc') {
+    if (!result?.pc) throw new Error('PC IP not available for portforward');
+    return `ssh -i ${filePath} -L 9440:${result.pc}:9440 ${result.username}@${result.host}`;
+  }
+  if (format === 'command-portforwarding-pe') {
+    if (!result?.pe) throw new Error('PE IP not available for portforward');
+    return `ssh -i ${filePath} -L 9440:${result.pe}:9440 ${result.username}@${result.host}`;
   }
   return result;
 }
 
 export async function promptSequenceAddHost() {
   const manager = new HostManager();
-  let rl;
 
   try {
     // Get host
@@ -146,6 +140,11 @@ export async function promptSequenceAddHost() {
 
     // Get password (optional)
     const password = (await askQuestion('password: ')).trim();
+    // Get pc (optional)
+    const pc = (await askQuestion('associated PC: ')).trim();
+    // Get pe (optional)
+    const pe = (await askQuestion('associated PE: ')).trim();
+
 
     // Get name
     let name = '';
@@ -156,20 +155,25 @@ export async function promptSequenceAddHost() {
       }
     }
 
-    // Add host to manager
-    manager.addHost({
+    const hostObject = {
       host,
       username,
       sshKeyPath,
       password,
       name
-    });
+    };
+
+    if (pc) set(hostObject, 'pc', pc);
+    if (pe) set(hostObject, 'pe', pe);
+
+    // Add host to manager
+    await manager.addHost(hostObject);
 
     console.log('Host added successfully.');
   } catch (error) {
     console.error('Error adding host:', error.message);
   } finally {
-    rl?.close();
+    readlineInstance?.close();
   }
 }
 

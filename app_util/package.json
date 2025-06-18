@@ -38,6 +38,7 @@
     "pcloud-sdk-js": "^2.0.0",
     "ping": "^0.4.1",
     "pm2": "^5.1.0",
+    "prettyjson": "^1.2.5",
     "prompt": "^1.1.0",
     "prompt-sync": "^4.2.0",
     "sqlite3": "^5.0.2",

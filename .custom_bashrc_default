@@ -13,11 +13,11 @@ source $RC_DIR/config/config.sh
 # Just sourcing the install-dependencies function
 source $RC_DIR/install_scripts/install-main.sh
 
-# Config JSON 
+# Config JSON
 CONFIG_JSON="$HOME/custom-bash/local-config.json"
 
 function wait_ntnx_remote() {
-  PING_ADDRESS="fetch-gerrit.dyn.nutanix.com"
+  PING_ADDRESS="nugerrit.ntnxdpro.com"
   MSG="Waiting for NTNX remote site to be reachable"
   echo "$MSG: 0s"
   start=0
@@ -47,7 +47,8 @@ function wait_ntnx_remote() {
 function _cpdir() {
   if [ "$IS_MAC_OS" = true ]
   then
-    cp -R "$@"
+    # cp -R "$@"
+    rsync -ah --info=progress2 "$@"
   else
     cp -r "$@"
   fi
