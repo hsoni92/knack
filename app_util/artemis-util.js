@@ -28,13 +28,15 @@ import {
 import {
   getAccount as getAccountMega,
   searchFile as searchFileMega,
-  getFileLink as getFileLinkMega
+  getFileLink as getFileLinkMega,
+  uploadFile as uploadFileMega
 } from './mega.js';
 
 import {
   getAccount as getAccountKoofr,
   searchFile as searchFileKoofr,
-  getFileLink as getFileLinkKoofr
+  getFileLink as getFileLinkKoofr,
+  uploadFile as uploadFileKoofr
 } from './koofr.js';
 
 import {
@@ -52,10 +54,6 @@ const artemisDB = _.get(config, 'artemis.database', '');
 const artemisCollection = _.get(config, 'artemis.collection', '');
 
 const artemisMongodb = new MongoConnect(artemisDB, artemisCollection, artemisdbURI);
-
-function specPrinter(key, jsonObject, specPath) {
-    console.log(fonts.text(`${key}:`), _.get(jsonObject, specPath, ''));
-}
 
 const columnsLayout = {
     columns: [
@@ -112,7 +110,6 @@ function param_validation(paramArray, inpusExpectedArray) {
     }
 }
 
-
 async function cluster_status() {
     const result = await artemisMongodb.status();
     await artemisMongodb.cleanup();
@@ -128,7 +125,7 @@ async function cluster_status() {
     console.log('');
 }
 
-async function node_data(node) {
+async function node(node) {
     const cacheId = 'artemis_get_data';
     let nodeData = null;
     let result = [];
@@ -158,7 +155,7 @@ async function node_data(node) {
                 nodeData = await getAccountKoofr(result[index].email, result[index].login_password);
             }
             if (result[index].type === STORAGE_KIND.PCLOUD) {
-                promises.push(getAccountPCloud(result[index].email, result[index].login_password));
+                nodeData = await getAccountPCloud(result[index].email, result[index].login_password);
             }
             break;
         }
@@ -171,18 +168,6 @@ async function node_data(node) {
         return item.node === node;
     });
     _.extend(dbData, { api: nodeData })
-    // console.log(dbData);
-    specPrinter('Node', dbData, 'node');
-    specPrinter('Type', dbData, 'type');
-    specPrinter('Size', dbData, 'api.size');
-    specPrinter('Storage', dbData, 'api.storageInGB');
-    specPrinter('Email', dbData, 'email');
-    specPrinter('Email Password', dbData, 'email_password');
-    specPrinter('Enabled', dbData, 'isEnabled');
-    specPrinter('Login Password', dbData, 'login_password');
-    if (_.get(dbData, 'type') === STORAGE_KIND.DROPBOX) {
-        specPrinter('AccessToken', dbData, 'accessToken');
-    }
     return dbData;
 }
 
@@ -286,22 +271,16 @@ async function push_file(local, remote = null, nodeAlias = null) {
     const successfulNodes = clusterData.filter(node => {
         return _.get(node, 'status') === true;
     });
-    console.log(successfulNodes);
+
     if (nodeAlias === null || nodeAlias === "") {
         node = successfulNodes[_.random(0, (successfulNodes.length - 1))];
         nodeAlias = node.node;
         console.log(`Node not specified, selected random node: ${nodeAlias} out of ${successfulNodes.length}`);
     }
 
-    if (remote !== "") {
-        if (!_.endsWith(remote, "/")) {
-            remote = `${remote}/`
-        }
-    }
-
     // Append file name with remote path
     const filename = path.basename(local);
-    remote = `${remote}${filename}`;
+    remote = path.join(remote, filename);
     console.log(`Pushing to: ${remote}`);
 
     const compositeObject = {
@@ -521,7 +500,7 @@ async function downloadFile(query, pathId = null, fileSavePath = null, printable
 
 export {
     push_file,
-    node_data,
+    node,
     cluster_data,
     cluster_status,
     search,

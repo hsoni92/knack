@@ -1,0 +1,16 @@
+version: '3.8'
+services:
+  rclone:
+    image: rclone/rclone:latest
+    container_name: rclone
+    volumes:
+      - ./data:/config/rclone
+      - ./data:/data:shared
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=UTC
+    ports:
+      - "5572:5572"
+    command: rcd --rc-web-gui --rc-addr=0.0.0.0:5572 --rc-user=admin --rc-pass=your_secure_password --rc-web-gui-no-open-browser
+    restart: unless-stopped

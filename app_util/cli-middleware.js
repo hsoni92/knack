@@ -10,7 +10,7 @@ import {
     push_file,
     cluster_data,
     cluster_status,
-    node_data,
+    node,
     search,
     shareLink,
     downloadFile,
@@ -25,6 +25,7 @@ import {
 import { promptSequenceAddHost, getConnectionDetails, HostManager } from './hostmanager.js';
 import { promptSequenceAddCredential, getCredentialDetails, GitManager } from './gitManager.js';
 import DiscordBot, { ID } from './discord.js';
+import artemis from './artemis/index.js';
 const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please check your internet connection.`;
 
 (async function arg_parser() {
@@ -68,15 +69,16 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
     let params = largs;
 
     const funcMap = {
-        get: async () => {
+        'artemis.get': async () => {
             const nodeName = params[0] || "";
             param_validation([nodeName], ["Node Name"]);
-            await node_data(nodeName);
+            const data = await node(nodeName);
+            console.log(prettyjson.render(data));
         },
-        list: async () => {
+        'artemis.list': async () => {
             await cluster_data();
         },
-        push: async () => {
+        'artemis.push': async () => {
             // Example: /home/xyz.zip /BUILD atlas_0908
             const localPath = params[0] || "";
             const remotePath = params[1] || "";
@@ -84,22 +86,23 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
             param_validation([localPath], ["Local Path"]);
             await push_file(localPath.trim(), remotePath.trim(), node.trim());
         },
-        share: async () => {
+        'artemis.share': async () => {
             pathPattern = params[0] || "";
             pullPathId = params[1] || null;
             param_validation([pathPattern], ["Query"]);
             await shareLink(pathPattern, pullPathId);
         },
-        pull: async () => {
+        'artemis.pull': async () => {
             pathPattern = params[0] || "";
             pullPathId = params[1] || null;
             param_validation([pathPattern], ["Query"]);
             await downloadFile(pathPattern, pullPathId);
         },
-        status: () => {
-            cluster_status();
+        'artemis.status': async () => {
+            const result = await artemis.status();
+            console.log(prettyjson.render(result));
         },
-        search: async () => {
+        'artemis.search': async () => {
             const query = params[0] || "";
             const pathId = params[1] || null;
             param_validation([query], ["Query"]);
@@ -193,10 +196,11 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
             const result = await getConnectionDetails(name, `command-portforwarding-${environment}`);
             console.log(result);
         },
-        'discord.chat': async () => {
+        'discord.send': async () => {
             const dbot = new DiscordBot();
             await dbot.start();
-            await dbot.startChatInstance(ID.CHANNEL.DEV_GENERAL);
+            const content = params.join(' ') || '';
+            await dbot.sendMessage(ID.CHANNEL.DEV_GENERAL, content);
         },
         'discord.read': async () => {
             const dbot = new DiscordBot();

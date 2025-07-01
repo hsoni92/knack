@@ -31,7 +31,7 @@
     "koofr": "^0.2.0",
     "lodash-es": "^4.17.21",
     "lowdb": "^7.0.1",
-    "megajs": "^1.1.3",
+    "megajs": "^1.3.7",
     "mongodb": "^4.10.0",
     "mysql": "^2.18.1",
     "node-fetch": "^3.3.2",
@@ -41,10 +41,12 @@
     "prettyjson": "^1.2.5",
     "prompt": "^1.1.0",
     "prompt-sync": "^4.2.0",
+    "rclone-rc": "^0.1.10",
     "sqlite3": "^5.0.2",
     "ssh2": "^1.13.0",
     "table": "^6.7.1",
     "uuid": "^11.1.0",
-    "wildcard-match": "^5.1.2"
+    "wildcard-match": "^5.1.2",
+    "zod": "^3.25.67"
   }
 }

@@ -1,7 +1,7 @@
 // https://mega.js.org/
 // https://mega.js.org/docs/api
 
-import { Storage, File, API } from 'megajs';
+import { Storage } from 'megajs';
 import { cloneDeep, get, has } from 'lodash-es';
 import { STORAGE_KIND } from './constants.js';
 import {
@@ -15,7 +15,7 @@ import {
   getFileExtension
 } from './common.js';
 
-const searchFile = async (email, password, query) => {
+export const searchFile = async (email, password, query) => {
   const storage = new Storage({
     email,
     password,
@@ -63,82 +63,103 @@ const searchFile = async (email, password, query) => {
   };
 }
 
-const getFileLink = async (email, password, nodeId) => {
+export const uploadFile = async (email, password, filePath, fileName) => {
+  const fs = await import('fs');
   const storage = new Storage({
-      email,
-      password,
-      keepalive: false,
-      autologin: true,
-      userAgent: 'ArtemisClient/1.0'
+    email,
+    password,
+    keepalive: false,
+    autologin: true,
+    userAgent: 'ArtemisClient/1.0'
+  });
+
+  try {
+    await storage.ready;
+    const fileStream = fs.createReadStream(filePath);
+    const upload = storage.upload(fileName, fileStream);
+    await new Promise((resolve, reject) => {
+      upload.on('complete', resolve);
+      upload.on('error', reject);
+    });
+    storage.close();
+    return { success: true, message: 'File uploaded successfully' };
+  } catch (e) {
+    storage.close();
+    return { success: false, message: e.message };
+  }
+};
+
+export const getFileLink = async (email, password, nodeId) => {
+  const storage = new Storage({
+    email,
+    password,
+    keepalive: false,
+    autologin: true,
+    userAgent: 'ArtemisClient/1.0'
   });
 
   let tries = 0;
   while (tries < 3) {
-      try {
-          await storage.ready;
-          break;
-      } catch (e) {
-          tries++;
-      }
+    try {
+      await storage.ready;
+      break;
+    } catch (e) {
+      tries++;
+    }
   }
   const link = await storage.files[nodeId].link();
   storage.close();
   return link;
 }
 
-const getAccount = async (email, password) => {
-    let accountInfo = {};
-    const storage = new Storage({
-        email,
-        password,
-        keepalive: false,
-        autologin: true,
-        userAgent: 'ArtemisClient/1.0'
-    });
+export const getAccount = async (email, password) => {
+  let accountInfo = {};
+  const storage = new Storage({
+    email,
+    password,
+    keepalive: false,
+    autologin: true,
+    userAgent: 'ArtemisClient/1.0'
+  });
 
-    let tries = 0;
-    while (tries < 3) {
-        try {
-            await storage.ready;
-            accountInfo = await storage.getAccountInfo();
-            break; // break out of loop if successful
-        } catch (e) {
-            tries++;
-        }
+  let tries = 0;
+  while (tries < 3) {
+    try {
+      await storage.ready;
+      accountInfo = await storage.getAccountInfo();
+      break; // break out of loop if successful
+    } catch (e) {
+      console.log('e', email, e);
+      tries++;
     }
+  }
 
-    if (tries === 3) return null;
+  if (tries === 3) return null;
 
-    storage.close();
+  storage.close();
 
-    const used = get(accountInfo, 'spaceUsed', 0);
-    const allocated = get(accountInfo, 'spaceTotal', 0);
+  const used = get(accountInfo, 'spaceUsed', 0);
+  const allocated = get(accountInfo, 'spaceTotal', 0);
 
-    // Structuring response with schema
-    const schema = cloneDeep(getAccountSchema);
-    schema.account_id = get(storage, 'user');
-    schema.kind = STORAGE_KIND.MEGA;
-    schema.size = sizeRange(bytesToGB(allocated));
-    schema.name = nameObjectFormatter(get(storage, 'name', ''));
-    schema.email = get(storage, 'email');
-    schema.email_verified = !!get(storage, 'email');
-    schema.disabled = !(!!get(storage, 'sid'));
-    schema.referral_link = get(storage, 'referral_link', '');
-    schema.is_paired = get(storage, 'is_paired', false);
+  // Structuring response with schema
+  const schema = cloneDeep(getAccountSchema);
+  schema.account_id = get(storage, 'user');
+  schema.kind = STORAGE_KIND.MEGA;
+  schema.size = sizeRange(bytesToGB(allocated));
+  schema.name = nameObjectFormatter(get(storage, 'name', ''));
+  schema.email = get(storage, 'email');
+  schema.email_verified = !!get(storage, 'email');
+  schema.disabled = !(!!get(storage, 'sid'));
+  schema.referral_link = get(storage, 'referral_link', '');
+  schema.is_paired = get(storage, 'is_paired', false);
 
-    schema.storage.used = used;
-    schema.storage.allocation.allocated = allocated;
-    schema.allocated = allocated;
-    schema.used = used;
-    schema.storageInGB.allocated = bytesToGB(allocated);
-    schema.storageInGB.used = bytesToGB(used);
-    return schema;
-}
-
-export {
-  searchFile,
-  getAccount,
-  getFileLink
+  schema.storage.used = used;
+  schema.storage.allocation.allocated = allocated;
+  schema.allocated = allocated;
+  schema.used = used;
+  schema.storageInGB.allocated = bytesToGB(allocated);
+  schema.storageInGB.used = bytesToGB(used);
+  return schema;
 };
 
 // searchFile(EMAIL, PASSWORD, 'yml');

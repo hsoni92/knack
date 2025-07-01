@@ -685,7 +685,7 @@ function docker-exec() {
 }
 #END
 
-function docker-compose-stop() {
+function docker-terminate() {
   docker ps -q --filter "label=com.docker.compose.project" | xargs docker stop
   docker ps -aq --filter "label=com.docker.compose.project" | xargs docker rm -f
 }
@@ -703,13 +703,18 @@ function docker-prune() {
 }
 # END
 
+function artemis() {
+  node $RC_DIR/app_util/cli-middleware.js "artemis.$@"
+}
+# END
+
 function nyx() {
   node $RC_DIR/app_util/cli-middleware.js "db.$@"
 }
 # END
 
 function jarvis() {
-  node $RC_DIR/app_util/cli-middleware.js "jarvis"
+  node $RC_DIR/app_util/cli-middleware.js 'jarvis'
 }
 # END
 

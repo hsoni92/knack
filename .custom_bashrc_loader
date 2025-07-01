@@ -12,12 +12,6 @@
 #    . $RC_DIR/.custom_bashrc_loader
 #  fi
 # }
-#
-# function artemis() {
-#  if [ -f $RC_DIR/.custom_bashrc_artemis ]; then
-#    . $RC_DIR/.custom_bashrc_artemis
-#  fi
-# }
 # ----------
 
 IS_CBASH_SOURCED=false
@@ -72,20 +66,6 @@ fi
 if [ "$LOAD_NTNX_BASH" = true ] ; then
   source $RC_DIR/.custom_bashrc_ntnx
 fi
-
-# Source custom bash as per flags in config.sh
-if [ "$LOAD_ARTEMIS_BASH" = true ] ; then
-  artemisEnumOptionsArray=("list push pull search status")
-  artemisEnumOptions="${artemisEnumOptionsArray[@]}";
-  artemisEnumOptions=${artemisEnumOptions// /" "}
-  complete -W "${artemisEnumOptions}" 'artemis'
-
-  function artemis() {
-    node $RC_DIR/app_util/cli-middleware.js "$@"
-  }
-  #END
-fi
-
 
 # Shell Markers
 # ------------------------------

@@ -1377,43 +1377,6 @@ function valid_ip()
 }
 #END
 
-function nlogin() {
-  if [ -z "$1" ]
-  then
-    _echo_red "nlogin needs either <Cluster Tag> or <IP Address> as input"
-  else
-    INPUT=$1
-    if valid_ip $INPUT
-    then
-      printf "\n"
-      _echo_yellow "Logging in to: $INPUT:: ssh nutanix@$INPUT"
-      printf "\n"
-      ssh-keyscan -H $INPUT >> ~/.ssh/known_hosts 2> /dev/null
-      sshpass -p nutanix/4u ssh nutanix@$INPUT
-    else
-      cluster get_ip_warn $INPUT
-      IP=$(cluster get_ip $INPUT)
-      if [ -z "$IP" ]
-      then
-        echo "No IP retrieved with TAG: '$INPUT'. Cant Login."
-        return
-      else
-        IP=$(cluster get_ip $INPUT)
-        printf "\n"
-        _echo_yellow "Logging in to: $IP:: ssh nutanix@$IP"
-        printf "\n"
-        ssh-keyscan -H $IP >> ~/.ssh/known_hosts 2> /dev/null
-        sshpass -p nutanix/4u ssh nutanix@$IP
-      fi
-    fi
-  fi
-}
-#END
-
-function ntnx-util() {
-  node $RC_DIR/app_util/ntnx-util.js "$@"
-}
-
 # Zenity Utils
 # https://www.tecmint.com/zenity-creates-graphical-gtk-dialog-boxes-in-command-line-and-shell-scripts/#:~:text=Zenity%20is%20an%20open%20source,from%20shell%20in%20Graphical%20Boxes.
 
