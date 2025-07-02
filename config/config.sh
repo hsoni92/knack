@@ -77,7 +77,6 @@ NUTANIX_REACT_CLONEDIR="/nutanix/react-cloned"
 NUTANIX_MAIN_CLONEDIR="/nutanix/main-cloned"
 
 # Storage Paths
-BACKUP_DIR="/code_backups"
 PATCH_DIR="/saved_patches"
 FILE_STORAGE="/file_storage"
 CONFIG_DIR="/config"

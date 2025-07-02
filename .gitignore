@@ -6,7 +6,6 @@ config/imeld_path
 config/hshell.db
 config/mount_paths
 config/mount_paths_saved
-data_record/*
 local-config.json
 app_util/node_modules
 app_util/filesystem/keys/*.*

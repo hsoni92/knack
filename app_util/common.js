@@ -1,9 +1,7 @@
-import sqlite3pkg from 'sqlite3';
-const sqlite3 = sqlite3pkg.verbose();
 import crypto from 'crypto';
 import chalk from 'chalk';
 import { decryptJSON } from './crypto-util.js';
-import { extend, get, isNaN, isString, isObject, isArray } from 'lodash-es';
+import { get, isNaN, isString, isObject, isArray } from 'lodash-es';
 import ping from 'ping';
 import { table, getBorderCharacters } from 'table';
 import { fileURLToPath } from 'url';
@@ -17,7 +15,6 @@ const __filename = fileURLToPath(import.meta.url);
 // Paths
 const file_path = __filename;
 const app_util_path = file_path.replace('app_util/common.js', 'app_util');
-const db_path = file_path.replace('app_util/common.js', 'config/hshell.db');
 const config_path = file_path.replace('app_util/common.js', 'local-config.json');
 const file_storage_path = file_path.replace('app_util/common.js', 'file_storage');
 const key_storage_path = path.join(file_storage_path, 'key');
@@ -37,9 +34,6 @@ export const paths = {
 };
 
 export const isRemoteDBEnabled = get(config, 'switches.use_remote_cluster_db', false);
-
-// Open SQLite DB
-export const pool = new sqlite3.Database(db_path, sqlite3.OPEN_READWRITE);
 
 export const CONST = {
   CLUSTER_TABLE: 'hshell_cluster',
@@ -118,109 +112,6 @@ export const renderProgressMeter = (percent = 0) => {
     }
   }
   return `${progressArray.join('')}`;
-};
-
-export const sqliteCreateTable = (tableName, fieldArray) => {
-  return new Promise((resolve, reject) => {
-    let filedsJoined = fieldArray.map((item) => {
-      if (item === 'id') {
-        return `${item} VARCHAR(100) NOT NULL PRIMARY KEY`;
-      }
-      return `${item} VARCHAR(300)`;
-    });
-    filedsJoined = filedsJoined.join(', ');
-    const query = `CREATE TABLE IF NOT EXISTS ${tableName} ( ${filedsJoined} )`;
-    pool.serialize(() => {
-      pool.all(query, function cb(err, rows) {
-        resolve(rows);
-        if (err) {
-          reject(err);
-        }
-      });
-    });
-  });
-};
-
-export const sqliteAllRows = (tableName, done) => {
-  const query = `SELECT * FROM ${tableName}`;
-  pool.serialize(() => {
-    pool.all(query, function cb(err, rows) {
-      return done(err, rows, {});
-    });
-  });
-};
-
-export const sqliteAddRow = (dataArray, fieldArray, tableName) => {
-  return new Promise((resolve, reject) => {
-    let filedsJoined = fieldArray.map((item) => `${item}`).join(',');
-    let valuesJoined = dataArray.map((item) => `'${item}'`).join(',');
-    const querySQLITE = `INSERT INTO ${tableName} (${filedsJoined}) VALUES (${valuesJoined});`;
-    pool.serialize(() => {
-      pool.run(querySQLITE, function (err, rows) {
-        rows = extend(rows, { affectedRows: this.changes });
-        resolve(rows);
-      });
-    });
-  });
-};
-
-export const sqliteAddRowOverwrite = async (dataArray, fieldArray, tableName, where) => {
-  let result = await sqliteAddRow(dataArray, fieldArray, tableName);
-  const affectedRows = get(result, 'affectedRows', null);
-  if (!affectedRows) {
-    const slicedDataArray = dataArray.slice(1);
-    const slicedFieldArray = fieldArray.slice(1);
-    let updatePairs = slicedFieldArray.map(item => {
-      return `${item} = ?`;
-    });
-    updatePairs = updatePairs.join(', ');
-    result = await sqliteUpdateRow(updatePairs, dataArray[0], slicedDataArray, tableName);
-  }
-  return result;
-};
-
-export const sqliteRemoveRow = (where, tableName) => {
-  return new Promise((resolve, reject) => {
-    const query = `DELETE FROM ${tableName} WHERE ${where}`;
-    pool.serialize(() => {
-      pool.run(query, function cb(err, rows) {
-        if (err) {
-          reject(err);
-        }
-        rows = extend(rows, { affectedRows: this.changes });
-        resolve(rows);
-      });
-    });
-  });
-};
-
-export const sqliteUpdateRow = (updatePairs, id, dataArr, tableName) => {
-  return new Promise((resolve, reject) => {
-    const query = `UPDATE ${tableName} SET ${updatePairs} WHERE id = ?`;
-    pool.serialize(() => {
-      pool.run(query, [...dataArr, id], function cb(err, rows) {
-        if (err) {
-          reject(err);
-        }
-        rows = extend(rows, { affectedRows: this.changes });
-        resolve(rows);
-      });
-    });
-  });
-};
-
-export const sqliteGetRow = (where = '', tableName) => {
-  return new Promise((resolve, reject) => {
-    const query = `SELECT * FROM ${tableName} ${where}`;
-    pool.serialize(() => {
-      pool.all(query, function cb(err, rows) {
-        if (err) {
-          reject(err);
-        }
-        resolve(rows);
-      });
-    });
-  });
 };
 
 export const hash = data => crypto.createHash('md5').update(data).digest("hex");
@@ -323,45 +214,6 @@ export const tableRender = (data, columnsLayout = null, title = null) => {
   }
   console.log(table(data, tableConfig));
   console.log("\n");
-};
-
-export const getClusterTable = (done) => {
-  sqliteAllRows(CONST.CLUSTER_TABLE, done);
-};
-
-export const getClusterFromIP = async (ip, done) => {
-  const response = await sqliteGetRow(`WHERE ip='${ip}'`, CONST.CLUSTER_TABLE, done);
-  return response;
-};
-
-export const getIPFromTag = (tag, done) => {
-  sqliteGetRow(`WHERE tag LIKE '%${tag}%'`, CONST.CLUSTER_TABLE, done);
-};
-
-export const deleteClusterFromIP = (ip, done) => {
-  sqliteRemoveRow(`ip='${ip}'`, CONST.CLUSTER_TABLE, done);
-};
-
-export const addClusterRow = (dataArray, done) => {
-  sqliteAddRow(dataArray, ['ip', 'owner', 'type', 'tag'], CONST.CLUSTER_TABLE, done);
-};
-
-export const cacheResponse = async (id, response) => {
-  const fields = ['id', 'response', 'timestamp'];
-  const timestamp = new Date().getTime(CONST.TF);
-  response = JSON.stringify(response);
-  await sqliteCreateTable(CONST.CACHE_TABLE, fields);
-  await sqliteAddRowOverwrite([id, response, timestamp], fields, CONST.CACHE_TABLE, 'id = ?');
-};
-
-export const retrieveCacheResponse = async (id) => {
-  const response = await sqliteGetRow(`WHERE id='${id}'`, CONST.CACHE_TABLE);
-  const cachedTimestamp = response[0].timestamp;
-  const minutes = dateDiffMinutes(cachedTimestamp);
-  if (minutes > CONST.ARTEMIS_CACHE_THRESHOLD_MINUTES) {
-    throw new Error(`Cache expired: Max age allowed ${CONST.ARTEMIS_CACHE_THRESHOLD_MINUTES} minute(s), cache age: ${minutes} minute(s)`);
-  }
-  return response;
 };
 
 export const bytesToGB = (bytes) => {
