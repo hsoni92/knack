@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { set } from 'lodash-es';
 
 // Define schemas for responses using zod for validation
 const StorageStatusSchema = z.object({
@@ -53,28 +54,32 @@ class RcloneClient {
         return data;
     }
 
+    // Obscure password
+    async obscure(input) {
+        await this.#apiCall('core/obscure', { input });
+    }
+
     // Get storage status for a remote (e.g., Mega)
     async getStorageStatus(fs) {
-        const response = await this.#apiCall('operations/about', { fs });
-
+        let response = { total: 0, free: 0, used: 0, objects: null };
+        try {
+            response = await this.#apiCall('operations/about', { fs });
+        } catch (error) {
+            set(response, 'error', `Failed to get status: ${error.message}`);
+            return response;
+        }
         // Parse and validate the response
         const parsed = StorageStatusSchema.safeParse(response);
         if (!parsed.success) {
-            console.warn('Partial response from /operations/about:', response);
-            // Fallback without validation
-            return {
-                total: response.total ? `${(response.total / 1073741824).toFixed(2)} GB` : 'Unknown',
-                free: response.free ? `${(response.free / 1073741824).toFixed(2)} GB` : 'Unknown',
-                used: response.used ? `${(response.used / 1073741824).toFixed(2)} GB` : 'Unknown',
-                objects: response.objects ?? null,
-            };
+            set(response, 'error', `Failed to get status: ${JSON.stringify(parsed.error)}`);
+            return response;
         }
 
         const data = parsed.data;
         return {
-            total: `${(data.total / 1073741824).toFixed(2)} GB`,
-            free: `${(data.free / 1073741824).toFixed(2)} GB`,
-            used: `${(data.used / 1073741824).toFixed(2)} GB`,
+            total: (data.total / 1073741824).toFixed(2), // GB
+            free: (data.free / 1073741824).toFixed(2), // GB
+            used: (data.used / 1073741824).toFixed(2), // GB
             objects: data.objects,
         };
     }

@@ -1,3 +1,4 @@
+import { set } from 'lodash-es';
 import RcloneClient from './RClone.js';
 
 class Artemis {
@@ -7,16 +8,16 @@ class Artemis {
     }
 
     async status() {
-        const response = {};
+        const response = { 'remotes': [], 'storage': {} };
         const remotes = await this.rclone.listRemotes('Box:');
         response['remotes'] = remotes;
         for (let i = 0; i < remotes.length; i++) {
-            try {
-                response[remotes[i]] = await this.rclone.getStorageStatus(`${remotes[i]}:`);
-            } catch (error) {
-                response[remotes[i]] = { error: `Failed to get status for ${remotes[i]}: ${error.message}` };
-            }
+            response['storage'][remotes[i]] = await this.rclone.getStorageStatus(`${remotes[i]}:`);
         }
+        const allStorages = Object.values(response['storage']);
+        set(response, 'total', allStorages.reduce((acc, curr) => acc + parseFloat(curr.total), 0));
+        set(response, 'free', allStorages.reduce((acc, curr) => acc + parseFloat(curr.free), 0));
+        set(response, 'used', allStorages.reduce((acc, curr) => acc + parseFloat(curr.used), 0));
         return response;
     }
 };
