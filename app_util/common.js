@@ -9,6 +9,7 @@ import { table, getBorderCharacters } from 'table';
 import { fileURLToPath } from 'url';
 import readline from 'readline';
 import fs from 'fs';
+import path from 'path';
 
 // Convert __filename equivalent for ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -470,3 +471,86 @@ export const readlineInstance = readline.createInterface({
   input: process.stdin,
   output: process.stdout
 });
+
+export const absolutePath = (relativePath) => {
+  return path.resolve(path.dirname(__filename), relativePath);
+};
+
+export const classifyByMimeType = (MimeType = '') => {
+  const type = MimeType.toLowerCase().split(';')[0].trim(); // remove charset, etc.
+
+  if (!type) return 'unknown';
+
+  if (type.startsWith('image/')) return 'image';
+  if (type.startsWith('audio/')) return 'audio';
+  if (type.startsWith('video/')) return 'video';
+  if (type.startsWith('text/')) {
+    if (
+      ['text/css', 'text/html', 'text/javascript', 'text/x-python', 'text/x-c', 'text/x-c++src'].includes(type)
+    ) {
+      return 'code';
+    }
+    return 'text';
+  }
+
+  if (type.startsWith('application/')) {
+    if (
+      [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.ms-powerpoint',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+      ].includes(type)
+    ) {
+      return 'document';
+    }
+
+    if (
+      [
+        'application/zip',
+        'application/x-rar-compressed',
+        'application/x-7z-compressed',
+        'application/x-tar',
+        'application/x-bzip2',
+        'application/x-gzip'
+      ].includes(type)
+    ) {
+      return 'archive';
+    }
+
+    if (
+      [
+        'application/javascript',
+        'application/x-python-code',
+        'application/x-sh',
+        'application/x-httpd-php',
+        'application/json'
+      ].includes(type)
+    ) {
+      return 'code';
+    }
+
+    if (
+      [
+        'application/vnd.debian.binary-package',
+        'application/x-msdownload',
+        'application/x-executable',
+        'application/x-dosexec'
+      ].includes(type)
+    ) {
+      return 'executable';
+    }
+
+    return 'application'; // fallback for unknown app types
+  }
+
+  if (type.startsWith('font/')) return 'font';
+  if (type.startsWith('inode/')) return 'directory';
+  if (type === 'application/octet-stream') return 'binary';
+
+  return 'unknown';
+};
+

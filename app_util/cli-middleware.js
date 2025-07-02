@@ -92,21 +92,33 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
             param_validation([pathPattern], ["Query"]);
             await shareLink(pathPattern, pullPathId);
         },
-        'artemis.pull': async () => {
-            pathPattern = params[0] || "";
-            pullPathId = params[1] || null;
-            param_validation([pathPattern], ["Query"]);
-            await downloadFile(pathPattern, pullPathId);
+        'artemis.download': async () => {
+            const fileId = params[0] || '';
+            const result = await artemis.download(fileId);
+            console.log(prettyjson.render(result));
+        },
+        'artemis.relationships': async () => {
+            const result = await artemis.relationships();
+            console.log(prettyjson.render(result));
         },
         'artemis.status': async () => {
             const result = await artemis.status();
+            console.log(prettyjson.render(result));
+        },
+        'artemis.reconfig': async () => {
+            const result = await artemis.reconfig();
+            console.log(prettyjson.render(result));
+        },
+        'artemis.files': async () => {
+            const result = await artemis.listFiles();
             console.log(prettyjson.render(result));
         },
         'artemis.search': async () => {
             const query = params[0] || "";
             const pathId = params[1] || null;
             param_validation([query], ["Query"]);
-            await search(query, pathId);
+            const result = await artemis.search(query);
+            console.log(prettyjson.render(result));
         },
         'db.deploy':  async () => {
             const result = await deploy_mongodb();

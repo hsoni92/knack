@@ -53,7 +53,8 @@ const artemisdbURI = _.get(config, 'artemis.uri', '');
 const artemisDB = _.get(config, 'artemis.database', '');
 const artemisCollection = _.get(config, 'artemis.collection', '');
 
-const artemisMongodb = new MongoConnect(artemisDB, artemisCollection, artemisdbURI);
+const artemisMongodb = new MongoConnect(artemisdbURI, artemisDB, artemisCollection);
+const emailNodesdb = new MongoConnect(artemisdbURI, artemisDB, 'email_nodes');
 
 const columnsLayout = {
     columns: [
@@ -112,7 +113,6 @@ function param_validation(paramArray, inpusExpectedArray) {
 
 async function cluster_status() {
     const result = await artemisMongodb.status();
-    await artemisMongodb.cleanup();
     const { clusterData, clusterInfo } = await cluster_data(false);
     const successfulNodes = clusterData.filter(node => {
         return _.get(node, 'status') === true;
@@ -134,8 +134,7 @@ async function node(node) {
         cachedResponse = await retrieveCacheResponse(cacheId);
         result = JSON.parse(cachedResponse[0].response);
     } catch (e) {
-        result = await artemisMongodb.get();
-        await artemisMongodb.cleanup();
+        result = await artemisMongodb.getAll();
         await cacheResponse(cacheId, result);
     }
 
@@ -182,9 +181,9 @@ async function cluster_data(enableConsole=true) {
         cachedResponse = await retrieveCacheResponse(cacheId);
         result = JSON.parse(cachedResponse[0].response);
     } catch (e) {
-        result = await artemisMongodb.get();
-        await artemisMongodb.cleanup();
-
+        result = await artemisMongodb.getAll();
+        const emails = await emailNodesdb.getAll();
+        console.log('Emails', emails);
         await cacheResponse(cacheId, result);
     }
 
@@ -297,8 +296,7 @@ async function push_file(local, remote = null, nodeAlias = null) {
 }
 
 async function search(query, pathId = null, printable = true) {
-    let result = await artemisMongodb.get();
-    await artemisMongodb.cleanup();
+    let result = await artemisMongodb.getAll();
     let promises = [];
     for (let index = 0; index < result.length; index++) {
         if (result[index].type === STORAGE_KIND.DROPBOX) {

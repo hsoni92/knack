@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { set } from 'lodash-es';
+import { stringify , parse } from 'ini'
+import { absolutePath } from '../common.js';
+import fse from 'fs-extra';
+const { readFileSync, writeFileSync } = fse;
 
 // Define schemas for responses using zod for validation
 const StorageStatusSchema = z.object({
@@ -35,6 +39,20 @@ class RcloneClient {
     constructor(config) {
         this.baseUrl = config.baseUrl;
         this.auth = btoa(`${config.username}:${config.password}`);
+        this.rcloneconfig = absolutePath('./artemis/data/rclone.conf');
+    }
+
+    readConfig() {
+        const text = readFileSync(this.rcloneconfig, {
+            encoding: 'utf-8'
+        });
+        const config = parse(text);
+        return config;
+    }
+
+    saveConfig(configObject) {
+        const iniText = stringify(configObject);
+        writeFileSync(this.rcloneconfig, iniText, { encoding: 'utf-8' });
     }
 
     async #apiCall(method, params = {}) {
@@ -55,8 +73,10 @@ class RcloneClient {
     }
 
     // Obscure password
-    async obscure(input) {
-        await this.#apiCall('core/obscure', { input });
+    async obscure(clear) {
+        if (typeof clear !== 'string' || clear.length === 0) return clear;
+        const result = await this.#apiCall('core/obscure', { clear });
+        return result.obscured;
     }
 
     // Get storage status for a remote (e.g., Mega)
@@ -85,25 +105,29 @@ class RcloneClient {
     }
 
     // List files in a remote path
-    async listFiles(fs, path = '') {
-        const response = await this.#apiCall('operations/list', { fs, remote: path });
-        return FileListSchema.parse(response.list);
+    async listFiles(fs, recurse = false, path = '') {
+        try {
+            const response = await this.#apiCall('operations/list', { fs, remote: path, opt: { recurse, metadata: true } });
+            return FileListSchema.parse(response.list);
+        } catch (error) {
+            return ([]);
+        }
     }
 
     // Copy a file between remotes
-    async copyFile(srcFs, srcRemote, dstFs, dstRemote) {
+    async copyFile({ srcFs, srcRemote, dstFs, dstRemote, _async = true }) {
         const response = await this.#apiCall('operations/copyfile', {
             srcFs,
             srcRemote,
             dstFs,
             dstRemote,
-            _async: true,
+            _async,
         });
         return response.jobid;
     }
 
     // Move a file between remotes
-    async moveFile(srcFs, srcRemote, dstFs, dstRemote) {
+    async moveFile({ srcFs, srcRemote, dstFs, dstRemote }) {
         const response = await this.#apiCall('operations/movefile', {
             srcFs,
             srcRemote,
