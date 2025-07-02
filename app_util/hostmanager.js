@@ -6,8 +6,9 @@ import LowDB from './jsondb.js'; // Ensure this is ESM-compatible
 import { paths, readlineInstance } from './common.js'; // Adjust the import path as necessary
 
 fs.ensureDirSync(paths.key_storage); // Ensure the key storage directory exists
+fs.ensureDirSync(paths.jsondb); // Ensure the key storage directory exists
 class HostManager {
-  constructor(dbFile = 'filesystem/jsondb/hosts.json') {
+  constructor(dbFile = `${paths.jsondb}/hosts.json`) {
     this.db = new LowDB(dbFile);
   }
 
@@ -22,6 +23,8 @@ class HostManager {
     }
 
     set(hostDetails, 'uuid', uuidv4());
+    set(hostDetails, 'sshKey', sshKey);
+    delete hostDetails.sshKeyPath;
     await this.db.add(hostDetails);
 
     return hostDetails;
@@ -89,7 +92,6 @@ export async function getConnectionDetails(name, format = 'json') {
     paths.key_storage,
     `${result?.name}-key`);
   fs.writeFileSync(filePath, result?.sshKey, { mode: 0o600 });
-  result.sshKeyPath = filePath;
   if (format === 'command-ssh') {
     return `ssh -i ${filePath} ${result.username}@${result.host}`;
   }

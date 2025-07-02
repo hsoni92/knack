@@ -1,5 +1,5 @@
 import fs from 'fs';
-import _ from 'lodash';
+import _ from 'lodash-es';
 import chalk from 'chalk';
 import { exec } from 'child_process';
 import pm2 from 'pm2';

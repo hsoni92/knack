@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { set } from 'lodash-es';
 import { stringify , parse } from 'ini'
-import { absolutePath } from '../common.js';
+import { paths } from '../common.js';
 import fse from 'fs-extra';
+import path from 'path';
 const { readFileSync, writeFileSync } = fse;
 
 // Define schemas for responses using zod for validation
@@ -39,7 +40,7 @@ class RcloneClient {
     constructor(config) {
         this.baseUrl = config.baseUrl;
         this.auth = btoa(`${config.username}:${config.password}`);
-        this.rcloneconfig = absolutePath('./artemis/data/rclone.conf');
+        this.rcloneconfig = path.join(paths.app_util, 'artemis/data/rclone.conf');
     }
 
     readConfig() {

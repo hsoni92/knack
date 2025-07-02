@@ -146,10 +146,10 @@ class MongoService {
     }
   }
 
-  info(colName) {
+  info() {
     if (IS_DEBUG) {
       console.log('MongoDB Info');
-      console.log(`DB: ${this.defaultDatabase}, Collection: ${colName}`);
+      console.log(`DB: ${this.defaultDatabase}, Collection: ${this.defaultCollection}`);
       console.log(`URI: ${MONGO_URI}`);
     }
   }

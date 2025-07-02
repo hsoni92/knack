@@ -4,10 +4,11 @@ import { first, omit } from 'lodash-es';
 import LowDB from './jsondb.js'; // Ensure this is ESM-compatible
 import { paths, readlineInstance } from './common.js'; // Adjust path as needed
 
-fs.ensureDirSync(paths.key_storage); // Just in case we use it for something else
+fs.ensureDirSync(paths.key_storage);
+fs.ensureDirSync(paths.jsondb);
 
 class GitManager {
-  constructor(dbFile = 'filesystem/jsondb/git_credentials.json') {
+  constructor(dbFile = `${paths.jsondb}/git_credentials.json`) {
     this.db = new LowDB(dbFile);
   }
 

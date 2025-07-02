@@ -14,5 +14,5 @@ app_util/filesystem/jsondb/*.*
 file_storage/temp/*
 !file_storage/temp/.placeholder
 file_storage/key/*
-app_util/artemis/cache/*
-app_util/artemis/data/*
+file_storage/cache/*
+file_storage/jsondb/*

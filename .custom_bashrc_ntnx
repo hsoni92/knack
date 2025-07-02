@@ -1340,26 +1340,6 @@ function zen-alert() {
 }
 #END
 
-function cluster() {
-  if [ $1 = "add" ]
-  then
-    inputStr=$(zenity --forms --title="Cluster" --text="Add new cluster" --add-entry="IP Address" --add-entry="Owner"   --add-combo "Cluster Type" --combo-values "PC|Xi|PE|DevVM|VM" --add-entry="Tag" 2> /dev/null)
-    echo $inputStr
-    if [ -z "$inputStr" ]
-      then
-        echo "Cluster add operation canceled."
-      else
-        node $RC_DIR/app_util/cluster-util.js "add" $inputStr
-    fi
-  elif [ $1 = "find" ]
-  then
-    cluster get_ip $2
-  else
-    node $RC_DIR/app_util/cluster-util.js "$@"
-  fi
-}
-#END
-
 function valid_ip()
 {
     local ip=$1

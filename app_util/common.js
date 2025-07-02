@@ -16,18 +16,24 @@ const __filename = fileURLToPath(import.meta.url);
 
 // Paths
 const file_path = __filename;
+const app_util_path = file_path.replace('app_util/common.js', 'app_util');
 const db_path = file_path.replace('app_util/common.js', 'config/hshell.db');
 const config_path = file_path.replace('app_util/common.js', 'local-config.json');
 const file_storage_path = file_path.replace('app_util/common.js', 'file_storage');
-const key_storage_path = file_path.replace('app_util/common.js', 'file_storage/key');
+const key_storage_path = path.join(file_storage_path, 'key');
+const jsondb_path = path.join(file_storage_path, 'jsondb');
+const cache_path = path.join(file_storage_path, 'cache');
 
 // Load config manually using fs
 const configRaw = fs.readFileSync(config_path, 'utf-8');
 export const config = JSON.parse(configRaw);
 
 export const paths = {
+  app_util: app_util_path,
   file_storage: file_storage_path,
-  key_storage: key_storage_path
+  key_storage: key_storage_path,
+  jsondb: jsondb_path,
+  cache: cache_path,
 };
 
 export const isRemoteDBEnabled = get(config, 'switches.use_remote_cluster_db', false);

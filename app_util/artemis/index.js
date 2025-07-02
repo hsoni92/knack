@@ -3,7 +3,7 @@ import path from 'path';
 import Fuse from 'fuse.js';
 import RcloneClient from './RClone.js';
 import ArtemisDatabase from './database.js';
-import { absolutePath, classifyByMimeType, hash } from '../common.js';
+import { classifyByMimeType, hash, paths } from '../common.js';
 import JSONDB from '../jsondb.js';
 
 class Artemis {
@@ -11,14 +11,15 @@ class Artemis {
         this.config = config;
         this.rclone = new RcloneClient(config);
         this.adb = new ArtemisDatabase();
-        this.cachePath = absolutePath('/artemis/cache/');
+        this.cachePath = paths.cache;
         this.filemapjson = new JSONDB(path.join(this.cachePath, 'filemap.json'));
     }
 
     async status() {
         const storageNodes = await this.adb.listStorageNodes();
         const response = { 'remotes': [], 'storage': {} };
-        const remotes = await this.rclone.listRemotes('Box:');
+        let remotes = await this.rclone.listRemotes();
+        remotes = remotes.filter(remote => remote !== 'local');
         response['remotes'] = remotes;
         for (let i = 0; i < remotes.length; i++) {
             response['storage'][remotes[i]] = await this.rclone.getStorageStatus(`${remotes[i]}:`);
@@ -74,7 +75,6 @@ class Artemis {
     }
 
     async listFiles() {
-        await this.filemapjson.init();
         await this.filemapjson.clear();
         const filemap = {};
         const storageNodes = await this.adb.listStorageNodes();
@@ -94,14 +94,13 @@ class Artemis {
     }
 
     listFilesFlatMap = async () => {
-        await this.filemapjson.init();
-        const filemap = await this.filemapjson.getAll();
+        const filemap = await this.filemapjson.getAll() || [];
         const allfiles = flatten(Object.values(filemap[0]));
         return allfiles;
     }
 
     async search(query) {
-        const allfiles = await this.listFilesFlatMap();
+        const allfiles = await this.listFilesFlatMap() || [];
         const fuse = new Fuse(allfiles, {
             keys: ['Name', 'Tags', 'MimeType'], // fields to index
             threshold: 0.3          // fuzzy tolerance

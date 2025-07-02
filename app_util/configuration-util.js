@@ -1,4 +1,5 @@
 import prompt from 'prompt';
+import { readlineInstance } from './common.js';
 import { get, isNil, extend, isEqual } from 'lodash-es';
 import { parseJSON, isValidJSON, ensureEmailSuffix } from './common.js';
 import fs from 'fs';
@@ -9,6 +10,14 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const config_path = __filename.replace('app_util/configuration-util.js', 'local-config.json');
 
+const askQuestion = (question) => {
+  return new Promise((resolve) => {
+    readlineInstance.question(question, (answer) => {
+      resolve(answer.trim());
+    });
+  });
+};
+
 function terminate(silent = false) {
     if (!silent) {
         console.log('\n\n Configuration aborted.\n\n');
@@ -17,23 +26,22 @@ function terminate(silent = false) {
 }
 
 const initUserConfig = async () => {
-    const schema = {
-        properties: {
-            username: {
-                description: 'Username',
-                required: true
-            },
-            password: {
-                description: 'Password',
-                hidden: true,
-                replace: '*',
-                required: true
-            }
-        }
-    };
     prompt.start();
-    console.log('\n\nLogin to initialise configuration:\n');
-    const {username, password} = await prompt.get(schema);
+    console.log('Login to initialise configuration:');
+    let username = '';
+    while (!username) {
+        username = (await askQuestion('Username: ')).trim();
+        if (!username) {
+            console.log('Name cannot be empty. Please try again.');
+        }
+    }
+    let password = '';
+    while (!password) {
+        password = (await askQuestion('Username: ')).trim();
+        if (!password) {
+            console.log('Name cannot be empty. Please try again.');
+        }
+    }
     const userEmail = ensureEmailSuffix(username);
     const user = await login(userEmail, password);
     if (isNil(user)) {
