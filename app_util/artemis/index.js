@@ -1,4 +1,5 @@
-import { get, set, flatten, orderBy, first, map } from 'lodash-es';
+import { get, set, flatten, orderBy, first, map, pick } from 'lodash-es';
+import prettyjson from 'prettyjson';
 import { execa } from 'execa';
 import fs from 'fs-extra';
 import ora from 'ora';
@@ -204,9 +205,10 @@ class Artemis {
             return { status: 'error', message: error.message };
         }
         const absoluteDownloadPath = path.join(this.downloadsPath, targetFile.Name);
-        safeMoveSync(absoluteDownloadPath, process.cwd());
-        spinner.succeed(`Downloaded at: ${downloadPath}`);
-        return ({ status: 'success' });
+        const targetPath = path.join(process.cwd(), targetFile.Name);
+        safeMoveSync(absoluteDownloadPath, targetPath);
+        spinner.succeed('Download successful');
+        return ({ status: 'success', location: targetPath, file: targetFile.Name });
     }
 
     async upload(filepath = null, _orderBy = 'free') {
@@ -217,6 +219,10 @@ class Artemis {
         if (!fs.existsSync(filepath)) return { status: 'error', message: `File does not exist: ${filepath}` };
         const stat = await fs.stat(filepath);
         if (!stat.isFile())return { status: 'error', message: `Path is not a file: ${filepath}` };
+        const fileMetadata = { file: pick(stat, 'size', 'mtime', 'ctime') };
+        set(fileMetadata, 'name', path.basename(filepath));
+        set(fileMetadata, 'file.sizeGB', Math.round((stat.size / (1024 ** 3)) * 1e9) / 1e9);
+        console.log(prettyjson.render(fileMetadata));
 
         // Bring the file to container uploads directory
         const containerFilePath = path.join(this.uploadsPath, path.basename(filepath));
@@ -226,7 +232,12 @@ class Artemis {
         const remotes = status.remotes || [];
         let storage = status.storage || [];
         storage = map(storage, (v, k) => ({ node: k, ...v }));
-        const filteredStorage = storage.filter(item => !item?.error);
+        // Remove error nodes
+        let filteredStorage = storage.filter(item => !item?.error);
+        // Remove nodes with less than 100 MB(0.1 GB) space free space
+        filteredStorage = filteredStorage.filter(item => parseFloat(get(item, 'free', 0)) > 0.1);
+        // Remove if uploading file size is more than any free space
+        filteredStorage = filteredStorage.filter(item => (parseFloat(get(item, 'free', 0)) > fileMetadata.file.sizeGB));
         const sortedStorage = orderBy(filteredStorage, (item) => parseFloat(get(item, _orderBy)), ['desc']);
         if (sortedStorage.length === 0) {
             return ({
