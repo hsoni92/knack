@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import readline from 'readline';
 import fs from 'fs-extra';
 import path from 'path';
+import os from 'os';
 
 // Convert __filename equivalent for ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -445,6 +446,63 @@ export const safeUnlinkSync = (filePath) => {
       console.warn(`File not found: ${filePath}`);
     } else {
       // Other errors
+      throw err;
+    }
+  }
+};
+
+/**
+ * Safely move a file from srcPath to destPath within a specified safe base directory.
+ *
+ * @param {string} srcPath - The source file path.
+ * @param {string} destPath - The destination file path.
+ * @param {string} baseDir - The base directory within which both paths must reside.
+ */
+export const safeMoveSync = (srcPath, destPath, baseDir = os.homedir()) => {
+  if (
+    typeof srcPath !== 'string' ||
+    typeof destPath !== 'string' ||
+    typeof baseDir !== 'string' ||
+    !srcPath.trim() ||
+    !destPath.trim() ||
+    !baseDir.trim()
+  ) {
+    throw new Error('Invalid input: srcPath, destPath, and baseDir must be non-empty strings');
+  }
+
+  const SAFE_BASE_DIR = path.resolve(baseDir);
+
+  try {
+    const resolvedSrcPath = path.resolve(srcPath);
+    const resolvedDestPath = path.resolve(destPath);
+
+    // Ensure both paths are within the safe base directory
+    if (
+      !resolvedSrcPath.startsWith(SAFE_BASE_DIR + path.sep) ||
+      !resolvedDestPath.startsWith(SAFE_BASE_DIR + path.sep)
+    ) {
+      throw new Error(`Unsafe operation: Paths must be within ${SAFE_BASE_DIR}`);
+    }
+
+    // Check that source exists and is a file
+    const stat = fs.statSync(resolvedSrcPath);
+    if (!stat.isFile()) {
+      throw new Error(`Source path is not a file: ${resolvedSrcPath}`);
+    }
+
+    // Ensure destination directory exists
+    const destDir = path.dirname(resolvedDestPath);
+    if (!fs.existsSync(destDir)) {
+      fs.mkdirSync(destDir, { recursive: true });
+    }
+
+    // Perform the move (rename)
+    fs.renameSync(resolvedSrcPath, resolvedDestPath);
+
+  } catch (err) {
+    if (err.code === 'ENOENT') {
+      console.warn(`File not found: ${srcPath}`);
+    } else {
       throw err;
     }
   }

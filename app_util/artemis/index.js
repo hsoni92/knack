@@ -6,7 +6,7 @@ import path from 'path';
 import Fuse from 'fuse.js';
 import RcloneClient from './RClone.js';
 import ArtemisDatabase from './database.js';
-import { classifyByMimeType, hash, paths, safeUnlinkSync } from '../common.js';
+import { classifyByMimeType, hash, paths, safeUnlinkSync, safeMoveSync } from '../common.js';
 import JSONDB from '../jsondb.js';
 
 class Artemis {
@@ -141,11 +141,12 @@ class Artemis {
         spinner = ora(`Listing files from ${storageNodes.length} artemis nodes...`).start();
 
         // Map nodes to promises of their file lists
-        const promises = storageNodes.map(async ({ node }) => {
+        const promises = storageNodes.map(async ({ node, email, type }) => {
             let files = await this.rclone.listFiles(`${node}:`, true);
             files = files.map(file => {
                 set(file, 'Id', hash(`${node}:${file.Path}`));
                 set(file, 'Node', node);
+                set(file, 'NodeAddress', `${type}::${email}`);
                 set(file, 'Tags', classifyByMimeType(file.MimeType));
                 return file;
             });
@@ -189,19 +190,21 @@ class Artemis {
             spinner.stop();
             throw new Error(`File with ID ${fileId} not found.`);
         }
-        const downloadPath = path.join('downloads', targetFile.Name);
+        const containerDownloadPath = path.join('downloads', targetFile.Name);
         try {
             await this.rclone.copyFile({
                 srcFs: `${targetFile.Node}:`,
                 srcRemote: targetFile.Path,
                 dstFs: 'local:',
-                dstRemote: downloadPath,
+                dstRemote: containerDownloadPath,
                 _async: false,
             });
         } catch (error) {
             spinner.fail(`Failed to download ${targetFile.Name}`);
             return { status: 'error', message: error.message };
         }
+        const absoluteDownloadPath = path.join(this.downloadsPath, targetFile.Name);
+        safeMoveSync(absoluteDownloadPath, process.cwd());
         spinner.succeed(`Downloaded at: ${downloadPath}`);
         return ({ status: 'success' });
     }
