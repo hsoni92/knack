@@ -6,7 +6,7 @@ import ping from 'ping';
 import { table, getBorderCharacters } from 'table';
 import { fileURLToPath } from 'url';
 import readline from 'readline';
-import fs from 'fs';
+import fs from 'fs-extra';
 import path from 'path';
 
 // Convert __filename equivalent for ES modules
@@ -14,6 +14,7 @@ const __filename = fileURLToPath(import.meta.url);
 
 // Paths
 const file_path = __filename;
+const custom_bash_repo_path = file_path.replace('app_util/common.js', '');
 const app_util_path = file_path.replace('app_util/common.js', 'app_util');
 const config_path = file_path.replace('app_util/common.js', 'local-config.json');
 const file_storage_path = file_path.replace('app_util/common.js', 'file_storage');
@@ -27,6 +28,7 @@ const configRaw = fs.readFileSync(config_path, 'utf-8');
 export const config = JSON.parse(configRaw);
 
 export const paths = {
+  base: custom_bash_repo_path,
   app_util: app_util_path,
   file_storage: file_storage_path,
   key_storage: key_storage_path,
@@ -414,3 +416,36 @@ export const classifyByMimeType = (MimeType = '') => {
   return 'unknown';
 };
 
+export const safeUnlinkSync = (filePath) => {
+  const SAFE_BASE_DIR = path.resolve(paths.base);
+
+  try {
+    // Resolve to absolute path
+    const resolvedPath = path.resolve(filePath);
+
+    // Check that the file is inside the safe base directory
+    if (!resolvedPath.startsWith(SAFE_BASE_DIR + path.sep)) {
+      throw new Error(`Unsafe file path: ${resolvedPath} is outside of allowed directory`);
+    }
+
+    // Check file existence and type (must be a file)
+    const stat = fs.statSync(resolvedPath);
+    if (!stat.isFile()) {
+      throw new Error(`Path is not a file: ${resolvedPath}`);
+    }
+
+    // Unlink the file
+    fs.unlinkSync(resolvedPath);
+
+  } catch (err) {
+    // Handle errors gracefully or rethrow
+    // For example, ignore if file not found, log others
+    if (err.code === 'ENOENT') {
+      // File doesn't exist — safe to ignore or log
+      console.warn(`File not found: ${filePath}`);
+    } else {
+      // Other errors
+      throw err;
+    }
+  }
+};

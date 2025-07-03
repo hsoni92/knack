@@ -139,6 +139,11 @@ class RcloneClient {
         return response.jobid;
     }
 
+    // Upload a file
+    async uploadFile({ fs, remote, local, _async = true }) {
+        return await this.#apiCall('operations/uploadfile', { fs, remote, local, opt: { _async } });
+    }
+
     // Delete a file
     async deleteFile(fs, remote) {
         await this.#apiCall('operations/deletefile', { fs, remote });

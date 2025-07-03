@@ -48,9 +48,18 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
     let params = largs;
 
     const funcMap = {
+        'artemis.exec': async () => {
+            const result = await artemis.exec(params);
+            console.log(prettyjson.render(result));
+        },
         'artemis.download': async () => {
             const fileId = params[0] || '';
             const result = await artemis.download(fileId);
+            console.log(prettyjson.render(result));
+        },
+        'artemis.upload': async () => {
+            const fileId = params[0] || '';
+            const result = await artemis.upload(fileId);
             console.log(prettyjson.render(result));
         },
         'artemis.relationships': async () => {

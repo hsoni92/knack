@@ -1,11 +1,12 @@
-import { set, flatten } from 'lodash-es';
+import { get, set, flatten, orderBy, first, map } from 'lodash-es';
 import { execa } from 'execa';
+import fs from 'fs-extra';
 import ora from 'ora';
 import path from 'path';
 import Fuse from 'fuse.js';
 import RcloneClient from './RClone.js';
 import ArtemisDatabase from './database.js';
-import { classifyByMimeType, hash, paths } from '../common.js';
+import { classifyByMimeType, hash, paths, safeUnlinkSync } from '../common.js';
 import JSONDB from '../jsondb.js';
 
 class Artemis {
@@ -14,7 +15,25 @@ class Artemis {
         this.rclone = new RcloneClient(config);
         this.adb = new ArtemisDatabase();
         this.cachePath = paths.cache;
+        this.downloadsPath = path.join(paths.artemis, 'data', 'downloads');
+        this.uploadsPath = path.join(paths.artemis, 'data', 'uploads');
         this.filemapjson = new JSONDB(path.join(this.cachePath, 'filemap.json'));
+        this.statusjson = new JSONDB(path.join(this.cachePath, 'status.json'));
+        fs.ensureDirSync(this.downloadsPath);
+        fs.ensureDirSync(this.uploadsPath);
+    }
+
+    async exec(commandArgs) {
+        const cmdline = `docker exec rclone rclone ${commandArgs.join(' ')}`;
+        const spinner = ora(cmdline).start();
+        try {
+            const { stdout } = await execa('docker', ['exec', 'rclone', 'rclone', ...commandArgs]);
+            spinner.succeed(cmdline);
+            console.log(stdout);
+        } catch (error) {
+            spinner.fail('Rclone command failed.');
+            console.error(error.stderr || error);
+        }
     }
 
     async start() {
@@ -27,26 +46,49 @@ class Artemis {
         }
     }
 
-    async status() {
-        const version = null;
+    async status(cache = false) {
+        // TODO auto cache based on last update time
+        if (cache) {
+            const cachedStatus = first(await this.statusjson.getAll()) || [];
+            return cachedStatus;
+        }
+        await this.statusjson.clear();
+        const spinner = ora('Fetching artemis status...').start();
+        let version = 'unknown';
         try {
             version = await this.rclone.getVersion();
-        } catch (error) { return { services: { rclone: 'Not running or not configured.' } }; }
+        } catch (error) {
+            spinner.stop();
+            return { services: { rclone: 'Not running or not configured.' } };
+        }
+
         const storageNodes = await this.adb.listStorageNodes();
         const response = { 'remotes': [], 'storage': {} };
+
         let remotes = await this.rclone.listRemotes();
         remotes = remotes.filter(remote => remote !== 'local');
         response['remotes'] = remotes;
+
+        // Perform storage status fetches in parallel
+        const storageStatusPromises = remotes.map(remote => this.rclone.getStorageStatus(`${remote}:`));
+        const storageStatuses = await Promise.all(storageStatusPromises);
+
         for (let i = 0; i < remotes.length; i++) {
-            response['storage'][remotes[i]] = await this.rclone.getStorageStatus(`${remotes[i]}:`);
-            const correspondingNode = storageNodes.find(node => node.node === remotes[i]) || {};
-            response['storage'][remotes[i]]['type'] = correspondingNode?.type || 'unknown';
-            response['storage'][remotes[i]]['email'] = correspondingNode?.email || 'unknown';
+            const remote = remotes[i];
+            const status = storageStatuses[i];
+            const correspondingNode = storageNodes.find(node => node.node === remote) || {};
+            status['type'] = correspondingNode?.type || 'unknown';
+            status['email'] = correspondingNode?.email || 'unknown';
+            response['storage'][remote] = status;
         }
+
         const allStorages = Object.values(response['storage']);
         set(response, 'total', allStorages.reduce((acc, curr) => acc + parseFloat(curr.total), 0));
         set(response, 'free', allStorages.reduce((acc, curr) => acc + parseFloat(curr.free), 0));
         set(response, 'used', allStorages.reduce((acc, curr) => acc + parseFloat(curr.used), 0));
+        set(response, 'version', version);
+        spinner.stop();
+        await this.statusjson.add(response);
         return response;
     }
 
@@ -91,7 +133,6 @@ class Artemis {
     }
 
     async listFiles() {
-        await this.filemapjson.clear();
         const filemap = {};
         let spinner = ora('Finding all artemis nodes').start();
         const storageNodes = await this.adb.listStorageNodes();
@@ -118,7 +159,7 @@ class Artemis {
         results.forEach(({ node, files }) => {
             filemap[node] = files;
         });
-
+        await this.filemapjson.clear();
         await this.filemapjson.add(filemap);
         spinner.stop();
         return filemap;
@@ -163,6 +204,63 @@ class Artemis {
         }
         spinner.succeed(`Downloaded at: ${downloadPath}`);
         return ({ status: 'success' });
+    }
+
+    async upload(filepath = null, _orderBy = 'free') {
+        // If only filename is given, resolve to get from pwd
+        if (filepath === path.basename(filepath)) {
+            filepath = path.join(process.cwd(), filepath);
+        }
+        if (!fs.existsSync(filepath)) return { status: 'error', message: `File does not exist: ${filepath}` };
+        const stat = await fs.stat(filepath);
+        if (!stat.isFile())return { status: 'error', message: `Path is not a file: ${filepath}` };
+
+        // Bring the file to container uploads directory
+        const containerFilePath = path.join(this.uploadsPath, path.basename(filepath));
+        fs.copyFileSync(filepath, containerFilePath);
+
+        const status = await this.status(true);
+        const remotes = status.remotes || [];
+        let storage = status.storage || [];
+        storage = map(storage, (v, k) => ({ node: k, ...v }));
+        const filteredStorage = storage.filter(item => !item?.error);
+        const sortedStorage = orderBy(filteredStorage, (item) => parseFloat(get(item, _orderBy)), ['desc']);
+        if (sortedStorage.length === 0) {
+            return ({
+                status: 'error',
+                message: 'No valid storage nodes found.',
+                nodes: {
+                    available: sortedStorage.length,
+                    unavailable: remotes.length - sortedStorage.length,
+                    total: remotes.length,
+                }
+            });
+        }
+        const selectedRemote = first(sortedStorage);
+        const combinedName = `${selectedRemote.type}::${selectedRemote.email}`;
+        let spinner = ora(`Auto identifying remote to upload`).start();
+        spinner.succeed(`Selected 1/${remotes.length} remote, ordered by ${_orderBy}`);
+        spinner.succeed(`Selected: (${selectedRemote.node}) ${combinedName}, ${selectedRemote.free / selectedRemote.total * 100}%`);
+        const uploadingSpinner = ora(`uploading...`).start();
+        // Copy to remote
+        try {
+            await this.rclone.copyFile({
+                srcFs: `local:`,
+                srcRemote: 'uploads/' + path.basename(filepath),
+                dstFs: `${selectedRemote.node}:`,
+                dstRemote: '/' + path.basename(filepath),
+                _async: false,
+                _config: { verbose: true }
+            });
+        } catch (error) {
+            spinner.fail(`Failed to upload ${path.basename(filepath)}`);
+            uploadingSpinner.stop();
+            return { status: 'error', message: error.message };
+        } finally {
+            safeUnlinkSync(containerFilePath);
+        }
+        uploadingSpinner.succeed('Uploaded successfully');
+        return { status: 'success', message: `uploaded to ${combinedName}` };
     }
 };
 
