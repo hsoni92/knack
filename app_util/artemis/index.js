@@ -231,18 +231,22 @@ class Artemis {
         const status = await this.status(true);
         const remotes = status.remotes || [];
         let storage = status.storage || [];
+        const errorReason = [];
         storage = map(storage, (v, k) => ({ node: k, ...v }));
         // Remove error nodes
         let filteredStorage = storage.filter(item => !item?.error);
         // Remove nodes with less than 100 MB(0.1 GB) space free space
         filteredStorage = filteredStorage.filter(item => parseFloat(get(item, 'free', 0)) > 0.1);
+        if (filteredStorage.length === 0) errorReason.push('No nodes have free space available');
         // Remove if uploading file size is more than any free space
         filteredStorage = filteredStorage.filter(item => (parseFloat(get(item, 'free', 0)) > fileMetadata.file.sizeGB));
+        if (filteredStorage.length === 0) errorReason.push(`File size ${fileMetadata.file.sizeGB} too large for any available nodes`);
         const sortedStorage = orderBy(filteredStorage, (item) => parseFloat(get(item, _orderBy)), ['desc']);
         if (sortedStorage.length === 0) {
             return ({
                 status: 'error',
                 message: 'No valid storage nodes found.',
+                reason,
                 nodes: {
                     available: sortedStorage.length,
                     unavailable: remotes.length - sortedStorage.length,
