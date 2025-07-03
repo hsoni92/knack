@@ -1,4 +1,6 @@
 import { set, flatten } from 'lodash-es';
+import { execa } from 'execa';
+import ora from 'ora';
 import path from 'path';
 import Fuse from 'fuse.js';
 import RcloneClient from './RClone.js';
@@ -15,7 +17,21 @@ class Artemis {
         this.filemapjson = new JSONDB(path.join(this.cachePath, 'filemap.json'));
     }
 
+    async start() {
+        try {
+            const spinner = ora('Starting artemis...').start();
+            const { stdout } = await execa('docker-compose', ['up', '-d'], { cwd: paths.artemis });
+            spinner.succeed('Started artemis services');
+        } catch (error) {
+            console.error('Failed to run docker-compose:', error);
+        }
+    }
+
     async status() {
+        const version = null;
+        try {
+            version = await this.rclone.getVersion();
+        } catch (error) { return { services: { rclone: 'Not running or not configured.' } }; }
         const storageNodes = await this.adb.listStorageNodes();
         const response = { 'remotes': [], 'storage': {} };
         let remotes = await this.rclone.listRemotes();
@@ -77,9 +93,14 @@ class Artemis {
     async listFiles() {
         await this.filemapjson.clear();
         const filemap = {};
+        let spinner = ora('Finding all artemis nodes').start();
         const storageNodes = await this.adb.listStorageNodes();
-        for (let i = 0; i < storageNodes.length; i++) {
-            const { node } = storageNodes[i];
+        spinner.stop();
+
+        spinner = ora(`Listing files from ${storageNodes.length} artemis nodes...`).start();
+
+        // Map nodes to promises of their file lists
+        const promises = storageNodes.map(async ({ node }) => {
             let files = await this.rclone.listFiles(`${node}:`, true);
             files = files.map(file => {
                 set(file, 'Id', hash(`${node}:${file.Path}`));
@@ -87,9 +108,19 @@ class Artemis {
                 set(file, 'Tags', classifyByMimeType(file.MimeType));
                 return file;
             });
+            return { node, files };
+        });
+
+        // Await all the promises concurrently
+        const results = await Promise.all(promises);
+
+        // Build filemap from results
+        results.forEach(({ node, files }) => {
             filemap[node] = files;
-        }
+        });
+
         await this.filemapjson.add(filemap);
+        spinner.stop();
         return filemap;
     }
 
@@ -112,18 +143,26 @@ class Artemis {
     async download(fileId) {
         const allfiles = await this.listFilesFlatMap();
         const targetFile = allfiles.find(file => file.Id === fileId) || null;
+        const spinner = ora(`Downloading file ${targetFile.Name} with id ${fileId}`).start();
         if (!targetFile) {
+            spinner.stop();
             throw new Error(`File with ID ${fileId} not found.`);
         }
-        const jobId = await this.rclone.copyFile({
-            srcFs: `${targetFile.Node}:`,
-            srcRemote: targetFile.Path,
-            dstFs: 'local:',
-            dstRemote: path.join('downloads', targetFile.Name),
-            _async: true,
-        });
-        const status = await this.rclone.checkJobStatus(jobId);
-        return status;
+        const downloadPath = path.join('downloads', targetFile.Name);
+        try {
+            await this.rclone.copyFile({
+                srcFs: `${targetFile.Node}:`,
+                srcRemote: targetFile.Path,
+                dstFs: 'local:',
+                dstRemote: downloadPath,
+                _async: false,
+            });
+        } catch (error) {
+            spinner.fail(`Failed to download ${targetFile.Name}`);
+            return { status: 'error', message: error.message };
+        }
+        spinner.succeed(`Downloaded at: ${downloadPath}`);
+        return ({ status: 'success' });
     }
 };
 

@@ -520,18 +520,33 @@ function jarvis() {
 # END
 
 function hostmanager() {
+  HM_SESSION_NAME="hostmanager_portforwarding"
   local cmdlogin
   if [[ "$1" == "login" || "$1" == "portforward" ]]; then
     local jscmd=$1
     shift
-    cmdlogin=$(node $RC_DIR/app_util/cli-middleware.js host.$jscmd $@)
+    cmdlogin=$(node "$RC_DIR/app_util/cli-middleware.js" host.$jscmd "$@")
     echo "Executing: $cmdlogin"
-    eval "$cmdlogin"
+    if [[ "$jscmd" == "portforward" ]]; then
+      # Kill existing screen session if it exists; don't fail if it doesn't
+      screen -S "$HM_SESSION_NAME" -X quit 2>/dev/null || true
+      # Start new screen session with the command
+      screen -S "$HM_SESSION_NAME" -dm bash -c "eval \"$cmdlogin\""
+
+      # Confirm the screen session is running
+      if screen -list | grep -q "$HM_SESSION_NAME"; then
+        echo "✅ Screen session '$HM_SESSION_NAME' is running."
+        echo "Use: screen -x '$HM_SESSION_NAME' , to attach to the session."
+      else
+        echo "❌ Failed to start screen session '$HM_SESSION_NAME'."
+      fi
+    else
+      eval "$cmdlogin"
+    fi
     return
   fi
-  node $RC_DIR/app_util/cli-middleware.js "host.$@"
+  node "$RC_DIR/app_util/cli-middleware.js" "host.$@"
 }
-# END
 
 function discord() {
   node $RC_DIR/app_util/cli-middleware.js "discord.$@"

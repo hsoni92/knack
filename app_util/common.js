@@ -20,6 +20,7 @@ const file_storage_path = file_path.replace('app_util/common.js', 'file_storage'
 const key_storage_path = path.join(file_storage_path, 'key');
 const jsondb_path = path.join(file_storage_path, 'jsondb');
 const cache_path = path.join(file_storage_path, 'cache');
+const artemis_path = path.join(app_util_path, 'artemis');
 
 // Load config manually using fs
 const configRaw = fs.readFileSync(config_path, 'utf-8');
@@ -31,6 +32,7 @@ export const paths = {
   key_storage: key_storage_path,
   jsondb: jsondb_path,
   cache: cache_path,
+  artemis: artemis_path,
 };
 
 export const isRemoteDBEnabled = get(config, 'switches.use_remote_cluster_db', false);

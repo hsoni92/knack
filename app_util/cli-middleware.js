@@ -57,6 +57,7 @@ const TEXT_INTERNET_ALERT = `${fonts.text('Artemis is offline.', 'RED')} Please 
             const result = await artemis.relationships();
             console.log(prettyjson.render(result));
         },
+        'artemis.start': () => artemis.start(),
         'artemis.status': async () => {
             const result = await artemis.status();
             console.log(prettyjson.render(result));
