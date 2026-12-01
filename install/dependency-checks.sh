@@ -99,8 +99,9 @@ _knack_is_taskfile_dev() {
   case "$bin" in
     */Cellar/task/*) return 1 ;;
   esac
-  # go-task embeds --taskfile; Taskwarrior does not.
-  grep -a -q -- '--taskfile' "$bin" 2>/dev/null
+  # go-task embeds module paths (older builds also had --taskfile); Taskwarrior does not.
+  grep -a -q 'github.com/go-task/task' "$bin" 2>/dev/null ||
+    grep -a -q -- '--taskfile' "$bin" 2>/dev/null
 }
 
 # Print path to a verified taskfile.dev binary, or fail.
@@ -114,6 +115,7 @@ _knack_find_taskfile_dev() {
     /opt/homebrew/bin/go-task
     /usr/local/bin/go-task
     "$HOME/.local/bin/task"
+    "$HOME/bin/task"
     task
   )
   for c in "${candidates[@]}"; do
@@ -206,9 +208,15 @@ ensure_system_dependencies() {
       if [ "$(id -u)" -ne 0 ] && command -v sudo &>/dev/null; then
         sudo_cmd=(sudo)
       fi
-      echo "Installing via apt: ${pkgs[*]}"
-      "${sudo_cmd[@]}" apt-get update -qq
-      "${sudo_cmd[@]}" apt-get install -y "${pkgs[@]}" || true
+      if [ ${#sudo_cmd[@]} -gt 0 ] && ! sudo -n true 2>/dev/null; then
+        echo "Skipping apt installs (sudo needs a password; not a TTY during knack update)." >&2
+        echo "Install manually: sudo apt-get update && sudo apt-get install -y ${pkgs[*]}" >&2
+        echo "Or for speedtest-cli only: uv tool install speedtest-cli" >&2
+      else
+        echo "Installing via apt: ${pkgs[*]}"
+        DEBIAN_FRONTEND=noninteractive "${sudo_cmd[@]}" apt-get update -qq
+        DEBIAN_FRONTEND=noninteractive "${sudo_cmd[@]}" apt-get install -y "${pkgs[@]}" || true
+      fi
     fi
   fi
 
