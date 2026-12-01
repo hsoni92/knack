@@ -3,46 +3,8 @@ import { execa } from 'execa';
 import simpleGit from 'simple-git';
 import { fonts, paths } from '../../common.js';
 import { runBackupCli, runRestoreCli } from '../../utils/cli-backup-ui.js';
-import { injectCursorSkills } from '../../utils/inject-cursor-skills.js';
 
 export function register(program) {
-    program
-        .command('inject-cursor-skills')
-        .description(
-            'Mirror Cursor skills from filesystem/datastore/cursor-skills into ~/.cursor/skills (removes stale dirs)'
-        )
-        .action(async () => {
-            const { createCliWorkflow } = await import('../../theme/knack-cli-workflow.js');
-            const { formatCliPanel } = await import('../../theme/knack-cli-panel.js');
-            const wf = createCliWorkflow();
-            try {
-                await wf.printLogo();
-                wf.printHeader({
-                    tag: 'skills',
-                    title: 'Cursor skills',
-                    subtitle: 'Mirror datastore/cursor-skills → ~/.cursor/skills',
-                });
-                const { destDir, injected, removed } = await wf.run('Syncing skills', () =>
-                    injectCursorSkills(),
-                );
-                const bullets = [
-                    ...injected.map((name) => ({ tone: 'ok', text: `Added ${name}` })),
-                    ...removed.map((name) => ({ tone: 'muted', text: `Removed stale ${name}` })),
-                ];
-                wf.printSummary(
-                    formatCliPanel({
-                        tag: 'skills',
-                        title: 'Sync complete',
-                        subtitle: destDir,
-                        bullets: bullets.length ? bullets : [{ tone: 'muted', text: 'No changes' }],
-                    }),
-                );
-            } catch (err) {
-                console.error(`inject-cursor-skills: ${err.message || err}`);
-                process.exit(1);
-            }
-        });
-
     program
         .command('backup')
         .description('Archive filesystem, encrypt, and push to backup repo (same as filesystem backup)')

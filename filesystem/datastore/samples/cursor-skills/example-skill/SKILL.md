@@ -5,8 +5,4 @@ description: Minimal Cursor skill template. Copy into filesystem/datastore/curso
 
 # Example skill
 
-Replace this file with your skill instructions. Then run:
-
-```bash
-knack inject-cursor-skills
-```
+Replace this file with your skill instructions, then copy the skill into `~/.cursor/skills/` on the machine where you use Cursor.
