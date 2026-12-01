@@ -1,0 +1,13 @@
+# Placeholder Python workspace (no runtime deps). Add packages here when needed.
+#
+#   uv sync    — create/sync .venv (like pnpm install in js/)
+
+[project]
+name = "py"
+version = "1.0.0"
+description = "Python stub — reserved for future Knack tools"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.uv]
+package = false

@@ -1,0 +1,8 @@
+# Extra Taskfile example — copy elsewhere under filesystem/tasks/ if you use multiple files
+version: '3'
+
+tasks:
+  ping:
+    desc: Quick smoke check
+    cmds:
+      - echo "taskfile.dev is working"

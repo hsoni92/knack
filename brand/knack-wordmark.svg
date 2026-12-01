@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" fill="none" role="img" aria-label="Knack">
+  <defs>
+    <linearGradient id="knack-grad" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#5B3FD4"/>
+      <stop offset="45%" stop-color="#9B6BEE"/>
+      <stop offset="100%" stop-color="#E8B4F8"/>
+    </linearGradient>
+    <linearGradient id="knack-grad-soft" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5B3FD4" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#E8B4F8" stop-opacity="0.15"/>
+    </linearGradient>
+    <filter id="knack-glow" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="blur"/>
+      <feColorMatrix in="blur" type="matrix"
+        values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.45 0" result="glow"/>
+      <feMerge>
+        <feMergeNode in="glow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- Mark: tilted bracket — tool + precision -->
+  <path d="M28 24 L28 72 L44 72 L60 48 L44 24 Z" fill="url(#knack-grad)" opacity="0.92"/>
+  <path d="M64 24 L64 72 L80 72 L96 48 L80 24 Z" fill="url(#knack-grad)" opacity="0.55"/>
+  <!-- Wordmark -->
+  <text
+    x="112"
+    y="62"
+    fill="url(#knack-grad)"
+    filter="url(#knack-glow)"
+    font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+    font-size="52"
+    font-weight="700"
+    letter-spacing="-0.02em"
+  >Knack</text>
+  <!-- Accent rule -->
+  <rect x="112" y="74" width="288" height="3" rx="1.5" fill="url(#knack-grad-soft)"/>
+</svg>

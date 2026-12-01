@@ -1,0 +1,111 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import fs from 'fs-extra';
+import os from 'os';
+import path from 'path';
+import simpleGit from 'simple-git';
+import {
+  repoNameFromUrl,
+  mainClonePath,
+  workersRootDir,
+  workerWorktreePath,
+  branchForWorker,
+  WorkspaceManager,
+} from './workspaceManager.js';
+
+async function initRepo(dir) {
+  await fs.ensureDir(dir);
+  const git = simpleGit(dir);
+  await git.init(['-b', 'main']);
+  await git.addConfig('user.email', 'test@example.com');
+  await git.addConfig('user.name', 'Test User');
+  await fs.writeFile(path.join(dir, 'README.md'), 'hello');
+  await git.add('.');
+  await git.commit('init');
+  return git;
+}
+
+describe('workspace path helpers', () => {
+  it('repoNameFromUrl strips .git suffix', () => {
+    expect(repoNameFromUrl('https://github.com/org/knack.git')).toBe('knack');
+    expect(repoNameFromUrl('/local/path/foo')).toBe('foo');
+  });
+
+  it('resolves main clone and worker worktree paths under git-map directory', () => {
+    const entry = { directory: 'projects/github' };
+    const main = mainClonePath(entry, 'knack');
+    expect(main).toBe(path.join(os.homedir(), 'projects/github', 'knack'));
+
+    const workers = workersRootDir(main, 'knack');
+    expect(workers).toBe(path.join(os.homedir(), 'projects/github', 'knack-workers'));
+
+    const wt = workerWorktreePath(main, 'knack', 'oauth-fix');
+    expect(wt).toBe(path.join(workers, 'oauth-fix'));
+  });
+
+  it('branchForWorker maps kinds to branch prefixes', () => {
+    expect(branchForWorker('feature', 'oauth')).toBe('feature/oauth');
+    expect(branchForWorker('enhancement', 'perf')).toBe('enhance/perf');
+    expect(branchForWorker('bugfix', 'crash')).toBe('bugfix/crash');
+  });
+});
+
+describe('WorkspaceManager (git worktrees)', () => {
+  let home;
+  let mainPath;
+  let manager;
+  let savedHome;
+
+  beforeAll(async () => {
+    savedHome = process.env.HOME;
+    home = await fs.mkdtemp(path.join(os.tmpdir(), 'knack-ws-home-'));
+    process.env.HOME = home;
+
+    const projects = path.join(home, 'projects');
+    mainPath = path.join(projects, 'demo');
+    await initRepo(mainPath);
+
+    manager = new WorkspaceManager();
+    vi.spyOn(manager, 'resolveGitMapRepo').mockImplementation(async (name) => {
+      if (name !== 'demo') return null;
+      return {
+        entry: { id: '1', directory: 'projects', git_credential_ref: 'cred' },
+        repoUrl: 'https://example.com/demo.git',
+        repoName: 'demo',
+      };
+    });
+    vi.spyOn(manager.gitMap, 'sync').mockResolvedValue();
+  });
+
+  afterAll(async () => {
+    vi.restoreAllMocks();
+    if (savedHome === undefined) delete process.env.HOME;
+    else process.env.HOME = savedHome;
+    await fs.remove(home);
+  });
+
+  it('init writes .knack metadata without syncing', async () => {
+    const meta = await manager.init('demo', { sync: false });
+    expect(meta.repoName).toBe('demo');
+    expect(meta.mainPath).toBe(mainPath);
+    expect(await fs.pathExists(path.join(mainPath, '.knack', 'workspace.json'))).toBe(true);
+    expect(await fs.pathExists(path.join(mainPath, '.knack', 'workers.json'))).toBe(true);
+  });
+
+  it('workerAdd creates a worktree and records it in workers.json', async () => {
+    const row = await manager.workerAdd('demo', 'oauth-fix', { kind: 'bugfix', base: 'main' });
+    expect(row.branch).toBe('bugfix/oauth-fix');
+    expect(row.worktreePath).toBe(workerWorktreePath(mainPath, 'demo', 'oauth-fix'));
+    expect(await fs.pathExists(row.worktreePath)).toBe(true);
+
+    const git = simpleGit(row.worktreePath);
+    const branch = await git.branchLocal();
+    expect(branch.current).toBe('bugfix/oauth-fix');
+  });
+
+  it('workerRemove drops the worktree from disk and index', async () => {
+    const workPath = workerWorktreePath(mainPath, 'demo', 'oauth-fix');
+    const result = await manager.workerRemove('demo', 'oauth-fix', { force: true });
+    expect(result.removed).toBe('oauth-fix');
+    expect(await fs.pathExists(workPath)).toBe(false);
+  });
+});

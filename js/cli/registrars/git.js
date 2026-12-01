@@ -1,0 +1,100 @@
+import prettyjson from 'prettyjson';
+import { promptSequenceAddCredential, getCredentialDetails, GitManager, GitMap, setOriginRemoteAuth, resolveGitMapAddInput } from '../../managers/gitManager.js';
+
+export function register(program) {
+    // Git commands
+    const gitCmd = program.command('git').description('Manage Git operations');
+    gitCmd
+        .command('list')
+        .description('List all Git credentials')
+        .action(async () => {
+            const manager = new GitManager();
+            const result = await manager.getAllCredentials();
+            console.log(prettyjson.render(result));
+        });
+
+    gitCmd
+        .command('add')
+        .description('Add a new Git credential')
+        .action(async () => {
+            await promptSequenceAddCredential();
+        });
+
+    gitCmd
+        .command('delete')
+        .description('Delete a Git credential')
+        .argument('[uuid]', 'UUID of the credential to delete')
+        .action(async (uuid) => {
+            const manager = new GitManager();
+            const result = await manager.deleteCredential(uuid);
+            console.log(result);
+        });
+
+    gitCmd
+        .command('clone')
+        .description('Clone a Git repository')
+        .argument('[name]', 'Name of the credential')
+        .argument('[repoAddress]', 'Repository address')
+        .action(async (name, repoAddress) => {
+            const result = await getCredentialDetails(name, repoAddress, 'command');
+            console.log(result);
+        });
+
+    gitCmd
+        .command('remote-auth')
+        .description('Embed stored credential into origin remote URL after validation')
+        .argument('<name>', 'Name of the credential')
+        .action(async (name) => {
+            await setOriginRemoteAuth(name);
+        });
+
+    // Git map commands
+    gitCmd
+        .command('map-list')
+        .description('List all Git maps')
+        .action(async () => {
+            const manager = new GitMap();
+            const result = await manager.list();
+            console.log(prettyjson.render(result));
+        });
+
+    gitCmd
+        .command('map-add')
+        .description('Map Git repositories under a home-relative directory')
+        .option('-d, --dir <directory>', 'Directory under $HOME (e.g. Projects/work)')
+        .option('-c, --credential <name>', 'Git credential alias (from git list)')
+        .option('--repo <url>', 'Repository URL (repeatable)', (value, acc) => {
+            acc.push(value);
+            return acc;
+        }, [])
+        .action(async (opts) => {
+            try {
+                const payload = await resolveGitMapAddInput(opts);
+                const manager = new GitMap();
+                const result = await manager.add(payload);
+                console.log(prettyjson.render(result));
+            } catch (err) {
+                console.error(err.message || err);
+                process.exit(1);
+            }
+        });
+
+    gitCmd
+        .command('map-sync')
+        .description('Sync mapped Git repositories')
+        .option('--repo <name-or-url>', 'Sync only a specific mapped repo by repo name or full URL')
+        .action(async (opts) => {
+            const manager = new GitMap();
+            const result = await manager.sync({ repo: opts.repo });
+            console.log(prettyjson.render(result));
+        });
+
+    gitCmd
+        .command('dry-run')
+        .description('Print copy-pasteable git clone commands for all mapped repositories')
+        .option('--repo <name-or-url>', 'Limit output to a specific mapped repo by repo name or full URL')
+        .action(async (opts) => {
+            const manager = new GitMap();
+            await manager.dryRun({ repo: opts.repo });
+        });
+}

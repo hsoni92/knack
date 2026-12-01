@@ -1,0 +1,26 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "cli-middleware.js",
+    "vitest.config.js",
+    "tools/*.js",
+    "cli/registrars/*.js",
+    "managers/kitManager.js",
+    "managers/dashboardManager.js"
+  ],
+  "project": ["**/*.js"],
+  "ignore": ["**/*.test.js"],
+  "ignoreDependencies": [
+    "cfonts",
+    "cloudflared",
+    "simple-git-hooks",
+    "vitest"
+  ],
+  "ignoreBinaries": ["uv", "docker-compose", "make"],
+  "rules": {
+    "files": "off",
+    "exports": "off",
+    "types": "off",
+    "binaries": "off"
+  }
+}

@@ -1,0 +1,25 @@
+.env
+install/github-oauth.json
+node_modules
+js/package-lock.json
+py/.venv
+
+# Runtime dirs under the install clone (not upstream source state)
+/cache/
+*.pyc
+__pycache__
+
+js/filesystem/keys/*.*
+js/filesystem/jsondb/*.*
+
+# Live appliance tree — knack backup only (see filesystem/*/samples/ in the source repo)
+filesystem/*
+!filesystem/datastore/
+filesystem/datastore/*
+!filesystem/datastore/samples/
+!filesystem/datastore/samples/**
+!filesystem/tasks/
+filesystem/tasks/*
+!filesystem/tasks/samples/
+!filesystem/tasks/samples/**
+.DS_Store
