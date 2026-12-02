@@ -91,6 +91,15 @@ describe('WorkspaceManager (git worktrees)', () => {
     expect(await fs.pathExists(path.join(mainPath, '.knack', 'workers.json'))).toBe(true);
   });
 
+  it('init keeps .knack out of git status', async () => {
+    await manager.init('demo', { sync: false });
+    const git = simpleGit(mainPath);
+    const status = await git.status();
+    const knackPaths = status.files.map((f) => f.path).filter((p) => p.startsWith('.knack'));
+    expect(knackPaths).toEqual([]);
+    expect(await manager.isDirty(mainPath)).toBe(false);
+  });
+
   it('workerAdd creates a worktree and records it in workers.json', async () => {
     const row = await manager.workerAdd('demo', 'oauth-fix', { kind: 'bugfix', base: 'main' });
     expect(row.branch).toBe('bugfix/oauth-fix');

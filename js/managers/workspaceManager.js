@@ -83,6 +83,41 @@ async function writeJson(file, data) {
   await fs.writeJson(file, data, { spaces: 2 });
 }
 
+/** Keep local `.knack` metadata out of `git status` (exclude + skip-worktree). */
+async function shieldKnackMetadataFromGit(repoPath) {
+  const git = simpleGit(repoPath);
+  if (!(await git.checkIsRepo())) return;
+
+  const commonDir = path.resolve(
+    repoPath,
+    String(await git.revparse(['--git-common-dir'])).trim()
+  );
+  const excludePath = path.join(commonDir, 'info', 'exclude');
+  const excludePattern = `${KNACK_DIR}/`;
+
+  await fs.ensureDir(path.dirname(excludePath));
+  let excludeBody = '';
+  if (await fs.pathExists(excludePath)) {
+    excludeBody = await fs.readFile(excludePath, 'utf8');
+  }
+  const hasPattern = excludeBody
+    .split('\n')
+    .some((line) => line.trim() === excludePattern);
+  if (!hasPattern) {
+    const prefix = excludeBody.length && !excludeBody.endsWith('\n') ? '\n' : '';
+    await fs.appendFile(excludePath, `${prefix}${excludePattern}\n`);
+  }
+
+  const listed = await git.raw(['ls-files', '--', KNACK_DIR]).catch(() => '');
+  const tracked = String(listed)
+    .trim()
+    .split('\n')
+    .filter(Boolean);
+  for (const file of tracked) {
+    await git.raw(['update-index', '--skip-worktree', '--', file]);
+  }
+}
+
 export class WorkspaceManager {
   constructor() {
     this.gitMap = new GitMap();
@@ -275,6 +310,7 @@ export class WorkspaceManager {
     await fs.ensureDir(knackDir(mainPath));
     await writeJson(workspaceMetaPath(mainPath), meta);
     await writeJson(workersMetaPath(mainPath), { workers: {} });
+    await shieldKnackMetadataFromGit(mainPath);
 
     return meta;
   }
@@ -379,6 +415,8 @@ export class WorkspaceManager {
       createdAt: new Date().toISOString(),
     };
     await this.writeWorkersIndex(mainPath, index);
+    await shieldKnackMetadataFromGit(mainPath);
+    await shieldKnackMetadataFromGit(worktreePath);
 
     return index[slug];
   }
