@@ -40,7 +40,7 @@ class GitUtility {
 
   /** Clone a repository. Pass `{ quiet: true }` to skip the success line. */
   async clone(repoUrl, localPath = '.', options = {}) {
-    await this.git.clone(repoUrl, localPath);
+    await this.git.env('GIT_TERMINAL_PROMPT', '0').clone(repoUrl, localPath);
     if (!options.quiet) {
       ora().succeed('Repository cloned successfully');
     }

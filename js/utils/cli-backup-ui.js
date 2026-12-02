@@ -1,6 +1,11 @@
 import { createCliWorkflow } from '../theme/knack-cli-workflow.js';
 import { formatBackupPanel, formatErrorPanel, formatRestorePanel } from '../theme/knack-cli-panel.js';
-import { backup, restore } from './backup-restore.js';
+import {
+  backup,
+  backupRestoreErrorHints,
+  describeBackupRestoreError,
+  restore,
+} from './backup-restore.js';
 
 const BACKUP_LABELS = {
   archive: 'Archiving filesystem',
@@ -16,6 +21,12 @@ const RESTORE_LABELS = {
   decrypt: 'Decrypting backup.enc',
   extract: 'Extracting to filesystem',
 };
+
+/** Run restore with the same step labels/spinners as `knack restore`. */
+export async function restoreWithWorkflow(wf, options = {}) {
+  const onStep = wireSteps(wf, RESTORE_LABELS);
+  return restore({ ...options, onStep, quiet: true });
+}
 
 function wireSteps(wf, labels) {
   const active = new Map();
@@ -90,8 +101,7 @@ export async function runRestoreCli(options = {}) {
       subtitle: 'Pull backup.enc → decrypt → extract',
     });
 
-    const onStep = wireSteps(wf, RESTORE_LABELS);
-    const result = await restore({ ...options, onStep, quiet: true });
+    const result = await restoreWithWorkflow(wf, options);
     wf.printSummary(
       formatRestorePanel({
         targetDir: result.targetDir,
@@ -103,7 +113,8 @@ export async function runRestoreCli(options = {}) {
       formatErrorPanel({
         tag: 'restore',
         title: 'Restore failed',
-        message: err?.message || String(err),
+        message: describeBackupRestoreError(err),
+        hints: backupRestoreErrorHints(err),
       }),
     );
     throw err;

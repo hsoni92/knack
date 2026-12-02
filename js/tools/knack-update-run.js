@@ -8,7 +8,11 @@ import simpleGit from 'simple-git';
 import { createCliWorkflow } from '../theme/knack-cli-workflow.js';
 import { formatErrorPanel, formatUpdatePanel } from '../theme/knack-cli-panel.js';
 import { envJson, paths } from '../common.js';
-import { restore } from '../utils/backup-restore.js';
+import {
+  backupRestoreErrorHints,
+  describeBackupRestoreError,
+} from '../utils/backup-restore.js';
+import { restoreWithWorkflow } from '../utils/cli-backup-ui.js';
 
 const OS_NAME = process.platform === 'darwin' ? 'Mac OS' : 'Linux';
 
@@ -130,10 +134,20 @@ async function main() {
 
   let fsState = 'skipped';
   if (backupEnvConfigured()) {
-    await wf.run('Restoring filesystem from backup', async () => {
-      await restore({ quiet: true, onStep: undefined });
-    });
-    fsState = 'restored';
+    try {
+      await restoreWithWorkflow(wf);
+      fsState = 'restored';
+    } catch (err) {
+      wf.printSummary(
+        formatErrorPanel({
+          tag: 'update',
+          title: 'Filesystem restore failed',
+          message: describeBackupRestoreError(err),
+          hints: backupRestoreErrorHints(err),
+        }),
+      );
+      process.exit(1);
+    }
   } else {
     wf.skip('Restoring filesystem from backup', 'backup env not configured');
   }

@@ -8,6 +8,40 @@ import * as tar from 'tar';
 import { paths, envJson } from '../common.js';
 import GitUtility, { buildAuthRepoUrl, getBackupUsername } from '../github.js';
 import { getEncryptionKey } from './encryption.js';
+import {
+  assertBackupRepositoryAccess,
+  BackupAccessError,
+} from '../onboard/github-api.js';
+
+export { BackupAccessError };
+
+const GIT_BACKUP_FAIL_HINT =
+  'If git cannot authenticate, run `knack onboard` to refresh BACKUP_TOKEN in your environment.';
+
+/** Map git / API errors to a short user-facing restore failure message. */
+export function describeBackupRestoreError(err) {
+  if (err instanceof BackupAccessError) {
+    return err.message;
+  }
+  const raw = err?.message || String(err);
+  if (/401|403|bad credentials|authentication failed|invalid username or password/i.test(raw)) {
+    return 'GitHub backup token is invalid or expired. Run `knack onboard` to sign in again.';
+  }
+  if (/terminal prompts disabled|could not read Username/i.test(raw)) {
+    return `GitHub rejected backup repository access. ${GIT_BACKUP_FAIL_HINT}`;
+  }
+  return raw;
+}
+
+export function backupRestoreErrorHints(err) {
+  if (err instanceof BackupAccessError && err.reason === 'missing') {
+    return ['Run `knack onboard` to create or link your private knack-appliance repository.'];
+  }
+  return [
+    'Run `knack onboard` to refresh your GitHub token (BACKUP_TOKEN).',
+    'Source update steps before restore already completed; fix auth and run `knack restore` or `knack update` again.',
+  ];
+}
 
 const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 12;
@@ -100,6 +134,7 @@ export async function backup(options = {}) {
     emitStep(onStep, 'encrypt', 'done', { bytes: encStat?.size });
 
     emitStep(onStep, 'clone', 'start');
+    await assertBackupRepositoryAccess(envJson.BACKUP_TOKEN, envJson.BACKUP_REPO);
     const cloneDir = path.join(workDir, 'repo');
     await fs.promises.mkdir(cloneDir, { recursive: true });
     const authUrl = buildAuthRepoUrl();
@@ -157,6 +192,7 @@ export async function restore(options = {}) {
     await fs.promises.mkdir(workDir, { recursive: true });
 
     emitStep(onStep, 'fetch', 'start');
+    await assertBackupRepositoryAccess(envJson.BACKUP_TOKEN, envJson.BACKUP_REPO);
     const authUrl = buildAuthRepoUrl();
     const parentGit = new GitUtility(workDir);
     await parentGit.clone(authUrl, '.', { quiet: options.quiet !== false });
@@ -199,6 +235,7 @@ export async function listBackups({ limit = 50 } = {}) {
   try {
     await fs.promises.mkdir(workDir, { recursive: true });
 
+    await assertBackupRepositoryAccess(envJson.BACKUP_TOKEN, envJson.BACKUP_REPO);
     const authUrl = buildAuthRepoUrl();
     const parentGit = new GitUtility(workDir);
     await parentGit.clone(authUrl, '.');

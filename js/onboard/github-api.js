@@ -12,7 +12,69 @@ function api(token) {
       'X-GitHub-Api-Version': '2022-11-28',
     },
     responseType: 'json',
+    timeout: { request: 30_000 },
   });
+}
+
+/** @returns {string} `owner/repo` from a GitHub HTTPS clone URL. */
+export function backupRepoApiPath(backupRepoUrl) {
+  const match = String(backupRepoUrl || '').match(/github\.com\/([^/]+)\/([^/.]+)/i);
+  if (!match) {
+    throw new Error('Invalid BACKUP_REPO URL');
+  }
+  return `${match[1]}/${match[2]}`;
+}
+
+export class BackupAccessError extends Error {
+  constructor(message, { reason = 'auth' } = {}) {
+    super(message);
+    this.name = 'BackupAccessError';
+    this.reason = reason;
+  }
+}
+
+/**
+ * Fail fast when BACKUP_TOKEN cannot reach the backup repo (expired/revoked PAT, etc.).
+ * @param {string} token
+ * @param {string} backupRepoUrl - env BACKUP_REPO
+ */
+export async function assertBackupRepositoryAccess(token, backupRepoUrl) {
+  if (!token?.trim()) {
+    throw new BackupAccessError('BACKUP_TOKEN is missing.');
+  }
+  const client = api(token);
+  try {
+    await client.get('user').json();
+  } catch (err) {
+    const status = err?.response?.statusCode;
+    if (status === 401) {
+      throw new BackupAccessError(
+        'GitHub backup token is invalid or expired. Run `knack onboard` to sign in again.',
+        { reason: 'auth' },
+      );
+    }
+    throw err;
+  }
+
+  const repoPath = backupRepoApiPath(backupRepoUrl);
+  try {
+    await client.get(`repos/${repoPath}`).json();
+  } catch (err) {
+    const status = err?.response?.statusCode;
+    if (status === 401 || status === 403) {
+      throw new BackupAccessError(
+        'GitHub backup token cannot access your knack-appliance repository. Run `knack onboard` to refresh it.',
+        { reason: 'auth' },
+      );
+    }
+    if (status === 404) {
+      throw new BackupAccessError(
+        `Backup repository ${repoPath} was not found on GitHub.`,
+        { reason: 'missing' },
+      );
+    }
+    throw err;
+  }
 }
 
 export async function fetchAuthenticatedUser(token) {
