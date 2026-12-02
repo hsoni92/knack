@@ -121,6 +121,7 @@ export const WORKSPACE_SUBCOMMANDS = new Set([
     'status',
     'path',
     'worker',
+    'resolve-cwd',
     'help',
 ]);
 

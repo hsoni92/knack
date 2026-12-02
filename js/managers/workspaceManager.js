@@ -181,6 +181,65 @@ export class WorkspaceManager {
     );
   }
 
+  async listWithWorkers() {
+    const tableRows = await this.listForTable();
+    return Promise.all(
+      tableRows.map(async (workspace) => ({
+        workspace,
+        workers: await this.listWorkersForTable(workspace.repo),
+      }))
+    );
+  }
+
+  async listAllWorkersForTable() {
+    const workspaces = await this.list();
+    const rows = [];
+    for (const ws of workspaces) {
+      const workerRows = await this.listWorkersForTable(ws.repoName);
+      for (const w of workerRows) {
+        rows.push({ repo: ws.repoName, ...w });
+      }
+    }
+    return rows.sort(
+      (a, b) => a.repo.localeCompare(b.repo) || a.slug.localeCompare(b.slug)
+    );
+  }
+
+  /**
+   * Resolve workspace repo (and worker slug) from a path inside main clone or a worktree.
+   * @param {string} [startPath]
+   * @returns {Promise<{ repoName: string, mainPath: string, role: 'main' | 'worker', slug?: string } | null>}
+   */
+  async resolveWorkspaceRepoFromPath(startPath = process.cwd()) {
+    let current = path.resolve(startPath);
+    const root = path.parse(current).root;
+
+    while (current !== root) {
+      const mainMeta = path.join(current, KNACK_DIR, WORKSPACE_META);
+      if (await fs.pathExists(mainMeta)) {
+        const meta = await readJson(mainMeta, null);
+        if (meta?.repoName) {
+          return { repoName: meta.repoName, mainPath: current, role: 'main' };
+        }
+      }
+
+      const parent = path.dirname(current);
+      const parentBase = path.basename(parent);
+      if (parentBase.endsWith('-workers')) {
+        const repoName = parentBase.slice(0, -'-workers'.length);
+        const slug = path.basename(current);
+        const mapParent = path.dirname(parent);
+        const mainPath = path.join(mapParent, repoName);
+        if (await fs.pathExists(workspaceMetaPath(mainPath))) {
+          return { repoName, mainPath, role: 'worker', slug };
+        }
+      }
+
+      current = parent;
+    }
+    return null;
+  }
+
   async init(repoName, { sync = true } = {}) {
     const resolved = await this.resolveGitMapRepo(repoName);
     if (!resolved) {

@@ -108,4 +108,18 @@ describe('WorkspaceManager (git worktrees)', () => {
     expect(result.removed).toBe('oauth-fix');
     expect(await fs.pathExists(workPath)).toBe(false);
   });
+
+  it('resolveWorkspaceRepoFromPath detects main clone and worker worktrees', async () => {
+    await manager.init('demo', { sync: false });
+    const mainResolved = await manager.resolveWorkspaceRepoFromPath(mainPath);
+    expect(mainResolved?.repoName).toBe('demo');
+    expect(mainResolved?.role).toBe('main');
+
+    await manager.workerAdd('demo', 'ctx-test', { kind: 'chore', base: 'main' });
+    const workPath = workerWorktreePath(mainPath, 'demo', 'ctx-test');
+    const workerResolved = await manager.resolveWorkspaceRepoFromPath(workPath);
+    expect(workerResolved?.repoName).toBe('demo');
+    expect(workerResolved?.role).toBe('worker');
+    expect(workerResolved?.slug).toBe('ctx-test');
+  });
 });

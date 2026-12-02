@@ -1,5 +1,6 @@
 import prettyjson from 'prettyjson';
-import { tableRender } from '../../common.js';
+import chalk from 'chalk';
+import { tableRender, fonts } from '../../common.js';
 import {
   WorkspaceManager,
   promptSequenceInitWorkspace,
@@ -11,29 +12,78 @@ import {
 } from '../../managers/workspaceManager.js';
 import { extractCliErrorMessage } from '../lib.js';
 
+function printWorkspaceTree(groups) {
+  console.log(fonts.text('Workspaces', 'WHITE'));
+  for (const { workspace: ws, workers } of groups) {
+    const dirty = ws.dirty ? chalk.yellow(' *') : '';
+    const workerHint = workers.length
+      ? chalk.dim(` · ${workers.length} worker${workers.length === 1 ? '' : 's'}`)
+      : chalk.dim(' · no workers');
+    console.log(
+      `${chalk.bold(ws.repo)}  ${chalk.dim(ws.branch)}  ${chalk.dim(ws.mapDir)}${workerHint}${dirty}`
+    );
+    console.log(chalk.dim(`  main → workspace ${ws.repo}`));
+    for (const w of workers) {
+      const flags = [
+        w.dirty ? chalk.yellow('dirty') : null,
+        w.ahead ? chalk.green(`+${w.ahead}`) : null,
+        w.behind ? chalk.red(`-${w.behind}`) : null,
+      ]
+        .filter(Boolean)
+        .join(' ');
+      const suffix = flags ? chalk.dim(` (${flags})`) : '';
+      console.log(
+        `  ${chalk.dim('└')} ${w.slug}  ${chalk.dim(w.branch)}${suffix}  ${chalk.dim(`→ workspace ${ws.repo} ${w.slug}`)}`
+      );
+    }
+    if (workers.length === 0) {
+      console.log(
+        chalk.dim(`  └ add: knack workspace worker add ${ws.repo} <slug>`)
+      );
+    }
+    console.log('');
+  }
+  console.log(
+    chalk.dim(
+      'cd: workspace <repo>  ·  workspace <repo> <slug>  ·  worker <slug> (inside a workspace tree)'
+    )
+  );
+}
+
 export function register(program) {
   const wsCmd = program.command('workspace').description('Git-map project workspaces and parallel workers');
 
   wsCmd
     .command('list')
-    .description('List initialized workspaces (from git map)')
-    .action(async () => {
+    .description('List workspaces and nested workers (default: tree). Use --flat for table only.')
+    .option('--flat', 'Table view without nested workers')
+    .action(async (opts) => {
       try {
         const manager = new WorkspaceManager();
-        const rows = await manager.listForTable();
-        if (rows.length === 0) {
+        if (opts.flat) {
+          const rows = await manager.listForTable();
+          if (rows.length === 0) {
+            console.log('No workspaces yet. Run: knack workspace init <repo>');
+            return;
+          }
+          tableRender(rows, 'Workspaces', {
+            columns: [
+              { width: 18, alignment: 'left' },
+              { width: 22, alignment: 'left' },
+              { width: 14, alignment: 'left' },
+              { width: 8, alignment: 'right' },
+              { width: 6, alignment: 'left' },
+            ],
+          });
+          return;
+        }
+
+        const groups = await manager.listWithWorkers();
+        if (groups.length === 0) {
           console.log('No workspaces yet. Run: knack workspace init <repo>');
           return;
         }
-        tableRender(rows, 'Workspaces', {
-          columns: [
-            { width: 18, alignment: 'left' },
-            { width: 22, alignment: 'left' },
-            { width: 14, alignment: 'left' },
-            { width: 8, alignment: 'right' },
-            { width: 6, alignment: 'left' },
-          ],
-        });
+        printWorkspaceTree(groups);
       } catch (err) {
         console.error(extractCliErrorMessage(err));
         process.exit(1);
@@ -96,15 +146,62 @@ export function register(program) {
       }
     });
 
+  wsCmd
+    .command('resolve-cwd')
+    .description('Print workspace repo (tab slug) when cwd is inside a workspace or worker tree')
+    .option('--json', 'Emit JSON')
+    .action(async (opts) => {
+      try {
+        const manager = new WorkspaceManager();
+        const resolved = await manager.resolveWorkspaceRepoFromPath();
+        if (!resolved) {
+          console.error('Not inside a knack workspace or worker worktree.');
+          process.exit(1);
+        }
+        if (opts.json) {
+          console.log(JSON.stringify(resolved));
+          return;
+        }
+        if (resolved.role === 'worker' && resolved.slug) {
+          console.log(`${resolved.repoName}\t${resolved.slug}`);
+          return;
+        }
+        console.log(resolved.repoName);
+      } catch (err) {
+        console.error(extractCliErrorMessage(err));
+        process.exit(1);
+      }
+    });
+
   const workerCmd = wsCmd.command('worker').description('Parallel worktrees on a workspace');
 
   workerCmd
     .command('list')
-    .description('List workers for a repo')
-    .argument('<repo>', 'Repo name')
+    .description('List workers for a repo, or all repos when [repo] is omitted')
+    .argument('[repo]', 'Repo name (optional — lists every worker when omitted)')
     .action(async (repo) => {
       try {
         const manager = new WorkspaceManager();
+        if (!repo?.trim()) {
+          const rows = await manager.listAllWorkersForTable();
+          if (rows.length === 0) {
+            console.log('No workers yet. Add one: knack workspace worker add <repo> <slug>');
+            return;
+          }
+          tableRender(rows, 'Workers (all workspaces)', {
+            columns: [
+              { width: 14, alignment: 'left' },
+              { width: 20, alignment: 'left' },
+              { width: 12, alignment: 'left' },
+              { width: 28, alignment: 'left' },
+              { width: 6, alignment: 'left' },
+              { width: 6, alignment: 'right' },
+              { width: 6, alignment: 'right' },
+            ],
+          });
+          return;
+        }
+
         const rows = await manager.listWorkersForTable(repo);
         if (rows.length === 0) {
           console.log(`No workers. Add one: knack workspace worker add ${repo} <slug> --kind feature`);
