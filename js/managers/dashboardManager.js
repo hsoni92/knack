@@ -3,7 +3,7 @@ import path from 'path';
 import os from 'os';
 import simpleGit from 'simple-git';
 import { execa } from 'execa';
-import { GitMap, GitManager } from './gitManager.js';
+import { GitMap, GitManager, gitMapRepoUrl } from './gitManager.js';
 import { HostManager } from './hostManager.js';
 import { CredentialManager } from './credentialManager.js';
 import { WorkspaceManager, repoNameFromUrl } from './workspaceManager.js';
@@ -56,8 +56,8 @@ export async function collectGitMapSweep({ fetch = false } = {}) {
 
   for (const item of items) {
     const dir = String(item.directory ?? '').trim().replace(/^\/+/, '');
-    for (const repoUrl of item.repositories ?? []) {
-      const repoName = repoNameFromUrl(repoUrl);
+    for (const raw of item.repositories ?? []) {
+      const repoName = repoNameFromUrl(gitMapRepoUrl(raw));
       const repoPath = path.join(os.homedir(), dir, repoName);
       summary.total += 1;
 

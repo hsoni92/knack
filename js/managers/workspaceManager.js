@@ -5,7 +5,7 @@ import { input, select, confirm } from '@inquirer/prompts';
 import ora from 'ora';
 import simpleGit from 'simple-git';
 import { execa } from 'execa';
-import { GitMap } from './gitManager.js';
+import { GitMap, gitMapRepoUrl, gitMapRepoBaseBranch, GIT_MAP_DEFAULT_BASE_BRANCH } from './gitManager.js';
 import { paths } from '../common.js';
 
 export const WORKER_KINDS = Object.freeze([
@@ -73,6 +73,25 @@ export function branchForWorker(kind, slug) {
   return `${prefix}/${slug}`;
 }
 
+/** Best-effort default branch from local clone (origin/HEAD or current branch). */
+export async function detectDefaultBranch(repoPath) {
+  const git = simpleGit(repoPath);
+  try {
+    const ref = await git.raw(['symbolic-ref', 'refs/remotes/origin/HEAD']);
+    const match = String(ref).trim().match(/refs\/remotes\/origin\/(.+)$/);
+    if (match?.[1]) return match[1];
+  } catch {
+    /* no origin/HEAD */
+  }
+  try {
+    const branch = await git.branchLocal();
+    if (branch.current) return branch.current;
+  } catch {
+    /* not a repo */
+  }
+  return null;
+}
+
 async function readJson(file, fallback) {
   if (!(await fs.pathExists(file))) return fallback;
   return fs.readJson(file);
@@ -123,29 +142,63 @@ export class WorkspaceManager {
     this.gitMap = new GitMap();
   }
 
-  /** @returns {Promise<{ entry: object, repoUrl: string, repoName: string } | null>} */
+  /** @returns {Promise<{ entry: object, repoUrl: string, repoName: string, baseBranch: string } | null>} */
   async resolveGitMapRepo(repoName) {
     const needle = String(repoName ?? '').trim();
     if (!needle) return null;
     const items = await this.gitMap.list();
     for (const entry of items) {
       const repos = entry.repositories ?? [];
-      for (const repoUrl of repos) {
+      for (const raw of repos) {
+        const repoUrl = gitMapRepoUrl(raw);
+        const baseBranch = gitMapRepoBaseBranch(raw);
         const name = repoNameFromUrl(repoUrl);
         if (name === needle || repoUrl === needle || repoUrl.endsWith(`/${needle}.git`)) {
-          return { entry, repoUrl, repoName: name };
+          return { entry, repoUrl, repoName: name, baseBranch };
         }
       }
     }
     return null;
   }
 
+  async resolveWorkerBaseRef(mainPath, explicitBase, mapBase) {
+    const git = simpleGit(mainPath);
+    const refExists = async (ref) =>
+      git
+        .raw(['rev-parse', '--verify', ref])
+        .then((s) => String(s).trim())
+        .catch(() => null);
+
+    const override = explicitBase?.trim();
+    if (override) {
+      if (override === 'HEAD' || (await refExists(override))) return override;
+      throw new Error(`Base ref not found: ${override}`);
+    }
+
+    const candidates = [
+      mapBase,
+      await detectDefaultBranch(mainPath),
+      GIT_MAP_DEFAULT_BASE_BRANCH,
+      'HEAD',
+    ].filter(Boolean);
+
+    const seen = new Set();
+    for (const candidate of candidates) {
+      if (seen.has(candidate)) continue;
+      seen.add(candidate);
+      if (candidate === 'HEAD' || (await refExists(candidate))) return candidate;
+    }
+
+    const preferred = mapBase ?? GIT_MAP_DEFAULT_BASE_BRANCH;
+    throw new Error(`Base ref not found: ${preferred}`);
+  }
+
   async listGitMapRepoChoices() {
     const items = await this.gitMap.list();
     const choices = [];
     for (const entry of items) {
-      for (const repoUrl of entry.repositories ?? []) {
-        const repoName = repoNameFromUrl(repoUrl);
+      for (const raw of entry.repositories ?? []) {
+        const repoName = repoNameFromUrl(gitMapRepoUrl(raw));
         choices.push({
           name: `${repoName}  (${entry.directory})`,
           value: repoName,
@@ -185,8 +238,8 @@ export class WorkspaceManager {
     const items = await this.gitMap.list();
     const rows = [];
     for (const entry of items) {
-      for (const repoUrl of entry.repositories ?? []) {
-        const repoName = repoNameFromUrl(repoUrl);
+      for (const raw of entry.repositories ?? []) {
+        const repoName = repoNameFromUrl(gitMapRepoUrl(raw));
         const mainPath = mainClonePath(entry, repoName);
         const meta = await readJson(workspaceMetaPath(mainPath), null);
         if (!meta) continue;
@@ -365,7 +418,7 @@ export class WorkspaceManager {
     const slugCheck = validateSlug(slug);
     if (slugCheck !== true) throw new Error(slugCheck);
 
-    const { mainPath } = await this.getWorkspaceRecord(repoName);
+    const { mainPath, baseBranch: mapBase } = await this.getWorkspaceRecord(repoName);
     const index = await this.readWorkersIndex(mainPath);
     if (index[slug]) {
       throw new Error(`Worker already exists: ${slug}`);
@@ -374,7 +427,7 @@ export class WorkspaceManager {
     const worktreePath = workerWorktreePath(mainPath, repoName, slug);
     const branch =
       options.branch?.trim() || branchForWorker(kind, slug);
-    const base = options.base?.trim() || 'main';
+    const base = await this.resolveWorkerBaseRef(mainPath, options.base, mapBase);
 
     if (await fs.pathExists(worktreePath)) {
       throw new Error(`Worktree path already exists: ${worktreePath}`);
@@ -384,14 +437,6 @@ export class WorkspaceManager {
     const git = simpleGit(mainPath);
     const isRepo = await git.checkIsRepo();
     if (!isRepo) throw new Error(`Not a git repository: ${mainPath}`);
-
-    const baseRef = await git
-      .raw(['rev-parse', '--verify', base])
-      .then((s) => String(s).trim())
-      .catch(() => null);
-    if (!baseRef && base !== 'HEAD') {
-      throw new Error(`Base ref not found: ${base}`);
-    }
 
     const spinner = ora(`Creating worktree ${slug} → ${branch}`).start();
     try {

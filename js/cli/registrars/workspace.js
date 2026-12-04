@@ -229,7 +229,10 @@ export function register(program) {
     .argument('[repo]', 'Repo name')
     .argument('[slug]', 'Worker slug')
     .option('--kind <kind>', 'bugfix | feature | enhancement | chore', 'feature')
-    .option('--base <ref>', 'Base ref for new branch', 'main')
+    .option(
+      '--base <ref>',
+      'Base ref for new branch (default: git map base_branch, else remote default)'
+    )
     .option('--branch <name>', 'Exact branch name (overrides kind/slug)')
     .option('--use-existing-branch', 'Attach worktree to existing branch')
     .action(async (repo, slug, opts) => {

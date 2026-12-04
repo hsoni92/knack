@@ -15,6 +15,38 @@ import { decryptItems, decryptItem } from '../utils/dataManager.js';
 fs.ensureDirSync(paths.key_storage);
 fs.ensureDirSync(paths.jsondb);
 
+export const GIT_MAP_DEFAULT_BASE_BRANCH = 'main';
+
+/** Normalize legacy string URLs and `{ url, base_branch }` records from gitmap.json. */
+export function normalizeGitMapRepository(raw) {
+  if (typeof raw === 'string') {
+    const url = raw.trim();
+    return { url, base_branch: GIT_MAP_DEFAULT_BASE_BRANCH };
+  }
+  if (raw && typeof raw === 'object') {
+    const url = String(raw.url ?? raw.repository ?? '').trim();
+    const base_branch =
+      String(raw.base_branch ?? raw.baseBranch ?? GIT_MAP_DEFAULT_BASE_BRANCH).trim() ||
+      GIT_MAP_DEFAULT_BASE_BRANCH;
+    return { url, base_branch };
+  }
+  return { url: '', base_branch: GIT_MAP_DEFAULT_BASE_BRANCH };
+}
+
+export function gitMapRepoUrl(raw) {
+  return normalizeGitMapRepository(raw).url;
+}
+
+export function gitMapRepoBaseBranch(raw) {
+  return normalizeGitMapRepository(raw).base_branch;
+}
+
+export function normalizeGitMapRepositories(repos) {
+  return (Array.isArray(repos) ? repos : [])
+    .map(normalizeGitMapRepository)
+    .filter((row) => row.url);
+}
+
 class GitManager {
   constructor(dbFile = `${paths.jsondb}/${jsonDatabases.GIT_CREDENTIALS}`) {
     this.db = new LowDB(dbFile);
@@ -77,7 +109,7 @@ class GitMap {
   async add({ directory, git_credential_ref, repositories }) {
     const dir = directory?.trim();
     const credRef = git_credential_ref?.trim();
-    const repos = Array.isArray(repositories) ? repositories : [];
+    const repos = normalizeGitMapRepositories(repositories);
 
     if (!dir) throw new Error('directory is required');
     if (!credRef) throw new Error('git_credential_ref is required');
@@ -87,7 +119,7 @@ class GitMap {
       id: uuidv4(),
       directory: dir,
       git_credential_ref: credRef,
-      repositories: repos
+      repositories: repos,
     };
     await this.db.add(entry);
     return entry;
@@ -119,7 +151,8 @@ class GitMap {
     if (repoFilter) {
       const matchedRepos = items.flatMap((item) => {
         const repos = Array.isArray(item.repositories) ? item.repositories : [];
-        return repos.filter((repoUrl) => {
+        return repos.filter((raw) => {
+          const repoUrl = gitMapRepoUrl(raw);
           const repoName = path.basename(repoUrl.replace(/\.git$/, ''));
           return repoUrl === repoFilter || repoName === repoFilter;
         });
@@ -134,8 +167,9 @@ class GitMap {
     for (const item of items) {
       if (!item.repositories?.length) continue;
 
-      const repositoriesToSync = item.repositories.filter((repoUrl) => {
+      const repositoriesToSync = item.repositories.filter((raw) => {
         if (!repoFilter) return true;
+        const repoUrl = gitMapRepoUrl(raw);
         const repoName = path.basename(repoUrl.replace(/\.git$/, ''));
         return repoUrl === repoFilter || repoName === repoFilter;
       });
@@ -147,7 +181,8 @@ class GitMap {
       const git = new GitUtility(targetRoot);
 
       try {
-        for (const repoUrl of repositoriesToSync) {
+        for (const raw of repositoriesToSync) {
+          const repoUrl = gitMapRepoUrl(raw);
           const repoName = path.basename(repoUrl.replace(/\.git$/, ''));
           const repoPath = path.join(targetRoot, repoName);
           const alreadyExists = await fs.pathExists(repoPath) && await fs.pathExists(path.join(repoPath, '.git'));
@@ -192,8 +227,9 @@ class GitMap {
 
     const output = [];
     for (const item of items) {
-      const repositories = (item.repositories ?? []).filter((repoUrl) => {
+      const repositories = (item.repositories ?? []).filter((raw) => {
         if (!repoFilter) return true;
+        const repoUrl = gitMapRepoUrl(raw);
         const repoName = path.basename(repoUrl.replace(/\.git$/, ''));
         return repoUrl === repoFilter || repoName === repoFilter;
       });
@@ -205,7 +241,9 @@ class GitMap {
         repositories: []
       };
 
-      for (const repoUrl of repositories) {
+      for (const raw of repositories) {
+        const repoUrl = gitMapRepoUrl(raw);
+        const baseBranch = gitMapRepoBaseBranch(raw);
         const repoName = path.basename(repoUrl.replace(/\.git$/, ''));
         const target = path.join(basePath, item.directory, repoName);
         const cred = await getCredentialDetails(item.git_credential_ref, repoUrl, 'json');
@@ -214,6 +252,7 @@ class GitMap {
           entry.repositories.push({
             name: repoName,
             url: repoUrl,
+            base_branch: baseBranch,
             target,
             error: `Credential not found: ${item.git_credential_ref}`
           });
@@ -223,6 +262,7 @@ class GitMap {
         entry.repositories.push({
           name: repoName,
           url: repoUrl,
+          base_branch: baseBranch,
           target,
           clone: `git clone ${buildCloneAuthUrl(cred, repoUrl)}`
         });
@@ -381,10 +421,25 @@ const validateRepoUrl = (value) => {
 };
 
 /** Resolve git map add input from CLI flags and/or interactive prompts. */
-export async function resolveGitMapAddInput({ dir, credential, repo = [] } = {}) {
+export async function resolveGitMapAddInput({
+  dir,
+  credential,
+  repo = [],
+  base,
+} = {}) {
   let directory = dir?.trim() || '';
   let git_credential_ref = credential?.trim() || '';
-  let repositories = (Array.isArray(repo) ? repo : []).map((r) => String(r).trim()).filter(Boolean);
+  const defaultBase =
+    String(base ?? GIT_MAP_DEFAULT_BASE_BRANCH).trim() || GIT_MAP_DEFAULT_BASE_BRANCH;
+  let repositories = normalizeGitMapRepositories(
+    (Array.isArray(repo) ? repo : []).map((r) => String(r).trim()).filter(Boolean)
+  );
+  if (repositories.length > 0) {
+    repositories = repositories.map((row) => ({
+      url: row.url,
+      base_branch: defaultBase,
+    }));
+  }
 
   if (!directory) {
     directory = await input({
@@ -417,12 +472,24 @@ export async function resolveGitMapAddInput({ dir, credential, repo = [] } = {})
     throw new Error(`Git credential not found: ${git_credential_ref}`);
   }
 
+  const promptBaseBranch = async () => {
+    const value = await input({
+      message: 'Default base branch for workers:',
+      default: defaultBase,
+    });
+    const trimmed = String(value).trim();
+    return trimmed || defaultBase;
+  };
+
   if (repositories.length === 0) {
     const firstUrl = await input({
       message: 'Repository URL:',
       validate: validateRepoUrl
     });
-    repositories.push(String(firstUrl).trim());
+    repositories.push({
+      url: String(firstUrl).trim(),
+      base_branch: await promptBaseBranch(),
+    });
 
     let addAnother = await confirm({
       message: 'Add another repository?',
@@ -433,7 +500,10 @@ export async function resolveGitMapAddInput({ dir, credential, repo = [] } = {})
         message: 'Repository URL:',
         validate: validateRepoUrl
       });
-      repositories.push(String(nextUrl).trim());
+      repositories.push({
+        url: String(nextUrl).trim(),
+        base_branch: await promptBaseBranch(),
+      });
       addAnother = await confirm({
         message: 'Add another repository?',
         default: false

@@ -71,6 +71,7 @@ describe('WorkspaceManager (git worktrees)', () => {
         entry: { id: '1', directory: 'projects', git_credential_ref: 'cred' },
         repoUrl: 'https://example.com/demo.git',
         repoName: 'demo',
+        baseBranch: 'main',
       };
     });
     vi.spyOn(manager.gitMap, 'sync').mockResolvedValue();
@@ -98,6 +99,38 @@ describe('WorkspaceManager (git worktrees)', () => {
     const knackPaths = status.files.map((f) => f.path).filter((p) => p.startsWith('.knack'));
     expect(knackPaths).toEqual([]);
     expect(await manager.isDirty(mainPath)).toBe(false);
+  });
+
+  it('workerAdd uses git map base_branch when --base is omitted', async () => {
+    const git = simpleGit(mainPath);
+    await git.checkoutLocalBranch('develop');
+    await git.checkout('main');
+
+    const developMap = {
+      entry: { id: '1', directory: 'projects', git_credential_ref: 'cred' },
+      repoUrl: 'https://example.com/demo.git',
+      repoName: 'demo',
+      baseBranch: 'develop',
+    };
+    manager.resolveGitMapRepo.mockImplementation(async (name) => {
+      if (name !== 'demo') return null;
+      return developMap;
+    });
+
+    const row = await manager.workerAdd('demo', 'from-develop', { kind: 'feature' });
+    expect(row.base).toBe('develop');
+
+    await manager.workerRemove('demo', 'from-develop', { force: true });
+
+    manager.resolveGitMapRepo.mockImplementation(async (name) => {
+      if (name !== 'demo') return null;
+      return {
+        entry: { id: '1', directory: 'projects', git_credential_ref: 'cred' },
+        repoUrl: 'https://example.com/demo.git',
+        repoName: 'demo',
+        baseBranch: 'main',
+      };
+    });
   });
 
   it('workerAdd creates a worktree and records it in workers.json', async () => {

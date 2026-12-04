@@ -1,5 +1,5 @@
 import prettyjson from 'prettyjson';
-import { promptSequenceAddCredential, getCredentialDetails, GitManager, GitMap, setOriginRemoteAuth, resolveGitMapAddInput } from '../../managers/gitManager.js';
+import { promptSequenceAddCredential, getCredentialDetails, GitManager, GitMap, setOriginRemoteAuth, resolveGitMapAddInput, GIT_MAP_DEFAULT_BASE_BRANCH } from '../../managers/gitManager.js';
 
 export function register(program) {
     // Git commands
@@ -67,6 +67,11 @@ export function register(program) {
             acc.push(value);
             return acc;
         }, [])
+        .option(
+            '--base <ref>',
+            'Default base branch for workers in this map entry',
+            GIT_MAP_DEFAULT_BASE_BRANCH
+        )
         .action(async (opts) => {
             try {
                 const payload = await resolveGitMapAddInput(opts);
