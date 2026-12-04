@@ -1,12 +1,26 @@
+import fs from 'fs-extra';
+import path from 'path';
+import { paths } from '../../common.js';
 import { getTerminalBrand } from '../../theme/knack-brand.js';
+import { buildKnackLogoSvg } from '../../tools/knack-logo-art.js';
+
+/** Same block KNACK art as the CLI (bundled SVG or live render). */
+async function loadGuideLogoSvg() {
+  const bundled = path.join(paths.base, 'brand', 'knack-readme-banner.svg');
+  if (await fs.pathExists(bundled)) {
+    return fs.readFile(bundled, 'utf8');
+  }
+  return buildKnackLogoSvg({ lighten: 0.05 });
+}
 
 /**
  * @param {import('./collect-commands.js').GuideEntry[]} entries
  */
-export function buildGuidePage(entries) {
+export async function buildGuidePage(entries) {
   const brand = getTerminalBrand();
   const { accent, accentAlt, text, title, dim, border, muted, ok } = brand.hex;
   const safeJson = JSON.stringify(entries).replace(/</g, '\\u003c');
+  const logoSvg = await loadGuideLogoSvg();
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -14,6 +28,9 @@ export function buildGuidePage(entries) {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Knack · Command guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
       --accent: ${accent};
@@ -24,240 +41,331 @@ export function buildGuidePage(entries) {
       --border: ${border};
       --muted: ${muted};
       --ok: ${ok};
-      --bg: #0c0a12;
-      --bg-elevated: #14101c;
-      --bg-hover: #1c1726;
-      --radius: 12px;
-      --shadow: 0 24px 80px rgba(0,0,0,.45);
-      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --bg: #07050c;
+      --glass: rgba(18, 14, 28, 0.72);
+      --glass-border: color-mix(in srgb, var(--accent) 22%, transparent);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
       min-height: 100vh;
       color: var(--text);
-      background:
-        radial-gradient(ellipse 80% 50% at 20% -10%, color-mix(in srgb, var(--accent) 28%, transparent), transparent),
-        radial-gradient(ellipse 60% 40% at 100% 0%, color-mix(in srgb, var(--accent-alt) 22%, transparent), transparent),
-        var(--bg);
+      font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+      background: var(--bg);
+      overflow-x: hidden;
     }
-    .shell {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 2rem 1.25rem 3rem;
-    }
-    header {
-      margin-bottom: 1.75rem;
-    }
-    .logo {
-      font-size: 1.75rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      background: linear-gradient(135deg, var(--accent), var(--accent-alt));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      margin: 0 0 0.35rem;
-    }
-    .tagline {
-      margin: 0;
-      color: var(--dim);
-      font-size: 0.95rem;
-    }
-    .search-wrap {
-      position: relative;
-      margin-bottom: 1.25rem;
-    }
-    .search-wrap svg {
-      position: absolute;
-      left: 1rem;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 1.1rem;
-      height: 1.1rem;
-      opacity: 0.55;
+    .aurora {
       pointer-events: none;
+      position: fixed;
+      inset: -20%;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 45% 38% at 15% 8%, color-mix(in srgb, var(--accent) 32%, transparent), transparent 68%),
+        radial-gradient(ellipse 40% 35% at 88% 12%, color-mix(in srgb, var(--accent-alt) 28%, transparent), transparent 70%),
+        radial-gradient(ellipse 50% 40% at 50% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 65%);
+      animation: drift 18s var(--ease-soft) infinite alternate;
     }
-  #search {
-      width: 100%;
-      font-size: 1.05rem;
-      padding: 0.85rem 1rem 0.85rem 2.75rem;
-      border-radius: var(--radius);
-      border: 1px solid color-mix(in srgb, var(--border) 80%, var(--accent));
-      background: var(--bg-elevated);
-      color: var(--title);
-      outline: none;
-      box-shadow: var(--shadow);
-      transition: border-color 0.15s, box-shadow 0.15s;
+    @keyframes drift {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(-2%, 2%, 0) scale(1.04); }
     }
-    #search:focus {
-      border-color: color-mix(in srgb, var(--accent) 65%, white);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent), var(--shadow);
+    .grain {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
-    .meta {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 1rem;
-    }
-    .meta kbd {
-      font: inherit;
-      padding: 0.1rem 0.4rem;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      background: var(--bg-elevated);
-      color: var(--dim);
-    }
-    .layout {
-      display: grid;
-      grid-template-columns: minmax(260px, 340px) 1fr;
-      gap: 1rem;
-      min-height: 60vh;
-    }
-    @media (max-width: 820px) {
-      .layout { grid-template-columns: 1fr; }
-    }
-    .panel {
-      border-radius: var(--radius);
-      border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
-      background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
-      backdrop-filter: blur(12px);
-      overflow: hidden;
+    .stage {
+      position: relative;
+      z-index: 2;
+      max-width: 36rem;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
       display: flex;
       flex-direction: column;
-      min-height: 420px;
+      align-items: center;
     }
-    .panel-h {
-      padding: 0.75rem 1rem;
-      font-size: 0.72rem;
+    .logo-wrap {
+      width: min(100%, 20rem);
+      margin: 0 auto 0.5rem;
+      filter: drop-shadow(0 12px 40px color-mix(in srgb, var(--accent) 35%, transparent));
+      transition: transform 0.6s var(--ease), filter 0.6s var(--ease);
+    }
+    .logo-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .logo-wrap:hover {
+      transform: translateY(-2px) scale(1.01);
+      filter: drop-shadow(0 16px 48px color-mix(in srgb, var(--accent-alt) 40%, transparent));
+    }
+    .subtitle {
+      margin: 0 0 1.75rem;
+      font-size: 0.9rem;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      letter-spacing: 0.12em;
       color: var(--muted);
-      border-bottom: 1px solid var(--border);
+      text-align: center;
+      transition: opacity 0.4s var(--ease);
     }
-    #list {
-      list-style: none;
-      margin: 0;
-      padding: 0.35rem;
-      overflow: auto;
+    .search-shell {
+      width: 100%;
+      position: relative;
+      margin-bottom: 0.75rem;
+    }
+    .search-shell::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 999px;
+      background: linear-gradient(120deg, var(--accent), var(--accent-alt), var(--accent));
+      background-size: 200% 200%;
+      opacity: 0.45;
+      z-index: 0;
+      animation: shimmer 6s var(--ease-soft) infinite;
+      transition: opacity 0.35s var(--ease);
+    }
+    .search-shell:focus-within::before { opacity: 0.85; }
+    @keyframes shimmer {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    .search-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.2rem 0.2rem 0.2rem 1.1rem;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(20px) saturate(1.2);
+      border: 1px solid var(--glass-border);
+      transition: box-shadow 0.4s var(--ease), border-color 0.4s var(--ease);
+    }
+    .search-shell:focus-within .search-inner {
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35), 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+    .search-inner svg {
+      width: 1.15rem;
+      height: 1.15rem;
+      flex-shrink: 0;
+      color: var(--dim);
+      transition: color 0.3s var(--ease), transform 0.3s var(--ease);
+    }
+    .search-shell:focus-within .search-inner svg {
+      color: var(--accent-alt);
+      transform: scale(1.05);
+    }
+    #search {
       flex: 1;
+      border: none;
+      background: transparent;
+      font: 500 1.02rem/1.4 "Inter", sans-serif;
+      color: var(--title);
+      padding: 0.75rem 0.5rem 0.75rem 0;
+      outline: none;
+      min-width: 0;
     }
-    #list li {
-      padding: 0.65rem 0.75rem;
-      border-radius: 8px;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: background 0.12s, border-color 0.12s;
+    #search::placeholder { color: var(--muted); font-weight: 400; }
+    .hints {
+      width: 100%;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 0 0 1.75rem;
     }
-    #list li:hover { background: var(--bg-hover); }
-    #list li.active {
-      background: color-mix(in srgb, var(--accent) 14%, var(--bg-hover));
+    .hints kbd {
+      font: 500 0.72rem "JetBrains Mono", monospace;
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+      border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+      background: color-mix(in srgb, var(--bg) 60%, transparent);
+      color: var(--dim);
+    }
+    #count {
+      color: var(--dim);
+      transition: opacity 0.3s var(--ease);
+    }
+    .results {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .card {
+      --delay: 0ms;
+      opacity: 0;
+      transform: translateY(16px) scale(0.985);
+      animation: card-in 0.55s var(--ease) forwards;
+      animation-delay: var(--delay);
+      padding: 1.15rem 1.2rem 1.25rem;
+      border-radius: 1.1rem;
+      background: linear-gradient(
+        165deg,
+        color-mix(in srgb, var(--glass) 90%, transparent),
+        color-mix(in srgb, var(--bg) 40%, transparent)
+      );
+      border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+      backdrop-filter: blur(16px);
+      transition:
+        transform 0.45s var(--ease),
+        border-color 0.45s var(--ease),
+        box-shadow 0.45s var(--ease),
+        background 0.45s var(--ease);
+      scroll-margin-top: 6rem;
+    }
+    @keyframes card-in {
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .card:hover {
+      transform: translateY(-2px);
       border-color: color-mix(in srgb, var(--accent) 35%, transparent);
     }
-    #list .cmd {
-      display: block;
-      font-weight: 600;
+    .card.is-active {
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--accent-alt));
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent),
+        0 24px 64px rgba(0, 0, 0, 0.4),
+        0 0 80px color-mix(in srgb, var(--accent) 12%, transparent);
+      background: linear-gradient(
+        165deg,
+        color-mix(in srgb, var(--accent) 8%, var(--glass)),
+        color-mix(in srgb, var(--bg) 30%, transparent)
+      );
+    }
+    .card-head { margin-bottom: 0.85rem; }
+    .card .cmd {
+      margin: 0 0 0.4rem;
+      font: 600 0.95rem/1.35 "JetBrains Mono", ui-monospace, monospace;
+      color: var(--title);
+      transition: color 0.3s var(--ease);
+    }
+    .card.is-active .cmd { color: color-mix(in srgb, var(--title) 85%, var(--accent-alt)); }
+    .card .desc {
+      margin: 0;
       font-size: 0.88rem;
-      color: var(--title);
-      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    }
-    #list .desc {
-      display: block;
-      margin-top: 0.2rem;
-      font-size: 0.78rem;
-      color: var(--dim);
-      line-height: 1.35;
-    }
-    #detail {
-      padding: 1.25rem 1.35rem 1.5rem;
-      overflow: auto;
-      flex: 1;
-    }
-    #detail h2 {
-      margin: 0 0 0.5rem;
-      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 1.15rem;
-      color: var(--title);
-    }
-    #detail .lead {
-      margin: 0 0 1.25rem;
-      color: var(--dim);
       line-height: 1.55;
-      font-size: 0.95rem;
+      color: var(--dim);
     }
-    #detail h3 {
-      margin: 1.25rem 0 0.6rem;
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--accent-alt);
+    .card-examples {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
     }
     .example {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      margin: 0.35rem 0;
+      gap: 0.55rem;
       padding: 0.55rem 0.65rem;
-      border-radius: 8px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      font-size: 0.82rem;
+      border-radius: 0.65rem;
+      border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+      background: color-mix(in srgb, var(--bg) 55%, transparent);
+      transition: border-color 0.35s var(--ease), background 0.35s var(--ease), transform 0.35s var(--ease);
     }
-    .example code { flex: 1; color: var(--text); word-break: break-all; }
+    .card.is-active .example {
+      border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+    }
+    .example:hover {
+      transform: translateX(3px);
+      background: color-mix(in srgb, var(--accent) 6%, var(--bg));
+    }
+    .example code {
+      flex: 1;
+      font: 400 0.78rem/1.45 "JetBrains Mono", monospace;
+      color: var(--text);
+      word-break: break-word;
+    }
     .example button {
       flex-shrink: 0;
       border: none;
-      border-radius: 6px;
-      padding: 0.35rem 0.55rem;
-      font-size: 0.72rem;
+      border-radius: 8px;
+      padding: 0.35rem 0.65rem;
+      font: 500 0.68rem "Inter", sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
       cursor: pointer;
-      background: color-mix(in srgb, var(--accent) 22%, var(--bg-elevated));
       color: var(--title);
+      background: color-mix(in srgb, var(--accent) 28%, transparent);
+      transition: background 0.25s var(--ease), transform 0.2s var(--ease);
     }
-    .example button:hover { background: color-mix(in srgb, var(--accent) 35%, var(--bg-elevated)); }
+    .example button:hover {
+      background: color-mix(in srgb, var(--accent) 42%, transparent);
+      transform: scale(1.03);
+    }
+    .options-toggle {
+      margin-top: 0.85rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.3s var(--ease);
+    }
+    .options-toggle:hover { color: var(--accent-alt); }
+    .options {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-height 0.45s var(--ease), opacity 0.35s var(--ease), margin 0.35s var(--ease);
+      margin-top: 0;
+    }
+    .options.is-open {
+      max-height: 24rem;
+      opacity: 1;
+      margin-top: 0.65rem;
+    }
     .opt {
       display: grid;
-      grid-template-columns: minmax(120px, 200px) 1fr;
-      gap: 0.75rem;
-      padding: 0.45rem 0;
-      border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
-      font-size: 0.85rem;
+      grid-template-columns: 1fr;
+      gap: 0.2rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
+      font-size: 0.8rem;
     }
     .opt:last-child { border-bottom: none; }
-    .opt .flags { font-family: ui-monospace, monospace; color: var(--ok); }
+    .opt .flags {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.75rem;
+      color: var(--ok);
+    }
     .opt .help { color: var(--dim); line-height: 1.45; }
-    .empty {
-      padding: 2rem;
+    .empty-state {
       text-align: center;
+      padding: 2.5rem 1rem;
       color: var(--muted);
+      animation: card-in 0.5s var(--ease) forwards;
     }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <header>
-      <h1 class="logo">KNACK</h1>
-      <p class="tagline">Command guide — searchable manual with copy-paste examples</p>
-    </header>
-    <div class="search-wrap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
-      <input id="search" type="search" placeholder="Search commands… (e.g. workspace worker, map-add, tunnel)" autocomplete="off" autofocus />
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <main class="stage">
+    <div class="logo-wrap" aria-hidden="true">${logoSvg}</div>
+    <p class="subtitle">Command guide</p>
+    <div class="search-shell">
+      <div class="search-inner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
+        <input id="search" type="search" placeholder="Search commands…" autocomplete="off" spellcheck="false" autofocus />
+      </div>
     </div>
-    <p class="meta"><span id="count"></span> · Press <kbd>/</kbd> to focus search · <kbd>↑</kbd><kbd>↓</kbd> to navigate</p>
-    <div class="layout">
-      <section class="panel" aria-label="Commands">
-        <div class="panel-h">Commands</div>
-        <ul id="list"></ul>
-      </section>
-      <section class="panel" aria-label="Details">
-        <div class="panel-h">Usage</div>
-        <div id="detail" class="empty">Select a command</div>
-      </section>
-    </div>
-  </div>
+    <p class="hints"><span id="count"></span> · <kbd>/</kbd> search · <kbd>↑</kbd><kbd>↓</kbd> highlight</p>
+    <div id="results" class="results" role="list"></div>
+  </main>
   <script type="application/json" id="guide-data">${safeJson}</script>
   <script>
     const ENTRIES = JSON.parse(document.getElementById('guide-data').textContent);
+    const resultsEl = document.getElementById('results');
+    const searchEl = document.getElementById('search');
+    const countEl = document.getElementById('count');
 
     function fuzzyMatch(query, text) {
       const q = query.trim().toLowerCase();
@@ -295,77 +403,66 @@ export function buildGuidePage(entries) {
     let filtered = ENTRIES.slice();
     let selected = 0;
 
-    const listEl = document.getElementById('list');
-    const detailEl = document.getElementById('detail');
-    const searchEl = document.getElementById('search');
-    const countEl = document.getElementById('count');
-
     function esc(s) {
       return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
     }
 
-    function renderDetail(entry) {
-      if (!entry) {
-        detailEl.className = 'empty';
-        detailEl.innerHTML = 'Select a command';
-        return;
-      }
-      detailEl.className = '';
-      const examples = (entry.examples || []).map((ex, i) =>
+    function renderCard(entry, i) {
+      const active = i === selected ? ' is-active' : '';
+      const examples = (entry.examples || []).map(ex =>
         '<div class="example"><code>' + esc(ex) + '</code><button type="button" data-copy="' + esc(ex) + '">Copy</button></div>'
       ).join('');
-      const opts = (entry.options || []).slice(0, 12).map(o =>
+      const opts = (entry.options || []).slice(0, 10).map(o =>
         '<div class="opt"><div class="flags">' + esc(o.flags) + '</div><div class="help">' + esc(o.description || '—') + '</div></div>'
       ).join('');
-      const more = (entry.options || []).length > 12
-        ? '<p class="lead">' + esc('knack ' + entry.key + ' --help') + ' for full options</p>' : '';
-      detailEl.innerHTML =
-        '<h2>' + esc(entry.command) + '</h2>' +
-        '<p class="lead">' + esc(entry.description || '') + '</p>' +
-        '<h3>Examples</h3>' + (examples || '<p class="lead">—</p>') +
-        (opts ? '<h3>Options</h3>' + opts + more : '');
-      detailEl.querySelectorAll('[data-copy]').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const text = btn.getAttribute('data-copy');
-          try {
-            await navigator.clipboard.writeText(text);
-            btn.textContent = 'Copied';
-            setTimeout(() => { btn.textContent = 'Copy'; }, 1200);
-          } catch { /* noop */ }
-        });
-      });
+      const optionsBlock = opts
+        ? '<div><div class="options-toggle" data-toggle>Options</div><div class="options">' + opts + '</div></div>'
+        : '';
+      return '<article class="card' + active + '" role="listitem" data-i="' + i + '" style="--delay:' + Math.min(i, 14) * 45 + 'ms" id="card-' + i + '">' +
+        '<div class="card-head"><h2 class="cmd">' + esc(entry.command) + '</h2>' +
+        (entry.description ? '<p class="desc">' + esc(entry.description) + '</p>' : '') +
+        '</div><div class="card-examples">' + (examples || '<p class="desc">—</p>') + '</div>' +
+        optionsBlock +
+        '</article>';
     }
 
-    function renderList() {
-      countEl.textContent = filtered.length + ' command' + (filtered.length === 1 ? '' : 's');
+    function render() {
       if (selected >= filtered.length) selected = Math.max(0, filtered.length - 1);
+      countEl.textContent = filtered.length + ' command' + (filtered.length === 1 ? '' : 's');
       if (!filtered.length) {
-        listEl.innerHTML = '<li class="empty">No matches</li>';
-        renderDetail(null);
+        resultsEl.innerHTML = '<div class="empty-state">No matches — try another search</div>';
         return;
       }
-      listEl.innerHTML = filtered.map((entry, i) =>
-        '<li data-i="' + i + '" class="' + (i === selected ? 'active' : '') + '">' +
-          '<span class="cmd">' + esc(entry.command) + '</span>' +
-          (entry.description ? '<span class="desc">' + esc(entry.description) + '</span>' : '') +
-        '</li>'
-      ).join('');
-      listEl.querySelectorAll('li[data-i]').forEach(li => {
-        li.addEventListener('click', () => {
-          selected = Number(li.dataset.i);
-          renderList();
-          renderDetail(filtered[selected]);
-        });
-      });
-      renderDetail(filtered[selected]);
-      const active = listEl.querySelector('li.active');
-      if (active) active.scrollIntoView({ block: 'nearest' });
+      resultsEl.innerHTML = filtered.map((e, i) => renderCard(e, i)).join('');
+      const activeEl = document.getElementById('card-' + selected);
+      if (activeEl) activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
+
+    resultsEl.addEventListener('click', (e) => {
+      const card = e.target.closest('.card');
+      if (card?.dataset.i != null) {
+        selected = Number(card.dataset.i);
+        render();
+      }
+      const toggle = e.target.closest('[data-toggle]');
+      if (toggle) {
+        const opts = toggle.nextElementSibling;
+        if (opts) opts.classList.toggle('is-open');
+      }
+      const btn = e.target.closest('[data-copy]');
+      if (btn) {
+        const text = btn.getAttribute('data-copy');
+        navigator.clipboard.writeText(text).then(() => {
+          btn.textContent = 'Copied';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1100);
+        }).catch(() => {});
+      }
+    });
 
     searchEl.addEventListener('input', () => {
       filtered = filterEntries(searchEl.value);
       selected = 0;
-      renderList();
+      render();
     });
 
     document.addEventListener('keydown', (e) => {
@@ -374,21 +471,22 @@ export function buildGuidePage(entries) {
         searchEl.focus();
         return;
       }
-      if (document.activeElement === searchEl && ['ArrowDown','ArrowUp'].includes(e.key)) {
+      if (!filtered.length) return;
+      if (document.activeElement === searchEl && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
         e.preventDefault();
       }
       if (e.key === 'ArrowDown') {
         selected = Math.min(filtered.length - 1, selected + 1);
-        renderList();
+        render();
       }
       if (e.key === 'ArrowUp') {
         selected = Math.max(0, selected - 1);
-        renderList();
+        render();
       }
     });
 
     filtered = ENTRIES.slice();
-    renderList();
+    render();
   </script>
 </body>
 </html>`;

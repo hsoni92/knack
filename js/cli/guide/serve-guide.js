@@ -29,7 +29,7 @@ export async function runKnackGuide(options = {}) {
     throw new Error('No commands found in registrar tree.');
   }
 
-  const html = buildGuidePage(entries);
+  const html = await buildGuidePage(entries);
 
   const server = http.createServer((req, res) => {
     const path = (req.url ?? '/').split('?')[0];
