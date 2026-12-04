@@ -425,9 +425,11 @@ export class WorkspaceManager {
     }
 
     const worktreePath = workerWorktreePath(mainPath, repoName, slug);
-    const branch =
-      options.branch?.trim() || branchForWorker(kind, slug);
     const base = await this.resolveWorkerBaseRef(mainPath, options.base, mapBase);
+    const fork = Boolean(options.fork);
+    const branch = fork
+      ? options.branch?.trim() || branchForWorker(kind, slug)
+      : options.branch?.trim() || base;
 
     if (await fs.pathExists(worktreePath)) {
       throw new Error(`Worktree path already exists: ${worktreePath}`);
@@ -440,15 +442,22 @@ export class WorkspaceManager {
 
     const spinner = ora(`Creating worktree ${slug} → ${branch}`).start();
     try {
-      if (options.useExistingBranch) {
-        await git.raw(['worktree', 'add', worktreePath, branch]);
-      } else {
+      if (fork) {
         await git.raw(['worktree', 'add', '-b', branch, worktreePath, base]);
+      } else {
+        await git.raw(['worktree', 'add', worktreePath, branch]);
       }
       spinner.succeed(`Worker ${slug} at ${worktreePath}`);
     } catch (err) {
       spinner.fail(`Worktree add failed`);
       await fs.remove(worktreePath).catch(() => {});
+      const detail = String(err?.message ?? err);
+      if (/already checked out/i.test(detail)) {
+        throw new Error(
+          `Branch "${branch}" is already checked out in another worktree (often the main clone). ` +
+            `Switch the main workspace to another branch, or use --fork to create a new branch from base.`
+        );
+      }
       throw err;
     }
 

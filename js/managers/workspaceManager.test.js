@@ -24,6 +24,16 @@ async function initRepo(dir) {
   return git;
 }
 
+async function ensureLocalBranch(git, branch, from = 'main') {
+  const { all } = await git.branchLocal();
+  if (all.includes(branch)) {
+    if ((await git.branchLocal()).current !== from) await git.checkout(from);
+    return;
+  }
+  await git.checkoutLocalBranch(branch);
+  await git.checkout(from);
+}
+
 describe('workspace path helpers', () => {
   it('repoNameFromUrl strips .git suffix', () => {
     expect(repoNameFromUrl('https://github.com/org/knack.git')).toBe('knack');
@@ -103,8 +113,7 @@ describe('WorkspaceManager (git worktrees)', () => {
 
   it('workerAdd uses git map base_branch when --base is omitted', async () => {
     const git = simpleGit(mainPath);
-    await git.checkoutLocalBranch('develop');
-    await git.checkout('main');
+    await ensureLocalBranch(git, 'develop');
 
     const developMap = {
       entry: { id: '1', directory: 'projects', git_credential_ref: 'cred' },
@@ -119,6 +128,10 @@ describe('WorkspaceManager (git worktrees)', () => {
 
     const row = await manager.workerAdd('demo', 'from-develop', { kind: 'feature' });
     expect(row.base).toBe('develop');
+    expect(row.branch).toBe('develop');
+
+    const wtGit = simpleGit(row.worktreePath);
+    expect((await wtGit.branchLocal()).current).toBe('develop');
 
     await manager.workerRemove('demo', 'from-develop', { force: true });
 
@@ -133,15 +146,43 @@ describe('WorkspaceManager (git worktrees)', () => {
     });
   });
 
-  it('workerAdd creates a worktree and records it in workers.json', async () => {
-    const row = await manager.workerAdd('demo', 'oauth-fix', { kind: 'bugfix', base: 'main' });
-    expect(row.branch).toBe('bugfix/oauth-fix');
+  it('workerAdd checks out base_branch by default', async () => {
+    const git = simpleGit(mainPath);
+    await ensureLocalBranch(git, 'develop');
+
+    manager.resolveGitMapRepo.mockImplementation(async (name) => {
+      if (name !== 'demo') return null;
+      return {
+        entry: { id: '1', directory: 'projects', git_credential_ref: 'cred' },
+        repoUrl: 'https://example.com/demo.git',
+        repoName: 'demo',
+        baseBranch: 'develop',
+      };
+    });
+
+    const row = await manager.workerAdd('demo', 'oauth-fix', { kind: 'bugfix' });
+    expect(row.branch).toBe('develop');
+    expect(row.base).toBe('develop');
     expect(row.worktreePath).toBe(workerWorktreePath(mainPath, 'demo', 'oauth-fix'));
     expect(await fs.pathExists(row.worktreePath)).toBe(true);
+    expect((await simpleGit(row.worktreePath).branchLocal()).current).toBe('develop');
 
-    const git = simpleGit(row.worktreePath);
-    const branch = await git.branchLocal();
-    expect(branch.current).toBe('bugfix/oauth-fix');
+    manager.resolveGitMapRepo.mockImplementation(async (name) => {
+      if (name !== 'demo') return null;
+      return {
+        entry: { id: '1', directory: 'projects', git_credential_ref: 'cred' },
+        repoUrl: 'https://example.com/demo.git',
+        repoName: 'demo',
+        baseBranch: 'main',
+      };
+    });
+  });
+
+  it('workerAdd --fork creates a new branch from base', async () => {
+    const row = await manager.workerAdd('demo', 'forked', { kind: 'bugfix', fork: true });
+    expect(row.branch).toBe('bugfix/forked');
+    expect((await simpleGit(row.worktreePath).branchLocal()).current).toBe('bugfix/forked');
+    await manager.workerRemove('demo', 'forked', { force: true });
   });
 
   it('workerRemove drops the worktree from disk and index', async () => {
@@ -157,7 +198,18 @@ describe('WorkspaceManager (git worktrees)', () => {
     expect(mainResolved?.repoName).toBe('demo');
     expect(mainResolved?.role).toBe('main');
 
-    await manager.workerAdd('demo', 'ctx-test', { kind: 'chore', base: 'main' });
+    const mainGit = simpleGit(mainPath);
+    await ensureLocalBranch(mainGit, 'develop');
+    manager.resolveGitMapRepo.mockImplementation(async (name) => {
+      if (name !== 'demo') return null;
+      return {
+        entry: { id: '1', directory: 'projects', git_credential_ref: 'cred' },
+        repoUrl: 'https://example.com/demo.git',
+        repoName: 'demo',
+        baseBranch: 'develop',
+      };
+    });
+    await manager.workerAdd('demo', 'ctx-test', { kind: 'chore' });
     const workPath = workerWorktreePath(mainPath, 'demo', 'ctx-test');
     const workerResolved = await manager.resolveWorkspaceRepoFromPath(workPath);
     expect(workerResolved?.repoName).toBe('demo');

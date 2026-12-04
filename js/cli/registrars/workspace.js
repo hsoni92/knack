@@ -225,16 +225,19 @@ export function register(program) {
 
   workerCmd
     .command('add')
-    .description('Add a worker worktree (branch from kind + slug)')
+    .description('Add a worker worktree (default: checkout git map base_branch)')
     .argument('[repo]', 'Repo name')
     .argument('[slug]', 'Worker slug')
-    .option('--kind <kind>', 'bugfix | feature | enhancement | chore', 'feature')
+    .option('--kind <kind>', 'bugfix | feature | enhancement | chore (used with --fork)', 'feature')
     .option(
       '--base <ref>',
-      'Base ref for new branch (default: git map base_branch, else remote default)'
+      'Base ref when resolving branch (default: git map base_branch, else remote default)'
     )
-    .option('--branch <name>', 'Exact branch name (overrides kind/slug)')
-    .option('--use-existing-branch', 'Attach worktree to existing branch')
+    .option('--branch <name>', 'Branch to check out (default: resolved base)')
+    .option(
+      '--fork',
+      'Create a new branch from base (kind/slug name) instead of checking out base_branch'
+    )
     .action(async (repo, slug, opts) => {
       try {
         if (!repo || !slug) {
@@ -247,7 +250,7 @@ export function register(program) {
           kind: payload.kind,
           base: opts.base,
           branch: opts.branch,
-          useExistingBranch: Boolean(opts.useExistingBranch),
+          fork: Boolean(opts.fork),
         });
         console.log(prettyjson.render(result));
       } catch (err) {
