@@ -73,6 +73,7 @@ export function branchForWorker(kind, slug) {
   return `${prefix}/${slug}`;
 }
 
+
 /** Best-effort default branch from local clone (origin/HEAD or current branch). */
 export async function detectDefaultBranch(repoPath) {
   const git = simpleGit(repoPath);
@@ -401,7 +402,7 @@ export class WorkspaceManager {
       workers.map(async (w) => ({
         slug: w.slug,
         kind: w.kind,
-        branch: w.branch,
+        branch: await this.formatWorktreeBranchLabel(w.worktreePath, w.base),
         dirty: await this.isDirty(w.worktreePath),
         ahead: await this.getAheadBehind(w.worktreePath).then((x) => x.ahead),
         behind: await this.getAheadBehind(w.worktreePath).then((x) => x.behind),
@@ -426,10 +427,11 @@ export class WorkspaceManager {
 
     const worktreePath = workerWorktreePath(mainPath, repoName, slug);
     const base = await this.resolveWorkerBaseRef(mainPath, options.base, mapBase);
-    const fork = Boolean(options.fork);
-    const branch = fork
-      ? options.branch?.trim() || branchForWorker(kind, slug)
-      : options.branch?.trim() || base;
+    const checkoutBase = Boolean(options.checkoutBase);
+    const explicitBranch = options.branch?.trim();
+    const createBranch =
+      explicitBranch || (options.kindBranch ? branchForWorker(kind, slug) : null);
+    const checkoutBranch = checkoutBase ? explicitBranch || base : createBranch;
 
     if (await fs.pathExists(worktreePath)) {
       throw new Error(`Worktree path already exists: ${worktreePath}`);
@@ -440,12 +442,15 @@ export class WorkspaceManager {
     const isRepo = await git.checkIsRepo();
     if (!isRepo) throw new Error(`Not a git repository: ${mainPath}`);
 
-    const spinner = ora(`Creating worktree ${slug} → ${branch}`).start();
+    const label = checkoutBase || createBranch ? checkoutBranch : `${base} (detached)`;
+    const spinner = ora(`Creating worktree ${slug} → ${label}`).start();
     try {
-      if (fork) {
-        await git.raw(['worktree', 'add', '-b', branch, worktreePath, base]);
+      if (checkoutBase) {
+        await git.raw(['worktree', 'add', worktreePath, checkoutBranch]);
+      } else if (createBranch) {
+        await git.raw(['worktree', 'add', '-b', createBranch, worktreePath, base]);
       } else {
-        await git.raw(['worktree', 'add', worktreePath, branch]);
+        await git.raw(['worktree', 'add', '--detach', worktreePath, base]);
       }
       spinner.succeed(`Worker ${slug} at ${worktreePath}`);
     } catch (err) {
@@ -454,8 +459,8 @@ export class WorkspaceManager {
       const detail = String(err?.message ?? err);
       if (/already checked out/i.test(detail)) {
         throw new Error(
-          `Branch "${branch}" is already checked out in another worktree (often the main clone). ` +
-            `Switch the main workspace to another branch, or use --fork to create a new branch from base.`
+          `Branch "${checkoutBranch}" is already checked out in another worktree. ` +
+            `Use the default detached worker (omit --checkout-base), or switch/remove the other checkout.`
         );
       }
       throw err;
@@ -463,7 +468,8 @@ export class WorkspaceManager {
 
     index[slug] = {
       kind,
-      branch,
+      branch: createBranch ?? (checkoutBase ? checkoutBranch : null),
+      detached: !(checkoutBase || createBranch),
       worktreePath,
       base,
       createdAt: new Date().toISOString(),
@@ -517,7 +523,18 @@ export class WorkspaceManager {
     const git = simpleGit(workPath);
     if (!(await git.checkIsRepo())) return '-';
     const branchInfo = await git.branchLocal();
-    return branchInfo.current ?? '-';
+    if (branchInfo.current) return branchInfo.current;
+    const short = await git.revparse(['--short', 'HEAD']).catch(() => null);
+    return short ? `detached@${short}` : '-';
+  }
+
+  async formatWorktreeBranchLabel(workPath, mapBase) {
+    const branch = await this.getGitBranch(workPath);
+    if (branch.startsWith('detached@')) {
+      const base = mapBase ? String(mapBase).trim() : '';
+      return base ? `detached @ ${base}` : branch;
+    }
+    return branch;
   }
 
   async isDirty(workPath) {
@@ -562,7 +579,12 @@ export class WorkspaceManager {
       git.status(),
       git.log({ maxCount: 1 }).catch(() => ({ latest: null })),
     ]);
-    snapshot.branch = branchInfo.current ?? null;
+    if (branchInfo.current) {
+      snapshot.branch = branchInfo.current;
+    } else {
+      const short = await git.revparse(['--short', 'HEAD']).catch(() => null);
+      snapshot.branch = short ? `detached@${short}` : null;
+    }
     snapshot.dirty = gitStatus.files.length > 0;
     snapshot.ahead = gitStatus.ahead ?? 0;
     snapshot.behind = gitStatus.behind ?? 0;
@@ -714,7 +736,11 @@ export async function promptSequenceAddWorker(opts = {}) {
   const manager = new WorkspaceManager();
   const payload = await resolveWorkerAddInput(opts);
   const result = await manager.workerAdd(payload.repoName, payload.slug, { kind: payload.kind });
-  console.log(`Branch: ${result.branch}`);
+  if (result.detached) {
+    console.log(`Start: ${result.base} (detached HEAD — create branches with git checkout -b)`);
+  } else {
+    console.log(`Branch: ${result.branch}`);
+  }
   console.log(`Path: ${result.worktreePath}`);
   return result;
 }

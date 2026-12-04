@@ -111,27 +111,33 @@ describe('WorkspaceManager (git worktrees)', () => {
     expect(await manager.isDirty(mainPath)).toBe(false);
   });
 
-  it('workerAdd uses git map base_branch when --base is omitted', async () => {
+  it('workerAdd starts detached at git map base_branch', async () => {
     const git = simpleGit(mainPath);
     await ensureLocalBranch(git, 'develop');
 
-    const developMap = {
-      entry: { id: '1', directory: 'projects', git_credential_ref: 'cred' },
-      repoUrl: 'https://example.com/demo.git',
-      repoName: 'demo',
-      baseBranch: 'develop',
-    };
     manager.resolveGitMapRepo.mockImplementation(async (name) => {
       if (name !== 'demo') return null;
-      return developMap;
+      return {
+        entry: { id: '1', directory: 'projects', git_credential_ref: 'cred' },
+        repoUrl: 'https://example.com/demo.git',
+        repoName: 'demo',
+        baseBranch: 'develop',
+      };
     });
 
     const row = await manager.workerAdd('demo', 'from-develop', { kind: 'feature' });
     expect(row.base).toBe('develop');
-    expect(row.branch).toBe('develop');
+    expect(row.detached).toBe(true);
+    expect(row.branch).toBeNull();
 
     const wtGit = simpleGit(row.worktreePath);
-    expect((await wtGit.branchLocal()).current).toBe('develop');
+    const wtBranch = await wtGit.branchLocal();
+    expect(wtBranch.current).not.toBe('develop');
+    expect((await git.branchLocal()).current).toBe('main');
+
+    const developSha = await git.revparse(['develop']);
+    const wtSha = await wtGit.revparse(['HEAD']);
+    expect(wtSha).toBe(developSha);
 
     await manager.workerRemove('demo', 'from-develop', { force: true });
 
@@ -146,9 +152,10 @@ describe('WorkspaceManager (git worktrees)', () => {
     });
   });
 
-  it('workerAdd checks out base_branch by default', async () => {
+  it('workerAdd detached does not block main from using base branch', async () => {
     const git = simpleGit(mainPath);
     await ensureLocalBranch(git, 'develop');
+    await git.checkout('develop');
 
     manager.resolveGitMapRepo.mockImplementation(async (name) => {
       if (name !== 'demo') return null;
@@ -161,11 +168,8 @@ describe('WorkspaceManager (git worktrees)', () => {
     });
 
     const row = await manager.workerAdd('demo', 'oauth-fix', { kind: 'bugfix' });
-    expect(row.branch).toBe('develop');
-    expect(row.base).toBe('develop');
-    expect(row.worktreePath).toBe(workerWorktreePath(mainPath, 'demo', 'oauth-fix'));
-    expect(await fs.pathExists(row.worktreePath)).toBe(true);
-    expect((await simpleGit(row.worktreePath).branchLocal()).current).toBe('develop');
+    expect(row.detached).toBe(true);
+    expect((await git.branchLocal()).current).toBe('develop');
 
     manager.resolveGitMapRepo.mockImplementation(async (name) => {
       if (name !== 'demo') return null;
@@ -178,9 +182,10 @@ describe('WorkspaceManager (git worktrees)', () => {
     });
   });
 
-  it('workerAdd --fork creates a new branch from base', async () => {
-    const row = await manager.workerAdd('demo', 'forked', { kind: 'bugfix', fork: true });
+  it('workerAdd --branch creates a branch when requested', async () => {
+    const row = await manager.workerAdd('demo', 'forked', { kind: 'bugfix', branch: 'bugfix/forked' });
     expect(row.branch).toBe('bugfix/forked');
+    expect(row.detached).toBeFalsy();
     expect((await simpleGit(row.worktreePath).branchLocal()).current).toBe('bugfix/forked');
     await manager.workerRemove('demo', 'forked', { force: true });
   });

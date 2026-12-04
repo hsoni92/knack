@@ -225,18 +225,19 @@ export function register(program) {
 
   workerCmd
     .command('add')
-    .description('Add a worker worktree (default: checkout git map base_branch)')
+    .description('Add a worker at git map base (detached; create branches manually in the worker)')
     .argument('[repo]', 'Repo name')
     .argument('[slug]', 'Worker slug')
-    .option('--kind <kind>', 'bugfix | feature | enhancement | chore (used with --fork)', 'feature')
+    .option('--kind <kind>', 'bugfix | feature | enhancement | chore (metadata only)', 'feature')
     .option(
       '--base <ref>',
-      'Base ref when resolving branch (default: git map base_branch, else remote default)'
+      'Start ref (default: git map base_branch, else remote default)'
     )
-    .option('--branch <name>', 'Branch to check out (default: resolved base)')
+    .option('--branch <name>', 'Optional: create this branch at add time instead of detached HEAD')
+    .option('--kind-branch', 'With --branch omitted: create kind/slug branch at add time')
     .option(
-      '--fork',
-      'Create a new branch from base (kind/slug name) instead of checking out base_branch'
+      '--checkout-base',
+      'Check out an existing branch (locks it with main — prefer default detached)'
     )
     .action(async (repo, slug, opts) => {
       try {
@@ -250,7 +251,8 @@ export function register(program) {
           kind: payload.kind,
           base: opts.base,
           branch: opts.branch,
-          fork: Boolean(opts.fork),
+          kindBranch: Boolean(opts.kindBranch),
+          checkoutBase: Boolean(opts.checkoutBase),
         });
         console.log(prettyjson.render(result));
       } catch (err) {
