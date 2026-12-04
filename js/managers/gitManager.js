@@ -330,7 +330,7 @@ function normalizeRepoHostPath(repoAddress) {
 }
 
 /** HTTPS clone URL with embedded credentials (no `git clone` prefix). */
-function buildCloneAuthUrl(credential, repoAddress) {
+export function buildCloneAuthUrl(credential, repoAddress) {
   const hostPath = normalizeRepoHostPath(repoAddress);
 
   if (hostPath.includes('bitbucket.org')) {

@@ -71,7 +71,7 @@ const EXAMPLES = Object.freeze({
   'workspace worker add': [
     'knack workspace worker add <repo> <slug>',
     'knack workspace worker add botium-box core-fixes',
-    'knack workspace worker add my-repo hotfix --branch feature/my-work',
+    'knack workspace worker add my-repo hotfix --branch develop',
   ],
   'workspace worker remove': ['knack workspace worker remove <repo> <slug>', 'knack workspace worker remove my-repo slug -f'],
   'workspace worker status': ['knack workspace worker status <repo> <slug>'],

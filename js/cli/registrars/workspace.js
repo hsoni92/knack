@@ -155,7 +155,7 @@ export function register(program) {
         const manager = new WorkspaceManager();
         const resolved = await manager.resolveWorkspaceRepoFromPath();
         if (!resolved) {
-          console.error('Not inside a knack workspace or worker worktree.');
+          console.error('Not inside a knack workspace or worker clone.');
           process.exit(1);
         }
         if (opts.json) {
@@ -173,7 +173,7 @@ export function register(program) {
       }
     });
 
-  const workerCmd = wsCmd.command('worker').description('Parallel worktrees on a workspace');
+  const workerCmd = wsCmd.command('worker').description('Parallel repo clones for a workspace (separate from main)');
 
   workerCmd
     .command('list')
@@ -225,20 +225,15 @@ export function register(program) {
 
   workerCmd
     .command('add')
-    .description('Add a worker at git map base (detached; create branches manually in the worker)')
+    .description('Clone a fresh worker repo at git map base_branch (independent of main checkout)')
     .argument('[repo]', 'Repo name')
     .argument('[slug]', 'Worker slug')
     .option('--kind <kind>', 'bugfix | feature | enhancement | chore (metadata only)', 'feature')
     .option(
       '--base <ref>',
-      'Start ref (default: git map base_branch, else remote default)'
+      'Resolve clone start ref (default: git map base_branch, else remote default)'
     )
-    .option('--branch <name>', 'Optional: create this branch at add time instead of detached HEAD')
-    .option('--kind-branch', 'With --branch omitted: create kind/slug branch at add time')
-    .option(
-      '--checkout-base',
-      'Check out an existing branch (locks it with main — prefer default detached)'
-    )
+    .option('--branch <name>', 'Branch to check out after clone (default: resolved base)')
     .action(async (repo, slug, opts) => {
       try {
         if (!repo || !slug) {
@@ -251,8 +246,6 @@ export function register(program) {
           kind: payload.kind,
           base: opts.base,
           branch: opts.branch,
-          kindBranch: Boolean(opts.kindBranch),
-          checkoutBase: Boolean(opts.checkoutBase),
         });
         console.log(prettyjson.render(result));
       } catch (err) {
@@ -263,10 +256,10 @@ export function register(program) {
 
   workerCmd
     .command('remove')
-    .description('Remove a worker worktree')
+    .description('Remove a worker clone')
     .argument('[repo]', 'Repo name')
     .argument('[slug]', 'Worker slug')
-    .option('-f, --force', 'Force remove (dirty worktree)')
+    .option('-f, --force', 'Force remove (dirty clone)')
     .action(async (repo, slug, opts) => {
       try {
         if (!repo || !slug) {
@@ -300,7 +293,7 @@ export function register(program) {
 
   workerCmd
     .command('path')
-    .description('Print worker worktree path (for shell cd)')
+    .description('Print worker clone path (for shell cd)')
     .argument('<repo>', 'Repo name')
     .argument('<slug>', 'Worker slug')
     .action(async (repo, slug) => {

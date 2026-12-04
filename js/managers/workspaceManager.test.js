@@ -3,11 +3,12 @@ import fs from 'fs-extra';
 import os from 'os';
 import path from 'path';
 import simpleGit from 'simple-git';
+import * as gitManager from './gitManager.js';
 import {
   repoNameFromUrl,
   mainClonePath,
   workersRootDir,
-  workerWorktreePath,
+  workerClonePath,
   branchForWorker,
   WorkspaceManager,
 } from './workspaceManager.js';
@@ -40,7 +41,7 @@ describe('workspace path helpers', () => {
     expect(repoNameFromUrl('/local/path/foo')).toBe('foo');
   });
 
-  it('resolves main clone and worker worktree paths under git-map directory', () => {
+  it('resolves main clone and worker clone paths under git-map directory', () => {
     const entry = { directory: 'projects/github' };
     const main = mainClonePath(entry, 'knack');
     expect(main).toBe(path.join(os.homedir(), 'projects/github', 'knack'));
@@ -48,7 +49,7 @@ describe('workspace path helpers', () => {
     const workers = workersRootDir(main, 'knack');
     expect(workers).toBe(path.join(os.homedir(), 'projects/github', 'knack-workers'));
 
-    const wt = workerWorktreePath(main, 'knack', 'oauth-fix');
+    const wt = workerClonePath(main, 'knack', 'oauth-fix');
     expect(wt).toBe(path.join(workers, 'oauth-fix'));
   });
 
@@ -59,7 +60,7 @@ describe('workspace path helpers', () => {
   });
 });
 
-describe('WorkspaceManager (git worktrees)', () => {
+describe('WorkspaceManager (independent worker clones)', () => {
   let home;
   let mainPath;
   let manager;
@@ -85,6 +86,23 @@ describe('WorkspaceManager (git worktrees)', () => {
       };
     });
     vi.spyOn(manager.gitMap, 'sync').mockResolvedValue();
+    vi.spyOn(gitManager, 'getCredentialDetails').mockResolvedValue({
+      username: 'test',
+      token: 'test-token',
+    });
+
+    vi.spyOn(manager, 'provisionWorkerClone').mockImplementation(async ({ clonePath, branch }) => {
+      await simpleGit().clone(mainPath, clonePath);
+      const workerGit = simpleGit(clonePath);
+      if (branch && branch !== 'main') {
+        const { all } = await workerGit.branchLocal();
+        if (!all.includes(branch)) {
+          await workerGit.checkoutLocalBranch(branch);
+        } else {
+          await workerGit.checkout(branch);
+        }
+      }
+    });
   });
 
   afterAll(async () => {
@@ -111,7 +129,7 @@ describe('WorkspaceManager (git worktrees)', () => {
     expect(await manager.isDirty(mainPath)).toBe(false);
   });
 
-  it('workerAdd starts detached at git map base_branch', async () => {
+  it('workerAdd clones at git map base_branch independently of main', async () => {
     const git = simpleGit(mainPath);
     await ensureLocalBranch(git, 'develop');
 
@@ -127,17 +145,12 @@ describe('WorkspaceManager (git worktrees)', () => {
 
     const row = await manager.workerAdd('demo', 'from-develop', { kind: 'feature' });
     expect(row.base).toBe('develop');
-    expect(row.detached).toBe(true);
-    expect(row.branch).toBeNull();
+    expect(row.branch).toBe('develop');
+    expect(row.clonePath).toBe(workerClonePath(mainPath, 'demo', 'from-develop'));
 
-    const wtGit = simpleGit(row.worktreePath);
-    const wtBranch = await wtGit.branchLocal();
-    expect(wtBranch.current).not.toBe('develop');
+    const wtGit = simpleGit(row.clonePath);
+    expect((await wtGit.branchLocal()).current).toBe('develop');
     expect((await git.branchLocal()).current).toBe('main');
-
-    const developSha = await git.revparse(['develop']);
-    const wtSha = await wtGit.revparse(['HEAD']);
-    expect(wtSha).toBe(developSha);
 
     await manager.workerRemove('demo', 'from-develop', { force: true });
 
@@ -152,7 +165,7 @@ describe('WorkspaceManager (git worktrees)', () => {
     });
   });
 
-  it('workerAdd detached does not block main from using base branch', async () => {
+  it('main and worker can both use develop without branch lock', async () => {
     const git = simpleGit(mainPath);
     await ensureLocalBranch(git, 'develop');
     await git.checkout('develop');
@@ -168,7 +181,7 @@ describe('WorkspaceManager (git worktrees)', () => {
     });
 
     const row = await manager.workerAdd('demo', 'oauth-fix', { kind: 'bugfix' });
-    expect(row.detached).toBe(true);
+    expect((await simpleGit(row.clonePath).branchLocal()).current).toBe('develop');
     expect((await git.branchLocal()).current).toBe('develop');
 
     manager.resolveGitMapRepo.mockImplementation(async (name) => {
@@ -182,22 +195,14 @@ describe('WorkspaceManager (git worktrees)', () => {
     });
   });
 
-  it('workerAdd --branch creates a branch when requested', async () => {
-    const row = await manager.workerAdd('demo', 'forked', { kind: 'bugfix', branch: 'bugfix/forked' });
-    expect(row.branch).toBe('bugfix/forked');
-    expect(row.detached).toBeFalsy();
-    expect((await simpleGit(row.worktreePath).branchLocal()).current).toBe('bugfix/forked');
-    await manager.workerRemove('demo', 'forked', { force: true });
-  });
-
-  it('workerRemove drops the worktree from disk and index', async () => {
-    const workPath = workerWorktreePath(mainPath, 'demo', 'oauth-fix');
+  it('workerRemove drops the clone from disk and index', async () => {
+    const workPath = workerClonePath(mainPath, 'demo', 'oauth-fix');
     const result = await manager.workerRemove('demo', 'oauth-fix', { force: true });
     expect(result.removed).toBe('oauth-fix');
     expect(await fs.pathExists(workPath)).toBe(false);
   });
 
-  it('resolveWorkspaceRepoFromPath detects main clone and worker worktrees', async () => {
+  it('resolveWorkspaceRepoFromPath detects main clone and worker clones', async () => {
     await manager.init('demo', { sync: false });
     const mainResolved = await manager.resolveWorkspaceRepoFromPath(mainPath);
     expect(mainResolved?.repoName).toBe('demo');
@@ -215,7 +220,7 @@ describe('WorkspaceManager (git worktrees)', () => {
       };
     });
     await manager.workerAdd('demo', 'ctx-test', { kind: 'chore' });
-    const workPath = workerWorktreePath(mainPath, 'demo', 'ctx-test');
+    const workPath = workerClonePath(mainPath, 'demo', 'ctx-test');
     const workerResolved = await manager.resolveWorkspaceRepoFromPath(workPath);
     expect(workerResolved?.repoName).toBe('demo');
     expect(workerResolved?.role).toBe('worker');

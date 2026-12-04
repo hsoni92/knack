@@ -1,7 +1,7 @@
 #!/bin/bash
 # Workspace helpers — sourced last from loader.sh.
-# `workspace <repo>` → main clone; `workspace <repo> <slug>` → worker worktree.
-# `worker <repo> <slug>` or `worker <slug>` (from inside a workspace tree) → worktree.
+# `workspace <repo>` → main clone; `workspace <repo> <slug>` → worker clone.
+# `worker <repo> <slug>` or `worker <slug>` (from inside a workspace tree) → worker clone.
 
 function workspace() {
   case "$1" in

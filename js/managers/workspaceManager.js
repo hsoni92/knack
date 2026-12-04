@@ -5,7 +5,15 @@ import { input, select, confirm } from '@inquirer/prompts';
 import ora from 'ora';
 import simpleGit from 'simple-git';
 import { execa } from 'execa';
-import { GitMap, gitMapRepoUrl, gitMapRepoBaseBranch, GIT_MAP_DEFAULT_BASE_BRANCH } from './gitManager.js';
+import {
+  GitMap,
+  gitMapRepoUrl,
+  gitMapRepoBaseBranch,
+  GIT_MAP_DEFAULT_BASE_BRANCH,
+  getCredentialDetails,
+  buildCloneAuthUrl,
+} from './gitManager.js';
+import GitUtility from '../github.js';
 import { paths } from '../common.js';
 
 export const WORKER_KINDS = Object.freeze([
@@ -66,6 +74,13 @@ export function workersRootDir(mainPath, repoName) {
 
 export function workerWorktreePath(mainPath, repoName, slug) {
   return path.join(workersRootDir(mainPath, repoName), slug);
+}
+
+/** @deprecated alias — workers are independent clones at this path */
+export const workerClonePath = workerWorktreePath;
+
+export function workerDiskPath(row) {
+  return row?.clonePath ?? row?.worktreePath ?? '';
 }
 
 export function branchForWorker(kind, slug) {
@@ -295,7 +310,7 @@ export class WorkspaceManager {
   }
 
   /**
-   * Resolve workspace repo (and worker slug) from a path inside main clone or a worktree.
+   * Resolve workspace repo (and worker slug) from a path inside main clone or a worker clone.
    * @param {string} [startPath]
    * @returns {Promise<{ repoName: string, mainPath: string, role: 'main' | 'worker', slug?: string } | null>}
    */
@@ -399,15 +414,48 @@ export class WorkspaceManager {
   async listWorkersForTable(repoName) {
     const workers = await this.listWorkers(repoName);
     return Promise.all(
-      workers.map(async (w) => ({
-        slug: w.slug,
-        kind: w.kind,
-        branch: await this.formatWorktreeBranchLabel(w.worktreePath, w.base),
-        dirty: await this.isDirty(w.worktreePath),
-        ahead: await this.getAheadBehind(w.worktreePath).then((x) => x.ahead),
-        behind: await this.getAheadBehind(w.worktreePath).then((x) => x.behind),
-      }))
+      workers.map(async (w) => {
+        const diskPath = workerDiskPath(w);
+        return {
+          slug: w.slug,
+          kind: w.kind,
+          branch: await this.getGitBranch(diskPath),
+          dirty: await this.isDirty(diskPath),
+          ahead: await this.getAheadBehind(diskPath).then((x) => x.ahead),
+          behind: await this.getAheadBehind(diskPath).then((x) => x.behind),
+        };
+      })
     );
+  }
+
+  /**
+   * Fresh git clone for a worker (independent of main workspace checkout).
+   * @param {{ authUrl: string, clonePath: string, branch: string, credential: object }} params
+   */
+  async provisionWorkerClone({ authUrl, clonePath, branch, credential }) {
+    await fs.ensureDir(path.dirname(clonePath));
+
+    const runClone = async (extraArgs = []) => {
+      const git = simpleGit();
+      await git.env('GIT_TERMINAL_PROMPT', '0').clone(authUrl, clonePath, extraArgs);
+    };
+
+    try {
+      await runClone(['--branch', branch]);
+    } catch (err) {
+      const msg = String(err?.message ?? err);
+      if (!/remote branch.*not found|could not find remote branch|not found in upstream/i.test(msg)) {
+        throw err;
+      }
+      await runClone();
+      const workerGit = simpleGit(clonePath);
+      await workerGit.fetch('origin', branch).catch(() => workerGit.fetch());
+      await workerGit.checkout(branch);
+    }
+
+    if (credential?.username) {
+      await new GitUtility(clonePath).setLocalUserName(credential.username);
+    }
   }
 
   async workerAdd(repoName, slug, options = {}) {
@@ -419,66 +467,56 @@ export class WorkspaceManager {
     const slugCheck = validateSlug(slug);
     if (slugCheck !== true) throw new Error(slugCheck);
 
-    const { mainPath, baseBranch: mapBase } = await this.getWorkspaceRecord(repoName);
+    const { mainPath, meta, baseBranch: mapBase } = await this.getWorkspaceRecord(repoName);
     const index = await this.readWorkersIndex(mainPath);
     if (index[slug]) {
       throw new Error(`Worker already exists: ${slug}`);
     }
 
-    const worktreePath = workerWorktreePath(mainPath, repoName, slug);
+    const clonePath = workerClonePath(mainPath, repoName, slug);
     const base = await this.resolveWorkerBaseRef(mainPath, options.base, mapBase);
-    const checkoutBase = Boolean(options.checkoutBase);
-    const explicitBranch = options.branch?.trim();
-    const createBranch =
-      explicitBranch || (options.kindBranch ? branchForWorker(kind, slug) : null);
-    const checkoutBranch = checkoutBase ? explicitBranch || base : createBranch;
+    const branch = options.branch?.trim() || base;
 
-    if (await fs.pathExists(worktreePath)) {
-      throw new Error(`Worktree path already exists: ${worktreePath}`);
+    if (await fs.pathExists(clonePath)) {
+      throw new Error(`Worker path already exists: ${clonePath}`);
     }
-    await fs.ensureDir(path.dirname(worktreePath));
 
-    const git = simpleGit(mainPath);
-    const isRepo = await git.checkIsRepo();
-    if (!isRepo) throw new Error(`Not a git repository: ${mainPath}`);
+    const credRef = meta.gitCredentialRef;
+    const repoUrl = meta.repositoryUrl;
+    if (!credRef || !repoUrl) {
+      throw new Error('Workspace metadata missing repository URL or credential. Re-run: knack workspace init');
+    }
 
-    const label = checkoutBase || createBranch ? checkoutBranch : `${base} (detached)`;
-    const spinner = ora(`Creating worktree ${slug} → ${label}`).start();
+    const credential = await getCredentialDetails(credRef, repoUrl, 'json');
+    if (!credential) {
+      throw new Error(`Git credential not found: ${credRef}`);
+    }
+    const authUrl = buildCloneAuthUrl(credential, repoUrl);
+
+    const spinner = ora(`Cloning worker ${slug} → ${branch}`).start();
     try {
-      if (checkoutBase) {
-        await git.raw(['worktree', 'add', worktreePath, checkoutBranch]);
-      } else if (createBranch) {
-        await git.raw(['worktree', 'add', '-b', createBranch, worktreePath, base]);
-      } else {
-        await git.raw(['worktree', 'add', '--detach', worktreePath, base]);
-      }
-      spinner.succeed(`Worker ${slug} at ${worktreePath}`);
+      await this.provisionWorkerClone({ authUrl, clonePath, branch, credential });
+      spinner.succeed(`Worker ${slug} at ${clonePath}`);
     } catch (err) {
-      spinner.fail(`Worktree add failed`);
-      await fs.remove(worktreePath).catch(() => {});
-      const detail = String(err?.message ?? err);
-      if (/already checked out/i.test(detail)) {
-        throw new Error(
-          `Branch "${checkoutBranch}" is already checked out in another worktree. ` +
-            `Use the default detached worker (omit --checkout-base), or switch/remove the other checkout.`
-        );
-      }
+      spinner.fail(`Worker clone failed`);
+      await fs.remove(clonePath).catch(() => {});
       throw err;
     }
 
-    index[slug] = {
+    const row = {
       kind,
-      branch: createBranch ?? (checkoutBase ? checkoutBranch : null),
-      detached: !(checkoutBase || createBranch),
-      worktreePath,
+      branch,
+      clonePath,
+      worktreePath: clonePath,
       base,
+      repositoryUrl: repoUrl,
       createdAt: new Date().toISOString(),
     };
+    index[slug] = row;
     await this.writeWorkersIndex(mainPath, index);
     await shieldKnackMetadataFromGit(mainPath);
-    await shieldKnackMetadataFromGit(worktreePath);
 
-    return index[slug];
+    return row;
   }
 
   async workerRemove(repoName, slug, { force = false } = {}) {
@@ -489,22 +527,25 @@ export class WorkspaceManager {
       throw new Error(`Worker not found: ${slug}`);
     }
 
-    const git = simpleGit(mainPath);
-    const removeArgs = ['worktree', 'remove', row.worktreePath];
-    if (force) removeArgs.push('--force');
+    const diskPath = workerDiskPath(row);
+    if (!force && (await this.isDirty(diskPath))) {
+      throw new Error(`Worker has uncommitted changes. Commit or use: knack workspace worker remove ${repoName} ${slug} -f`);
+    }
 
-    const spinner = ora(`Removing worktree ${slug}`).start();
+    const spinner = ora(`Removing worker ${slug}`).start();
     try {
-      await git.raw(removeArgs);
+      if (await fs.pathExists(diskPath)) {
+        await fs.remove(diskPath);
+      }
       spinner.succeed(`Removed worker ${slug}`);
     } catch (err) {
-      spinner.fail(`Worktree remove failed: ${err.message}`);
-      if (!force) throw err;
+      spinner.fail(`Worker remove failed: ${err.message}`);
+      throw err;
     }
 
     delete index[slug];
     await this.writeWorkersIndex(mainPath, index);
-    return { removed: slug, worktreePath: row.worktreePath };
+    return { removed: slug, clonePath: diskPath, worktreePath: diskPath };
   }
 
   async getWorkerPath(repoName, slug) {
@@ -512,10 +553,11 @@ export class WorkspaceManager {
     const index = await this.readWorkersIndex(mainPath);
     const row = index[slug];
     if (!row) throw new Error(`Worker not found: ${slug}`);
-    if (!(await fs.pathExists(row.worktreePath))) {
-      throw new Error(`Worker path missing on disk: ${row.worktreePath}`);
+    const diskPath = workerDiskPath(row);
+    if (!(await fs.pathExists(diskPath))) {
+      throw new Error(`Worker clone missing on disk: ${diskPath}`);
     }
-    return row.worktreePath;
+    return diskPath;
   }
 
   async getGitBranch(workPath) {
@@ -526,15 +568,6 @@ export class WorkspaceManager {
     if (branchInfo.current) return branchInfo.current;
     const short = await git.revparse(['--short', 'HEAD']).catch(() => null);
     return short ? `detached@${short}` : '-';
-  }
-
-  async formatWorktreeBranchLabel(workPath, mapBase) {
-    const branch = await this.getGitBranch(workPath);
-    if (branch.startsWith('detached@')) {
-      const base = mapBase ? String(mapBase).trim() : '';
-      return base ? `detached @ ${base}` : branch;
-    }
-    return branch;
   }
 
   async isDirty(workPath) {
@@ -608,7 +641,7 @@ export class WorkspaceManager {
         slug: w.slug,
         kind: w.kind,
         branch: w.branch,
-        ...(await this.gitStatusSnapshot(w.worktreePath)),
+        ...(await this.gitStatusSnapshot(workerDiskPath(w))),
       }))
     );
     return {
@@ -736,12 +769,8 @@ export async function promptSequenceAddWorker(opts = {}) {
   const manager = new WorkspaceManager();
   const payload = await resolveWorkerAddInput(opts);
   const result = await manager.workerAdd(payload.repoName, payload.slug, { kind: payload.kind });
-  if (result.detached) {
-    console.log(`Start: ${result.base} (detached HEAD — create branches with git checkout -b)`);
-  } else {
-    console.log(`Branch: ${result.branch}`);
-  }
-  console.log(`Path: ${result.worktreePath}`);
+  console.log(`Branch: ${result.branch}`);
+  console.log(`Path: ${result.clonePath ?? result.worktreePath}`);
   return result;
 }
 
@@ -794,7 +823,7 @@ export async function promptSequenceRemoveWorker(repo, slug, opts = {}) {
   if (!opts.force) {
     const ok = await confirm(
       {
-        message: `Remove worker "${workerSlug}" and worktree ${row.worktreePath}?`,
+        message: `Remove worker "${workerSlug}" and clone ${workerDiskPath(row)}?`,
         default: false,
       },
       promptContext
