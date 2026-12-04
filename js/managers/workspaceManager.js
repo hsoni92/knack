@@ -12,8 +12,8 @@ import {
   GIT_MAP_DEFAULT_BASE_BRANCH,
   getCredentialDetails,
   buildCloneAuthUrl,
+  applyGitCredentialIdentity,
 } from './gitManager.js';
-import GitUtility from '../github.js';
 import { paths } from '../common.js';
 
 export const WORKER_KINDS = Object.freeze([
@@ -376,6 +376,15 @@ export class WorkspaceManager {
       initializedAt: new Date().toISOString(),
     };
 
+    const credential = await getCredentialDetails(
+      resolved.entry.git_credential_ref,
+      resolved.repoUrl,
+      'json'
+    );
+    if (credential) {
+      await applyGitCredentialIdentity(mainPath, credential);
+    }
+
     await fs.ensureDir(knackDir(mainPath));
     await writeJson(workspaceMetaPath(mainPath), meta);
     await writeJson(workersMetaPath(mainPath), { workers: {} });
@@ -453,9 +462,7 @@ export class WorkspaceManager {
       await workerGit.checkout(branch);
     }
 
-    if (credential?.username) {
-      await new GitUtility(clonePath).setLocalUserName(credential.username);
-    }
+    await applyGitCredentialIdentity(clonePath, credential);
   }
 
   async workerAdd(repoName, slug, options = {}) {

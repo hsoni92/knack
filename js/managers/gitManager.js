@@ -187,11 +187,6 @@ class GitMap {
           const repoPath = path.join(targetRoot, repoName);
           const alreadyExists = await fs.pathExists(repoPath) && await fs.pathExists(path.join(repoPath, '.git'));
 
-          if (alreadyExists) {
-            ora().succeed(`Skipped (already exists): ${repoName}`);
-            continue;
-          }
-
           const credSpinner = ora(`Resolving credential for ${item.git_credential_ref}...`).start();
           const cred = await getCredentialDetails(item.git_credential_ref, repoUrl, 'json');
           if (!cred) {
@@ -200,10 +195,16 @@ class GitMap {
           }
           credSpinner.succeed('Credential resolved');
 
+          if (alreadyExists) {
+            await applyGitCredentialIdentity(repoPath, cred);
+            ora().succeed(`Skipped (already exists): ${repoName} — git identity from git map`);
+            continue;
+          }
+
           const authUrl = buildCloneAuthUrl(cred, repoUrl);
           const cloneSpinner = ora(`Cloning ${repoName}...`).start();
           await git.clone(authUrl, repoName);
-          await new GitUtility(repoPath).setLocalUserName(cred.username);
+          await applyGitCredentialIdentity(repoPath, cred);
           cloneSpinner.succeed(`Cloned ${repoName}`);
         }
         dirSpinner.succeed(`Synced directory: ${item.directory}`);
@@ -327,6 +328,23 @@ function normalizeRepoHostPath(repoAddress) {
       .replace(/^https?:\/\//, '')
       .replace(/^[^@/]+@/, '');
   }
+}
+
+/** Local git author from a git map / knack credential record. */
+export function identityFromGitCredential(credential) {
+  const username = String(credential?.username ?? '').trim();
+  if (!username) return null;
+  return {
+    name: username,
+    email: `${username}@users.noreply.github.com`,
+  };
+}
+
+/** Set repo-local user.name and user.email from mapped credential (not global git config). */
+export async function applyGitCredentialIdentity(repoPath, credential) {
+  const identity = identityFromGitCredential(credential);
+  if (!identity) return;
+  await new GitUtility(repoPath).setLocalAuthor(identity.name, identity.email);
 }
 
 /** HTTPS clone URL with embedded credentials (no `git clone` prefix). */
