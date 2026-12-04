@@ -78,12 +78,29 @@ export function register(program) {
         });
 
     program
+        .command('guide')
+        .description('Interactive command manual with fuzzy search and usage examples')
+        .action(async () => {
+            try {
+                const { runKnackGuide } = await import('../guide/run-guide.js');
+                await runKnackGuide();
+            } catch (err) {
+                console.error(err?.message || err);
+                process.exit(1);
+            }
+        });
+
+    program
         .command('docs')
-        .description('Knack web UI was removed; CLI-only install')
-        .action(() => {
-            console.log(
-                `${fonts.text('Knack docs UI', 'CYAN')} is no longer bundled. Use ${fonts.text('knack --help', 'YELLOW')} and per-command --help.`
-            );
+        .description('Open the interactive Knack command guide (alias for guide)')
+        .action(async () => {
+            try {
+                const { runKnackGuide } = await import('../guide/run-guide.js');
+                await runKnackGuide();
+            } catch (err) {
+                console.error(err?.message || err);
+                process.exit(1);
+            }
         });
 
     program

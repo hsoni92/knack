@@ -5,6 +5,7 @@
     "vitest.config.js",
     "tools/*.js",
     "cli/registrars/*.js",
+    "cli/guide/*.js",
     "managers/kitManager.js",
     "managers/dashboardManager.js"
   ],
