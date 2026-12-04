@@ -79,11 +79,16 @@ export function register(program) {
 
     program
         .command('guide')
-        .description('Interactive command manual with fuzzy search and usage examples')
-        .action(async () => {
+        .description('Open the Knack command manual in your browser (local server + fuzzy search)')
+        .option('-p, --port <number>', 'Port (default: random free port)')
+        .option('--no-open', 'Print URL only; do not launch a browser')
+        .action(async (opts) => {
             try {
                 const { runKnackGuide } = await import('../guide/run-guide.js');
-                await runKnackGuide();
+                await runKnackGuide({
+                    port: opts.port ? Number(opts.port) : undefined,
+                    open: opts.open !== false,
+                });
             } catch (err) {
                 console.error(err?.message || err);
                 process.exit(1);
@@ -92,11 +97,16 @@ export function register(program) {
 
     program
         .command('docs')
-        .description('Open the interactive Knack command guide (alias for guide)')
-        .action(async () => {
+        .description('Open the Knack command manual in your browser (alias for guide)')
+        .option('-p, --port <number>', 'Port (default: random free port)')
+        .option('--no-open', 'Print URL only; do not launch a browser')
+        .action(async (opts) => {
             try {
                 const { runKnackGuide } = await import('../guide/run-guide.js');
-                await runKnackGuide();
+                await runKnackGuide({
+                    port: opts.port ? Number(opts.port) : undefined,
+                    open: opts.open !== false,
+                });
             } catch (err) {
                 console.error(err?.message || err);
                 process.exit(1);
