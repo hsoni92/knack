@@ -226,4 +226,45 @@ describe('WorkspaceManager (independent worker clones)', () => {
     expect(workerResolved?.role).toBe('worker');
     expect(workerResolved?.slug).toBe('ctx-test');
   });
+
+  it('remove drops .knack metadata and keeps the main clone by default', async () => {
+    await manager.init('demo', { sync: false });
+    const knackMeta = path.join(mainPath, '.knack');
+    expect(await fs.pathExists(knackMeta)).toBe(true);
+
+    const result = await manager.remove('demo', { force: true });
+    expect(result.deleteClones).toBe(false);
+    expect(await fs.pathExists(knackMeta)).toBe(false);
+    expect(await fs.pathExists(mainPath)).toBe(true);
+    expect(await manager.isInitialized('demo')).toBe(false);
+  });
+
+  it('remove --delete-clones removes the main clone from disk', async () => {
+    const scratchHome = await fs.mkdtemp(path.join(os.tmpdir(), 'knack-ws-rm-'));
+    const savedHome = process.env.HOME;
+    process.env.HOME = scratchHome;
+
+    try {
+      const projects = path.join(scratchHome, 'projects');
+      const clonePath = path.join(projects, 'demo');
+      await initRepo(clonePath);
+
+      const localManager = new WorkspaceManager();
+      vi.spyOn(localManager, 'resolveGitMapRepo').mockResolvedValue({
+        entry: { id: '1', directory: 'projects', git_credential_ref: 'cred' },
+        repoUrl: 'https://example.com/demo.git',
+        repoName: 'demo',
+        baseBranch: 'main',
+      });
+      vi.spyOn(localManager.gitMap, 'sync').mockResolvedValue();
+
+      await localManager.init('demo', { sync: false });
+      const result = await localManager.remove('demo', { force: true, deleteClones: true });
+      expect(result.deleteClones).toBe(true);
+      expect(await fs.pathExists(clonePath)).toBe(false);
+    } finally {
+      process.env.HOME = savedHome;
+      await fs.remove(scratchHome);
+    }
+  });
 });

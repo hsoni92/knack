@@ -1,6 +1,6 @@
 # Tab completion for workspace and worker shell shortcuts.
 
-WORKSPACE_SUBCOMMANDS="list init status path worker resolve-cwd"
+WORKSPACE_SUBCOMMANDS="list init remove status path worker resolve-cwd"
 WORKER_SUBCOMMANDS="list add remove status path make"
 
 _workspace_list_repos() {
@@ -58,7 +58,7 @@ if [ -n "$BASH_VERSION" ]; then
   repos=$(_workspace_list_repos | tr '\n' ' ')
   if [[ ${COMP_CWORD} -eq 1 ]]; then
     COMPREPLY=($(compgen -W "$WORKSPACE_SUBCOMMANDS $repos" -- "$cur"))
-  elif [[ ${COMP_CWORD} -eq 2 && ${COMP_WORDS[1]} != worker && ${COMP_WORDS[1]} != list && ${COMP_WORDS[1]} != init && ${COMP_WORDS[1]} != status && ${COMP_WORDS[1]} != path && ${COMP_WORDS[1]} != resolve-cwd ]]; then
+  elif [[ ${COMP_CWORD} -eq 2 && ${COMP_WORDS[1]} != worker && ${COMP_WORDS[1]} != list && ${COMP_WORDS[1]} != init && ${COMP_WORDS[1]} != remove && ${COMP_WORDS[1]} != status && ${COMP_WORDS[1]} != path && ${COMP_WORDS[1]} != resolve-cwd ]]; then
     local slugs
     slugs=$(_worker_list_slugs "${COMP_WORDS[1]}" | tr '\n' ' ')
     COMPREPLY=($(compgen -W "$slugs" -- "$cur"))

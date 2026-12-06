@@ -9,6 +9,8 @@ import {
   resolveWorkerAddInput,
   promptSequenceWorkerStatus,
   promptSequenceRemoveWorker,
+  resolveWorkspaceRemoveInput,
+  promptSequenceRemoveWorkspace,
 } from '../../managers/workspaceManager.js';
 import { extractCliErrorMessage } from '../lib.js';
 
@@ -104,6 +106,32 @@ export function register(program) {
         const payload = await resolveWorkspaceInitInput({ repo });
         const manager = new WorkspaceManager();
         const result = await manager.init(payload.repoName, { sync: opts.sync !== false });
+        console.log(prettyjson.render(result));
+      } catch (err) {
+        console.error(extractCliErrorMessage(err));
+        process.exit(1);
+      }
+    });
+
+  wsCmd
+    .command('remove')
+    .description('Unregister workspace (removes workers and .knack metadata; main clone kept unless --delete-clones)')
+    .argument('[repo]', 'Repo name')
+    .option('-f, --force', 'Remove dirty worker clones; with --delete-clones, remove dirty main clone too')
+    .option('--delete-clones', 'Delete main clone and workers directory from disk')
+    .action(async (repo, opts) => {
+      try {
+        if (!repo) {
+          const result = await promptSequenceRemoveWorkspace(undefined, opts);
+          if (result) console.log(prettyjson.render(result));
+          return;
+        }
+        const payload = await resolveWorkspaceRemoveInput({ repo });
+        const manager = new WorkspaceManager();
+        const result = await manager.remove(payload.repoName, {
+          force: Boolean(opts.force),
+          deleteClones: Boolean(opts.deleteClones),
+        });
         console.log(prettyjson.render(result));
       } catch (err) {
         console.error(extractCliErrorMessage(err));

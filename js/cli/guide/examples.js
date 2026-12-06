@@ -63,6 +63,11 @@ const EXAMPLES = Object.freeze({
   workspace: ['knack workspace list'],
   'workspace list': ['knack workspace list', 'knack workspace list --flat'],
   'workspace init': ['knack workspace init <repo>', 'knack workspace init'],
+  'workspace remove': [
+    'knack workspace remove <repo>',
+    'knack workspace remove artemis',
+    'knack workspace remove artemis -f --delete-clones',
+  ],
   'workspace status': ['knack workspace status <repo>'],
   'workspace path': ['knack workspace path <repo>', 'knack workspace my-repo'],
   'workspace resolve-cwd': ['knack workspace resolve-cwd'],

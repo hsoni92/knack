@@ -5,7 +5,7 @@
 
 function workspace() {
   case "$1" in
-    ''|list|init|status|path|worker|resolve-cwd)
+    ''|list|init|remove|status|path|worker|resolve-cwd)
       node "$RC_DIR/js/cli-middleware.js" workspace "$@"
       ;;
     *)

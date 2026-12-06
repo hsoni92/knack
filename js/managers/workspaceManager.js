@@ -557,6 +557,65 @@ export class WorkspaceManager {
     return { removed: slug, clonePath: diskPath, worktreePath: diskPath };
   }
 
+  /**
+   * Unregister a workspace: remove all workers and `.knack` metadata.
+   * @param {string} repoName
+   * @param {{ force?: boolean, deleteClones?: boolean }} [options]
+   */
+  async remove(repoName, { force = false, deleteClones = false } = {}) {
+    const { mainPath } = await this.getWorkspaceRecord(repoName);
+    const workers = await this.listWorkers(repoName);
+
+    for (const w of workers) {
+      const diskPath = workerDiskPath(w);
+      if (!force && diskPath && (await this.isDirty(diskPath))) {
+        throw new Error(
+          `Worker "${w.slug}" has uncommitted changes. Commit or use: knack workspace remove ${repoName} -f`
+        );
+      }
+    }
+
+    if (deleteClones && !force && (await this.isDirty(mainPath))) {
+      throw new Error(
+        `Main clone has uncommitted changes. Commit or use: knack workspace remove ${repoName} -f --delete-clones`
+      );
+    }
+
+    const spinner = ora(`Removing workspace ${repoName}`).start();
+    const removedWorkers = [];
+    try {
+      for (const w of workers) {
+        await this.workerRemove(repoName, w.slug, { force: true });
+        removedWorkers.push(w.slug);
+      }
+
+      const workersRoot = workersRootDir(mainPath, repoName);
+      if (await fs.pathExists(workersRoot)) {
+        await fs.remove(workersRoot);
+      }
+
+      if (deleteClones) {
+        if (await fs.pathExists(mainPath)) {
+          await fs.remove(mainPath);
+        }
+      } else if (await fs.pathExists(knackDir(mainPath))) {
+        await fs.remove(knackDir(mainPath));
+      }
+
+      spinner.succeed(`Removed workspace ${repoName}`);
+    } catch (err) {
+      spinner.fail(`Workspace remove failed: ${err.message}`);
+      throw err;
+    }
+
+    return {
+      repoName,
+      mainPath,
+      removedWorkers,
+      deleteClones,
+    };
+  }
+
   async getWorkerPath(repoName, slug) {
     const { mainPath } = await this.getWorkspaceRecord(repoName);
     const index = await this.readWorkersIndex(mainPath);
@@ -844,4 +903,46 @@ export async function promptSequenceRemoveWorker(repo, slug, opts = {}) {
   }
 
   return manager.workerRemove(repoName, workerSlug, { force: Boolean(opts.force) });
+}
+
+export async function resolveWorkspaceRemoveInput({ repo } = {}) {
+  const manager = new WorkspaceManager();
+  let repoName = String(repo ?? '').trim();
+
+  if (!repoName) {
+    const workspaces = await manager.list();
+    if (workspaces.length === 0) {
+      throw new Error('No workspaces initialized.');
+    }
+    repoName = await select({
+      message: 'Workspace to remove:',
+      choices: workspaces.map((w) => ({ name: w.repoName, value: w.repoName })),
+    });
+  }
+
+  return { repoName };
+}
+
+export async function promptSequenceRemoveWorkspace(repo, opts = {}) {
+  const manager = new WorkspaceManager();
+  const payload = await resolveWorkspaceRemoveInput({ repo });
+  const { mainPath } = await manager.getWorkspaceRecord(payload.repoName);
+  const workers = await manager.listWorkers(payload.repoName);
+  const deleteClones = Boolean(opts.deleteClones);
+
+  if (!opts.force) {
+    const detail = deleteClones
+      ? `Delete workspace "${payload.repoName}", all workers, and main clone ${mainPath}?`
+      : `Unregister workspace "${payload.repoName}" (${workers.length} worker${workers.length === 1 ? '' : 's'}), keeping main clone at ${mainPath}?`;
+    const ok = await confirm({ message: detail, default: false }, promptContext);
+    if (!ok) {
+      console.log('Cancelled.');
+      return null;
+    }
+  }
+
+  return manager.remove(payload.repoName, {
+    force: Boolean(opts.force),
+    deleteClones,
+  });
 }
