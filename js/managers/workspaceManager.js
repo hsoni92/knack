@@ -13,6 +13,7 @@ import {
   getCredentialDetails,
   buildCloneAuthUrl,
   applyGitCredentialIdentity,
+  applyOriginRemoteCredential,
 } from './gitManager.js';
 import { paths } from '../common.js';
 
@@ -383,6 +384,7 @@ export class WorkspaceManager {
     );
     if (credential) {
       await applyGitCredentialIdentity(mainPath, credential);
+      await applyOriginRemoteCredential(mainPath, credential);
     }
 
     await fs.ensureDir(knackDir(mainPath));

@@ -197,7 +197,8 @@ class GitMap {
 
           if (alreadyExists) {
             await applyGitCredentialIdentity(repoPath, cred);
-            ora().succeed(`Skipped (already exists): ${repoName} — git identity from git map`);
+            await applyOriginRemoteCredential(repoPath, cred);
+            ora().succeed(`Skipped (already exists): ${repoName} — identity and origin from git map`);
             continue;
           }
 
@@ -205,6 +206,7 @@ class GitMap {
           const cloneSpinner = ora(`Cloning ${repoName}...`).start();
           await git.clone(authUrl, repoName);
           await applyGitCredentialIdentity(repoPath, cred);
+          await applyOriginRemoteCredential(repoPath, cred, { validate: false });
           cloneSpinner.succeed(`Cloned ${repoName}`);
         }
         dirSpinner.succeed(`Synced directory: ${item.directory}`);
@@ -347,6 +349,40 @@ export async function applyGitCredentialIdentity(repoPath, credential) {
   await new GitUtility(repoPath).setLocalAuthor(identity.name, identity.email);
 }
 
+/**
+ * Embed stored credential into origin (HTTPS only). Skips when origin already matches.
+ * @param {string} repoPath
+ * @param {{ username: string, token: string }} credential
+ * @param {{ validate?: boolean }} [options]
+ */
+export async function applyOriginRemoteCredential(repoPath, credential, { validate = true } = {}) {
+  const git = simpleGit(repoPath);
+  if (!(await git.checkIsRepo())) {
+    throw new Error('Not a git repository');
+  }
+
+  const remotes = await git.getRemotes(true);
+  const origin = remotes.find((remote) => remote.name === 'origin');
+  if (!origin) return;
+
+  const currentUrl = origin.refs.fetch || origin.refs.push;
+  if (!currentUrl) return;
+
+  if (/^git@/.test(currentUrl) || /^ssh:\/\//.test(currentUrl)) {
+    return;
+  }
+
+  const cleanUrl = stripAuthFromRemoteUrl(currentUrl);
+  const authUrl = buildCloneAuthUrl(credential, cleanUrl);
+  if (authUrl === currentUrl) return;
+
+  if (validate) {
+    await validateAuthRemoteUrl(authUrl);
+  }
+
+  await new GitUtility(repoPath).setRemoteUrl('origin', authUrl);
+}
+
 /** HTTPS clone URL with embedded credentials (no `git clone` prefix). */
 export function buildCloneAuthUrl(credential, repoAddress) {
   const hostPath = normalizeRepoHostPath(repoAddress);
@@ -407,22 +443,13 @@ export async function setOriginRemoteAuth(credentialName, cwd = process.cwd()) {
     return;
   }
 
-  const validateSpinner = ora('Validating access...').start();
+  const updateSpinner = ora('Validating access and updating origin...').start();
   try {
-    await validateAuthRemoteUrl(authUrl);
-    validateSpinner.succeed('Access validated');
+    await applyOriginRemoteCredential(cwd, credential, { validate: true });
+    updateSpinner.succeed(`Updated origin remote URL: ${redactAuthUrl(authUrl)}`);
   } catch (err) {
-    validateSpinner.fail('Access validation failed');
+    updateSpinner.fail('Access validation failed');
     throw new Error(`Could not access remote with credential "${name}": ${err.message}`);
-  }
-
-  const setSpinner = ora('Updating origin remote URL...').start();
-  try {
-    await new GitUtility(cwd).setRemoteUrl('origin', authUrl);
-    setSpinner.succeed(`Updated origin remote URL: ${redactAuthUrl(authUrl)}`);
-  } catch (err) {
-    setSpinner.fail('Failed to update origin remote URL');
-    throw err;
   }
 }
 
