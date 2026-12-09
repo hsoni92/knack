@@ -37,10 +37,83 @@ export function backupRestoreErrorHints(err) {
   if (err instanceof BackupAccessError && err.reason === 'missing') {
     return ['Run `knack onboard` to create or link your private knack-appliance repository.'];
   }
+  if (err instanceof BackupConflictError) {
+    return [
+      'Run `knack restore` to pull the newer backup first (replaces local filesystem state).',
+      'Or run `knack filesystem backup --force` to overwrite the remote backup with this machine.',
+    ];
+  }
   return [
     'Run `knack onboard` to refresh your GitHub token (BACKUP_TOKEN).',
     'Source update steps before restore already completed; fix auth and run `knack restore` or `knack update` again.',
   ];
+}
+
+/**
+ * Raised when the remote backup changed since this machine last synced, so a
+ * backup would silently replace another machine's state.
+ */
+export class BackupConflictError extends Error {
+  constructor(message, remote) {
+    super(message);
+    this.name = 'BackupConflictError';
+    this.reason = 'conflict';
+    this.remote = remote;
+  }
+}
+
+/**
+ * Per-machine record of the remote backup commit this machine last restored from or pushed.
+ * Lives outside `filesystem/` so restoring the archive never overwrites it.
+ */
+const SYNC_STATE_PATH = path.join(paths.base, 'sync-state.json');
+
+function readSyncState() {
+  try {
+    return JSON.parse(fs.readFileSync(SYNC_STATE_PATH, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function writeSyncState(baseCommit, username) {
+  const state = {
+    repo: envJson.BACKUP_REPO,
+    username,
+    baseCommit,
+    host: os.hostname(),
+    syncedAt: new Date().toISOString(),
+  };
+  fs.writeFileSync(SYNC_STATE_PATH, `${JSON.stringify(state, null, 2)}\n`);
+}
+
+/** Latest commit touching USERNAME/backup.enc, or null when no backup exists yet. */
+async function latestBackupCommit(repoGit, username) {
+  const log = await repoGit.getLog([`${username}/backup.enc`], 1);
+  const latest = log.latest;
+  if (!latest?.hash) return null;
+  const host = /host=(\S+)/.exec(latest.message || '')?.[1];
+  return { hash: latest.hash, date: latest.date, author: latest.author_name, host };
+}
+
+/**
+ * Refuse to push when the remote backup has commits this machine has not synced with.
+ * Pure decision logic; `state` is the value from sync-state.json (or null).
+ */
+export function assertBackupBasedOnRemote({ remote, state, username, repo, force }) {
+  if (!remote || force) return;
+  const knownBase = state && state.repo === repo && state.username === username ? state.baseCommit : null;
+  if (knownBase === remote.hash) return;
+  const who = remote.host || remote.author || 'another machine';
+  const when = remote.date ? new Date(remote.date).toLocaleString() : 'unknown time';
+  const reason = knownBase
+    ? 'changed since this machine last synced'
+    : 'has no sync record on this machine';
+  throw new BackupConflictError(
+    `Remote backup ${reason} (last pushed by ${who} at ${when}). ` +
+      'Pushing now would replace that state.',
+    remote,
+  );
 }
 
 const ALGORITHM = 'aes-256-gcm';
@@ -105,11 +178,12 @@ function humanBytes(bytes) {
 }
 
 /**
- * Backup: archive filesystem dir to /tmp, encrypt, clone repo, push backup.enc to USERNAME/, validate, cleanup.
- * @param {{ onStep?: (e: { phase: string, state: string, detail?: unknown }) => void }} [options]
+ * Backup: archive filesystem dir to /tmp, encrypt, clone repo, refuse if remote changed since last sync
+ * (unless force), push backup.enc to USERNAME/, validate, cleanup.
+ * @param {{ onStep?: (e: { phase: string, state: string, detail?: unknown }) => void, force?: boolean }} [options]
  */
 export async function backup(options = {}) {
-  const { onStep } = options;
+  const { onStep, force = false } = options;
   const username = validateEnv();
   const workDir = path.join(os.tmpdir(), `backup-${Date.now()}`);
   const archivePath = path.join(workDir, 'archive.tar.gz');
@@ -143,16 +217,24 @@ export async function backup(options = {}) {
     const repoDir = cloneDir;
     const userDir = path.join(repoDir, username);
     await fs.promises.mkdir(userDir, { recursive: true });
+    const repoGit = new GitUtility(repoDir);
+    const remote = await latestBackupCommit(repoGit, username);
+    assertBackupBasedOnRemote({
+      remote,
+      state: readSyncState(),
+      username,
+      repo: envJson.BACKUP_REPO,
+      force,
+    });
     emitStep(onStep, 'clone', 'done');
 
     emitStep(onStep, 'stage', 'start');
     const destEnc = path.join(userDir, 'backup.enc');
     await fs.promises.copyFile(encryptedPath, destEnc);
-    const repoGit = new GitUtility(repoDir);
     await repoGit.setRemoteUrl('origin', authUrl);
     await repoGit.setLocalAuthor(getBackupUsername(), envJson.BACKUP_GITHUB_EMAIL);
     await repoGit.addFiles('./*', quiet);
-    await repoGit.commit(`backup: ${new Date().toISOString()}`, quiet);
+    await repoGit.commit(`backup: ${new Date().toISOString()} host=${os.hostname()}`, quiet);
     emitStep(onStep, 'stage', 'done');
 
     emitStep(onStep, 'push', 'start');
@@ -166,6 +248,8 @@ export async function backup(options = {}) {
     if (!status || status.ahead > 0) {
       throw new Error('Push validation failed: local is still ahead of remote');
     }
+    const pushed = await latestBackupCommit(repoGit, username);
+    writeSyncState(pushed?.hash, username);
     emitStep(onStep, 'validate', 'done');
 
     return {
@@ -201,6 +285,7 @@ export async function restore(options = {}) {
     const backupEncPath = path.join(repoDir, username, 'backup.enc');
 
     await fs.promises.access(backupEncPath);
+    const pulled = await latestBackupCommit(new GitUtility(workDir), username);
     emitStep(onStep, 'fetch', 'done');
 
     emitStep(onStep, 'decrypt', 'start');
@@ -217,6 +302,7 @@ export async function restore(options = {}) {
       cwd: resolvedTarget,
       strip: 0,
     });
+    if (!options.targetDir && pulled) writeSyncState(pulled.hash, username);
     emitStep(onStep, 'extract', 'done');
     return { success: true, targetDir: resolvedTarget };
   } finally {

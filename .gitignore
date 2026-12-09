@@ -6,6 +6,7 @@ py/.venv
 
 # Runtime dirs under the install clone (not upstream source state)
 /cache/
+/sync-state.json
 *.pyc
 __pycache__
 

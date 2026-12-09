@@ -52,7 +52,7 @@ function wireSteps(wf, labels) {
   };
 }
 
-export async function runBackupCli() {
+export async function runBackupCli(options = {}) {
   const wf = createCliWorkflow();
   try {
     await wf.printLogo();
@@ -63,7 +63,7 @@ export async function runBackupCli() {
     });
 
     const onStep = wireSteps(wf, BACKUP_LABELS);
-    const result = await backup({ onStep });
+    const result = await backup({ onStep, force: options.force });
     const when = new Date().toLocaleString(undefined, {
       weekday: 'short',
       month: 'short',

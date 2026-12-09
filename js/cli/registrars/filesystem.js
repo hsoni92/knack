@@ -39,8 +39,9 @@ export function register(program) {
     backupRestoreCmd
         .command('backup')
         .description('Archive filesystem, encrypt, and push to backup repo')
-        .action(async () => {
-            const result = await backup();
+        .option('-f, --force', 'Overwrite the remote backup even if it changed since this machine last synced')
+        .action(async (opts) => {
+            const result = await backup({ force: opts.force });
             console.log(prettyjson.render(result));
         });
     backupRestoreCmd

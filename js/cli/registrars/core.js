@@ -8,9 +8,10 @@ export function register(program) {
     program
         .command('backup')
         .description('Archive filesystem, encrypt, and push to backup repo (same as filesystem backup)')
-        .action(async () => {
+        .option('-f, --force', 'Overwrite the remote backup even if it changed since this machine last synced')
+        .action(async (opts) => {
             try {
-                await runBackupCli();
+                await runBackupCli({ force: opts.force });
             } catch (err) {
                 console.error(err?.message || err);
                 process.exit(1);
