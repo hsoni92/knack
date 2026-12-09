@@ -7,12 +7,12 @@ import { useKnackTheme, GLYPHS } from './theme.js';
 
 const { useState } = React;
 
-function verdictTone(verdict) {
-  switch (verdict) {
+function actionTone(action) {
+  switch (action) {
     case 'current':
       return 'ok';
-    case 'pull-available':
-    case 'local-changes':
+    case 'pull':
+    case 'push':
       return 'warn';
     case 'conflict':
       return 'err';
@@ -21,12 +21,20 @@ function verdictTone(verdict) {
   }
 }
 
+function shortHash(hash) {
+  return hash ? String(hash).slice(0, 7) : '───────';
+}
+
 export function StatusApp({ initialStatus, onRefresh, interactive = true }) {
   const theme = useKnackTheme();
   const { exit } = useApp();
   const [status, setStatus] = useState(initialStatus);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [showDetails, setShowDetails] = useState(false);
+
+  const history = Array.isArray(status?.remote?.history) ? status.remote.history : [];
 
   useInput(
     async (input, key) => {
@@ -34,12 +42,24 @@ export function StatusApp({ initialStatus, onRefresh, interactive = true }) {
         exit();
         return;
       }
+      if (key.downArrow || input === 'j') {
+        setSelectedIdx((i) => Math.min(Math.max(0, history.length - 1), i + 1));
+        return;
+      }
+      if (key.upArrow || input === 'k') {
+        setSelectedIdx((i) => Math.max(0, i - 1));
+        return;
+      }
+      if (input === 'd' || key.return) {
+        setShowDetails((v) => !v);
+        return;
+      }
       if (input === 'r' && onRefresh && !refreshing) {
         setRefreshing(true);
         setError(null);
         try {
           const next = await onRefresh();
-          setStatus(next);
+          if (next) setStatus(next);
         } catch (err) {
           setError(err?.message || String(err));
         } finally {
@@ -50,16 +70,23 @@ export function StatusApp({ initialStatus, onRefresh, interactive = true }) {
     { isActive: interactive }
   );
 
-  const verdict = status?.verdict ?? 'unknown';
-  const tone = verdictTone(verdict);
-  const history = Array.isArray(status?.remoteHistory) ? status.remoteHistory.slice(0, 6) : [];
+  const action = status?.action ?? 'unknown';
+  const tone = actionTone(action);
+  const lastHash = status?.lastSync?.baseCommit;
+  const accountUser = status?.account?.username;
+  const subtitle = accountUser
+    ? `${accountUser} · knack-appliance`
+    : 'Appliance sync state, remote backup history & configuration';
+
+  const visibleHistory = history.slice(0, 8);
+  const selectedEntry = visibleHistory[selectedIdx];
 
   return html`
     <${Box} flexDirection="column" paddingX=${1}>
       <${BrandHeader}
         tag="knack"
         title="status"
-        subtitle="Appliance sync state, remote backup history & configuration"
+        subtitle=${subtitle}
         theme=${theme}
       />
 
@@ -78,38 +105,89 @@ export function StatusApp({ initialStatus, onRefresh, interactive = true }) {
       <${Box} flexDirection="row" gap=${1} marginBottom=${1}>
         <${Card}
           title="Sync Verdict"
-          badge=${html`<${StatusBadge} tone=${tone} label=${String(verdict).toUpperCase()} theme=${theme} />`}
+          badge=${html`<${StatusBadge} tone=${tone} label=${String(action).toUpperCase()} theme=${theme} />`}
           theme=${theme}
         >
-          <${Text} color=${theme.text}>${status?.summary ?? status?.message ?? 'No summary available.'}<//>
-          ${status?.repo
-            ? html`<${Text} color=${theme.dim}>Repo: ${status.repo}<//>`
+          <${Text} color=${theme.text}>${status?.verdict ?? 'Unknown'}<//>
+          ${status?.remote?.error
+            ? html`<${Text} color=${theme.warn}>Remote: ${status.remote.error}<//>`
             : null}
-          ${status?.local?.lastSyncedAt
-            ? html`<${Text} color=${theme.dim}>Last sync: ${status.local.lastSyncedAt}<//>`
+          ${status?.autoSync
+            ? html`
+                <${Text} color=${theme.dim}>
+                  Auto-sync: ${status.autoSync.enabled
+                    ? `every ${status.autoSync.intervalMinutes}m`
+                    : 'disabled'}
+                <//>
+              `
+            : null}
+          ${status?.credentials
+            ? html`
+                <${Text} color=${theme.dim}>
+                  Credentials: token ${status.credentials.backupToken ? '✓' : '✗'} · key ${status.credentials.encryptionKey ? '✓' : '✗'}
+                <//>
+              `
             : null}
         <//>
       <//>
 
-      <${Card} title="Remote Backup History" theme=${theme}>
-        ${history.length === 0
+      <${Card} title=${`Remote Backup History (${history.length})`} theme=${theme}>
+        ${visibleHistory.length === 0
           ? html`<${Text} color=${theme.dim}>No remote backups recorded yet.<//>`
-          : history.map(
-              (entry, idx) => html`
-                <${Box} key=${entry.sha ?? idx} flexDirection="row" gap=${1}>
-                  <${Text} color=${idx === 0 ? theme.accent : theme.dim}>
-                    ${idx === 0 ? GLYPHS.info : GLYPHS.dot}
+          : visibleHistory.map((entry, idx) => {
+              const isSelected = interactive && idx === selectedIdx;
+              const isHere = Boolean(lastHash && entry.hash === lastHash);
+              const when = entry.date ? new Date(entry.date).toLocaleString() : '—';
+              const machine = entry.host ?? entry.author ?? '—';
+              return html`
+                <${Box} key=${entry.hash ?? idx} flexDirection="row" gap=${1}>
+                  <${Text} color=${isSelected ? theme.accent : theme.dim}>
+                    ${isSelected ? GLYPHS.arrow : idx === 0 ? GLYPHS.info : GLYPHS.dot}
                   <//>
-                  <${Text} color=${theme.text}>${String(entry.sha ?? '').slice(0, 7) || '───────'}<//>
-                  <${Text} color=${theme.dim}>${entry.date ?? entry.timestamp ?? ''}<//>
-                  <${Text} color=${theme.text}>${entry.message ?? ''}<//>
+                  <${Text} color=${isSelected ? theme.title : theme.text} bold=${isSelected}>
+                    ${shortHash(entry.hash)}
+                  <//>
+                  <${Text} color=${theme.dim}>${when}<//>
+                  <${Text} color=${theme.text}>${machine}<//>
+                  ${isHere ? html`<${Text} color=${theme.ok}>◀ this machine<//>` : null}
                 <//>
-              `
-            )}
+              `;
+            })}
       <//>
 
+      ${showDetails && (selectedEntry || status?.paths)
+        ? html`
+            <${Box} marginTop=${1}>
+              <${Card} title="Details" theme=${theme}>
+                ${selectedEntry
+                  ? html`
+                      <${Text} color=${theme.text}>Commit: ${selectedEntry.hash ?? '—'}<//>
+                      <${Text} color=${theme.dim}>Machine: ${selectedEntry.host ?? selectedEntry.author ?? '—'}<//>
+                    `
+                  : null}
+                ${status?.paths
+                  ? html`
+                      <${Text} color=${theme.dim}>Install: ${status.paths.installDir}<//>
+                      <${Text} color=${theme.dim}>Filesystem: ${status.paths.filesystem}<//>
+                    `
+                  : null}
+              <//>
+            <//>
+          `
+        : null}
+
       ${interactive
-        ? html`<${KeyHints} hints=${[['r', 'refresh'], ['q', 'quit']]} theme=${theme} />`
+        ? html`
+            <${KeyHints}
+              hints=${[
+                ['↑/↓', 'select'],
+                ['d', 'details'],
+                ['r', 'refresh'],
+                ['q', 'quit'],
+              ]}
+              theme=${theme}
+            />
+          `
         : null}
     <//>
   `;

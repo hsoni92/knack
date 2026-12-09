@@ -5,7 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { first, omit } from 'lodash-es';
 import { input, select, confirm } from '@inquirer/prompts';
 import prettyjson from 'prettyjson';
-import ora from 'ora';
+import { knackSpinner as ora } from '../ui/spinner.js';
 import simpleGit from 'simple-git';
 import LowDB from '../database/jsondb.js';
 import GitUtility from '../github.js';

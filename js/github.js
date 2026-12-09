@@ -1,5 +1,5 @@
 import simpleGit from 'simple-git';
-import ora from 'ora';
+import { knackSpinner as ora } from './ui/spinner.js';
 import { envJson } from './common.js';
 
 const BACKUP_REPO_OWNER_RE = /^https?:\/\/[^/]+\/([^/#?]+)/;

@@ -2,7 +2,7 @@ import fs from 'fs-extra';
 import path from 'path';
 import { parse as parseYaml } from 'yaml';
 import { execa } from 'execa';
-import ora from 'ora';
+import { knackSpinner as ora } from '../ui/spinner.js';
 import { paths } from '../common.js';
 import { runTask } from './taskManager.js';
 import { refreshDashboard, recordKitRun } from './dashboardManager.js';

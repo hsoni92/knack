@@ -12,12 +12,15 @@ describe('Ink UI components', () => {
       html`<${StatusApp}
         interactive=${false}
         initialStatus=${{
-          verdict: 'current',
-          summary: 'Appliance is up to date.',
-          repo: 'hsoni92/knack-appliance',
-          remoteHistory: [
-            { sha: 'abc123456', date: '2026-12-09', message: 'backup' },
-          ],
+          action: 'current',
+          verdict: 'Appliance is up to date.',
+          account: { username: 'hsoni92' },
+          lastSync: { baseCommit: 'abc123456' },
+          remote: {
+            history: [
+              { hash: 'abc123456', date: '2026-12-09T12:00:00Z', host: 'macbook' },
+            ],
+          },
         }}
       />`
     );
@@ -27,6 +30,8 @@ describe('Ink UI components', () => {
     expect(frame).toContain('CURRENT');
     expect(frame).toContain('Appliance is up to date.');
     expect(frame).toContain('abc1234');
+    expect(frame).toContain('macbook');
+    expect(frame).toContain('this machine');
   });
 
   it('renders DashboardApp overview and tabs', () => {

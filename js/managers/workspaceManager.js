@@ -2,7 +2,7 @@ import fs from 'fs-extra';
 import path from 'path';
 import os from 'os';
 import { input, select, confirm } from '@inquirer/prompts';
-import ora from 'ora';
+import { knackSpinner as ora } from '../ui/spinner.js';
 import simpleGit from 'simple-git';
 import { execa } from 'execa';
 import {
