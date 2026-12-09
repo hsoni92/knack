@@ -5,6 +5,7 @@ import { fonts, paths } from '../../common.js';
 import { runBackupCli, runRestoreCli } from '../../utils/cli-backup-ui.js';
 import { syncWithRemote, describeSyncResult, getSyncStatus } from '../../utils/backup-restore.js';
 import { formatSyncStatusPanel } from '../../theme/knack-cli-panel.js';
+import { runStatusInk } from '../../ui/StatusApp.js';
 
 export function register(program) {
     program
@@ -16,6 +17,10 @@ export function register(program) {
                 const status = await getSyncStatus();
                 if (opts.json) {
                     console.log(JSON.stringify(status, null, 2));
+                    return;
+                }
+                if (process.stdout.isTTY) {
+                    await runStatusInk(status, () => getSyncStatus());
                     return;
                 }
                 await new Promise((resolve) => process.stdout.write(formatSyncStatusPanel(status), resolve));

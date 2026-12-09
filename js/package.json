@@ -50,8 +50,10 @@
     "fs-extra": "^11.3.1",
     "got": "^14.6.6",
     "gradient-string": "^3.0.0",
+    "htm": "^3.1.1",
     "imapflow": "^1.0.189",
     "ini": "^5.0.0",
+    "ink": "^5.2.1",
     "isomorphic-fetch": "^3.0.0",
     "joi": "^17.13.3",
     "jsonwebtoken": "^9.0.2",
@@ -67,6 +69,7 @@
     "prettyjson": "^1.2.5",
     "prompt": "^1.1.0",
     "prompt-sync": "^4.2.0",
+    "react": "^18.3.1",
     "simple-git": "^3.32.3",
     "sqlite3": "^5.1.7",
     "ssh2": "^1.13.0",
@@ -81,6 +84,7 @@
     "zod": "^3.25.67"
   },
   "devDependencies": {
+    "ink-testing-library": "^4.0.0",
     "knip": "^6.49.0",
     "simple-git-hooks": "^2.14.0",
     "vitest": "^3.2.4"

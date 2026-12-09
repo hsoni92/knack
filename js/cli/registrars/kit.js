@@ -6,6 +6,7 @@ import {
   readDashboard,
   refreshDashboard,
 } from '../../managers/dashboardManager.js';
+import { runDashboardInk } from '../../ui/DashboardApp.js';
 
 function renderDashboardTable(snapshot) {
   const rows = [
@@ -174,6 +175,15 @@ export function register(program) {
 
       if (opts.json) {
         console.log(JSON.stringify(snapshot, null, 2));
+        return;
+      }
+      if (process.stdout.isTTY) {
+        await runDashboardInk(snapshot, () =>
+          refreshDashboard({
+            fetch: Boolean(opts.fetch),
+            checkInternet: true,
+          })
+        );
         return;
       }
       renderDashboardTable(snapshot);
