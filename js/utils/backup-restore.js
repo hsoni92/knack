@@ -353,16 +353,27 @@ export function decideSync({ remote, state, username, repo, localClean }) {
   return 'conflict';
 }
 
-async function fetchLatestBackup(username) {
+async function fetchBackupHistory(username, limit) {
   const workDir = path.join(os.tmpdir(), `sync-check-${Date.now()}`);
   try {
     await fs.promises.mkdir(workDir, { recursive: true });
     await assertBackupRepositoryAccess(envJson.BACKUP_TOKEN, envJson.BACKUP_REPO);
     await new GitUtility(workDir).clone(buildAuthRepoUrl(), '.', { quiet: true });
-    return await latestBackupCommit(new GitUtility(workDir), username);
+    const log = await new GitUtility(workDir).getLog([`${username}/backup.enc`], limit);
+    return (log.all || []).map((c) => ({
+      hash: c.hash,
+      date: c.date,
+      author: c.author_name,
+      host: /host=(\S+)/.exec(c.message || '')?.[1],
+      message: c.message,
+    }));
   } finally {
     await fs.promises.rm(workDir, { recursive: true, force: true }).catch(() => {});
   }
+}
+
+async function fetchLatestBackup(username) {
+  return (await fetchBackupHistory(username, 1))[0] ?? null;
 }
 
 /**
@@ -378,6 +389,66 @@ export async function syncWithRemote({ onStep } = {}) {
   const action = decideSync({ remote, state, username, repo: envJson.BACKUP_REPO, localClean });
   if (action === 'pull') await restore({ onStep, quiet: true });
   return { action, remote };
+}
+
+/**
+ * Read-only snapshot of sync state for `knack status`. Never throws and never prints secrets;
+ * remote failures are reported in `remote.error`.
+ */
+export async function getSyncStatus({ historyLimit = 5 } = {}) {
+  const state = readSyncState();
+  const username = envJson.USERNAME || null;
+  const repo = envJson.BACKUP_REPO || null;
+  const configured = Boolean(username && repo && envJson.BACKUP_TOKEN && envJson.BACKUP_ENC_KEY);
+  const fingerprint = await fingerprintFilesystem(paths.filesystem);
+  const stateMatchesAccount = Boolean(state) && state.repo === repo && state.username === username;
+  const filesystemState = !state?.fingerprint ? 'unknown' : state.fingerprint === fingerprint ? 'clean' : 'changed';
+
+  const status = {
+    account: { username, repo, machine: os.hostname() },
+    credentials: {
+      configured,
+      backupToken: Boolean(envJson.BACKUP_TOKEN),
+      encryptionKey: Boolean(envJson.BACKUP_ENC_KEY),
+    },
+    paths: { installDir: paths.base, filesystem: paths.filesystem, syncState: SYNC_STATE_PATH },
+    lastSync: state && stateMatchesAccount
+      ? { baseCommit: state.baseCommit ?? null, syncedAt: state.syncedAt ?? null, machine: state.host ?? null }
+      : null,
+    filesystem: { state: filesystemState },
+    autoSync: {
+      enabled: process.env.KNACK_NO_AUTO_SYNC !== '1',
+      intervalMinutes: AUTO_SYNC_INTERVAL_MS / 60_000,
+      lastCheckAt: state?.lastAutoCheckAt ?? null,
+    },
+    remote: null,
+    action: null,
+    verdict: null,
+  };
+
+  if (!configured) {
+    status.verdict = 'Not configured. Run `knack onboard`.';
+    return status;
+  }
+
+  try {
+    const history = await fetchBackupHistory(username, historyLimit);
+    const latest = history[0] ?? null;
+    const action = decideSync({
+      remote: latest,
+      state,
+      username,
+      repo,
+      localClean: filesystemState === 'clean',
+    });
+    status.remote = { latest, history, error: null };
+    status.action = action;
+    status.verdict = describeSyncResult({ action, remote: latest });
+  } catch (err) {
+    status.remote = { latest: null, history: [], error: describeBackupRestoreError(err) };
+    status.verdict = 'Remote backup unreachable; local state shown only.';
+  }
+  return status;
 }
 
 export function describeSyncResult(result) {

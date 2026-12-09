@@ -3,9 +3,28 @@ import { execa } from 'execa';
 import simpleGit from 'simple-git';
 import { fonts, paths } from '../../common.js';
 import { runBackupCli, runRestoreCli } from '../../utils/cli-backup-ui.js';
-import { syncWithRemote, describeSyncResult } from '../../utils/backup-restore.js';
+import { syncWithRemote, describeSyncResult, getSyncStatus } from '../../utils/backup-restore.js';
+import { formatSyncStatusPanel } from '../../theme/knack-cli-panel.js';
 
 export function register(program) {
+    program
+        .command('status')
+        .description('Show appliance sync state, remote backup history, and configuration')
+        .option('--json', 'Print machine-readable JSON')
+        .action(async (opts) => {
+            try {
+                const status = await getSyncStatus();
+                if (opts.json) {
+                    console.log(JSON.stringify(status, null, 2));
+                    return;
+                }
+                await new Promise((resolve) => process.stdout.write(formatSyncStatusPanel(status), resolve));
+            } catch (err) {
+                console.error(err?.message || err);
+                process.exit(1);
+            }
+        });
+
     program
         .command('sync')
         .description('Pull a newer appliance backup when this machine has no unsynced local changes')

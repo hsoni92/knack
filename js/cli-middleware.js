@@ -11,7 +11,7 @@ import {
 } from './cli/lib.js';
 
 /** Commands that manage backup/update state themselves; skip the automatic startup sync. */
-const AUTO_SYNC_SKIP_COMMANDS = new Set(['backup', 'restore', 'sync', 'update', 'onboard', 'uninstall', 'filesystem']);
+const AUTO_SYNC_SKIP_COMMANDS = new Set(['backup', 'restore', 'sync', 'status', 'update', 'onboard', 'uninstall', 'filesystem']);
 
 (async function setupCLI() {
     const program = new Command();

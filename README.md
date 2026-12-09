@@ -44,6 +44,8 @@ curl -fsSL …/bootstrap.sh | bash
 ```bash
 knack backup    # encrypt filesystem → push to github.com/you/knack-appliance
 knack restore   # pull and decrypt (onboard does this automatically when possible)
+knack sync      # pull a newer backup if this machine has no unsynced local changes
+knack status    # sync state, remote backup history, config (add --json for machine output)
 ```
 
 **Multiple machines:** each machine records the remote backup it last restored from or pushed (`~/.knack/sync-state.json`, not committed). `knack backup` refuses to push if another machine has pushed since, so a stale machine can't overwrite newer state. Run `knack restore` first, or `knack backup --force` to deliberately overwrite.

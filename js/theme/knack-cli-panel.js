@@ -352,6 +352,75 @@ export function formatRestorePanel({ targetDir, palette, noColor }) {
   });
 }
 
+export function formatSyncStatusPanel(status, { palette, noColor } = {}) {
+  const short = (hash) => (hash ? hash.slice(0, 7) : '—');
+  const when = (iso) => (iso ? new Date(iso).toLocaleString() : 'never');
+  const mark = (ok) => (ok ? '✓' : '✗');
+  const fsLabel = {
+    clean: 'clean (matches last sync)',
+    changed: 'changed since last sync',
+    unknown: 'unknown (no sync record)',
+  }[status.filesystem.state];
+
+  const fields = [
+    {
+      label: 'Account',
+      value: status.account.username ? `${status.account.username} · ${status.account.repo}` : 'not configured',
+    },
+    { label: 'Machine', value: status.account.machine },
+    { label: 'Filesystem', value: fsLabel },
+    {
+      label: 'Last sync',
+      value: status.lastSync
+        ? `${when(status.lastSync.syncedAt)} · ${short(status.lastSync.baseCommit)} · ${status.lastSync.machine ?? '—'}`
+        : 'never',
+    },
+    {
+      label: 'Auto-sync',
+      value: status.autoSync.enabled
+        ? `every ${status.autoSync.intervalMinutes} min · last check ${when(status.autoSync.lastCheckAt)}`
+        : 'disabled (KNACK_NO_AUTO_SYNC=1)',
+    },
+    {
+      label: 'Credentials',
+      value: `token ${mark(status.credentials.backupToken)} · encryption key ${mark(status.credentials.encryptionKey)}`,
+    },
+    { label: 'Install dir', value: status.paths.installDir, dim: true },
+    { label: 'Filesystem', value: status.paths.filesystem, dim: true },
+    { label: 'Sync state', value: status.paths.syncState, dim: true },
+  ];
+
+  const verdictTone = status.action === 'current' ? 'ok' : status.action ? 'accent' : 'muted';
+  const bullets = [{ tone: verdictTone, text: status.verdict || 'Unknown' }];
+  if (status.remote?.error) {
+    bullets.push({ tone: 'muted', text: `Remote: ${status.remote.error}` });
+  }
+
+  const history = status.remote?.history ?? [];
+  const lastHash = status.lastSync?.baseCommit;
+  const table = history.length
+    ? {
+        data: history.map((entry) => ({
+          When: entry.date ? new Date(entry.date).toLocaleString() : '—',
+          Machine: entry.host ?? entry.author ?? '—',
+          Commit: short(entry.hash),
+          Here: entry.hash === lastHash ? '◀ this machine' : '',
+        })),
+      }
+    : undefined;
+
+  return formatCliPanel({
+    tag: 'status',
+    title: 'Appliance sync',
+    subtitle: status.account.username ? `${status.account.username} · knack-appliance` : undefined,
+    fields,
+    bullets,
+    table,
+    palette,
+    noColor,
+  });
+}
+
 export function formatErrorPanel({ tag = 'knack', title, message, hints = [], palette, noColor }) {
   return formatCliPanel({
     tag,
