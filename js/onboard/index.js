@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs-extra';
 import dotenv from 'dotenv';
 import { paths, envJson, fonts, promptInput } from '../common.js';
+import { knackLog } from '../ui/log.js';
 import { loadOAuthConfig } from './oauth-config.js';
 import { authorizeWithDeviceFlow } from './device-flow.js';
 import {
@@ -53,11 +54,17 @@ export async function runOnboard(options = {}) {
   const { accessToken } = await authorizeWithDeviceFlow(
     { ...oauth, scopes: OAUTH_SCOPES },
     (prompt) => {
-      console.log('');
-      console.log(`  Open: ${fonts.text(prompt.verificationUri, 'YELLOW')}`);
-      console.log(`  Code: ${fonts.text(prompt.userCode, 'GREEN')}`);
-      console.log('');
-      console.log('  Waiting for authorization…');
+      knackLog.card({
+        tag: 'onboard',
+        title: 'GitHub Device Authorization',
+        badge: 'WAITING',
+        tone: 'info',
+        rows: [
+          ['Open', prompt.verificationUri],
+          ['Code', prompt.userCode],
+          ['Status', 'Waiting for authorization…'],
+        ],
+      });
     }
   );
 

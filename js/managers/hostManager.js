@@ -8,6 +8,7 @@ import LowDB from '../database/jsondb.js';
 import { paths, jsonDatabases } from '../common.js';
 import { decryptItems, decryptItem } from '../utils/dataManager.js';
 import { provisionSshKeyWithPassword } from '../utils/sshKeyProvisioner.js';
+import { knackLog } from '../ui/log.js';
 
 fs.ensureDirSync(paths.key_storage); // Ensure the key storage directory exists
 fs.ensureDirSync(paths.jsondb); // Ensure the key storage directory exists
@@ -358,9 +359,9 @@ export async function promptSequenceAddHost() {
     // Add host to manager
     await manager.addHost(hostObject);
 
-    console.log('Host added successfully.');
+    knackLog.ok('Host added successfully.');
   } catch (error) {
-    console.error('Error adding host:', error.message);
+    knackLog.err('Error adding host', error.message);
   }
 }
 
@@ -372,7 +373,7 @@ export async function promptSequenceEditHost() {
     const allHosts = await manager.getAllHosts();
 
     if (allHosts.length === 0) {
-      console.log('No hosts found. Please add a host first.');
+      knackLog.info('No hosts found. Please add a host first.');
       return;
     }
 
@@ -389,7 +390,7 @@ export async function promptSequenceEditHost() {
     const currentHost = await manager.getHostByUUID(selectedHost);
 
     if (!currentHost) {
-      console.log('Host not found.');
+      knackLog.warn('Host not found.');
       return;
     }
 
@@ -470,10 +471,10 @@ export async function promptSequenceEditHost() {
 
     // Update the host
     const updatedHost = await manager.updateHost(selectedHost, updates);
-    console.log('Host updated successfully.');
+    knackLog.ok('Host updated successfully.');
     console.log(prettyjson.render(omit(updatedHost, ['sshKey', 'password'])));
   } catch (error) {
-    console.error('Error editing host:', error.message);
+    knackLog.err('Error editing host', error.message);
   }
 }
 
@@ -484,7 +485,7 @@ export async function promptSequenceDeleteHost() {
     const allHosts = await manager.getAllHosts();
 
     if (allHosts.length === 0) {
-      console.log('No hosts found. Please add a host first.');
+      knackLog.info('No hosts found. Please add a host first.');
       return;
     }
 
@@ -527,7 +528,7 @@ export async function promptSequenceDeleteHost() {
 
     const hostsToDelete = [...resolvedHostsMap.values()];
     if (hostsToDelete.length === 0) {
-      console.log('No valid hosts selected for deletion.');
+      knackLog.warn('No valid hosts selected for deletion.');
       return;
     }
 
@@ -538,7 +539,7 @@ export async function promptSequenceDeleteHost() {
     });
 
     if (!isConfirmed) {
-      console.log('Delete cancelled.');
+      knackLog.info('Delete cancelled.');
       return;
     }
 
@@ -566,7 +567,7 @@ export async function promptSequenceDeleteHost() {
       failed: failed.length ? failed : undefined
     }));
   } catch (error) {
-    console.error('Error deleting host:', error.message);
+    knackLog.err('Error deleting host', error.message);
   }
 }
 
