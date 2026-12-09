@@ -76,15 +76,41 @@ function readSyncState() {
   }
 }
 
-function writeSyncState(baseCommit, username) {
-  const state = {
+function updateSyncState(patch) {
+  const next = { ...(readSyncState() || {}), ...patch };
+  fs.writeFileSync(SYNC_STATE_PATH, `${JSON.stringify(next, null, 2)}\n`);
+}
+
+function recordSync({ username, baseCommit, fingerprint }) {
+  updateSyncState({
     repo: envJson.BACKUP_REPO,
     username,
     baseCommit,
+    fingerprint,
     host: os.hostname(),
     syncedAt: new Date().toISOString(),
-  };
-  fs.writeFileSync(SYNC_STATE_PATH, `${JSON.stringify(state, null, 2)}\n`);
+  });
+}
+
+/**
+ * Cheap, deterministic summary of the filesystem tree (path, size, mtime per entry).
+ * Compared against the value recorded at the last sync to detect unsynced local changes.
+ */
+export async function fingerprintFilesystem(root) {
+  const hash = crypto.createHash('sha256');
+  async function walk(dir) {
+    const entries = (await fs.promises.readdir(dir, { withFileTypes: true }))
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      const st = await fs.promises.lstat(full);
+      hash.update(`${path.relative(root, full)}\0${st.size}\0${st.mtimeMs}\n`);
+      if (st.isDirectory()) await walk(full);
+    }
+  }
+  const rootStat = await fs.promises.stat(root).catch(() => null);
+  if (rootStat?.isDirectory()) await walk(root);
+  return hash.digest('hex');
 }
 
 /** Latest commit touching USERNAME/backup.enc, or null when no backup exists yet. */
@@ -194,6 +220,7 @@ export async function backup(options = {}) {
     await fs.promises.mkdir(workDir, { recursive: true });
 
     emitStep(onStep, 'archive', 'start');
+    const fingerprint = await fingerprintFilesystem(paths.filesystem);
     await tar.c(
       { gzip: true, file: archivePath, cwd: paths.filesystem },
       ['.']
@@ -249,7 +276,7 @@ export async function backup(options = {}) {
       throw new Error('Push validation failed: local is still ahead of remote');
     }
     const pushed = await latestBackupCommit(repoGit, username);
-    writeSyncState(pushed?.hash, username);
+    recordSync({ username, baseCommit: pushed?.hash, fingerprint });
     emitStep(onStep, 'validate', 'done');
 
     return {
@@ -302,12 +329,87 @@ export async function restore(options = {}) {
       cwd: resolvedTarget,
       strip: 0,
     });
-    if (!options.targetDir && pulled) writeSyncState(pulled.hash, username);
+    if (!options.targetDir && pulled) {
+      const fingerprint = await fingerprintFilesystem(resolvedTarget);
+      recordSync({ username, baseCommit: pulled.hash, fingerprint });
+    }
     emitStep(onStep, 'extract', 'done');
     return { success: true, targetDir: resolvedTarget };
   } finally {
     await fs.promises.rm(workDir, { recursive: true, force: true }).catch(() => {});
   }
+}
+
+/**
+ * Decide what a sync should do. Pure; `localClean` means the filesystem still matches
+ * the fingerprint recorded at the last sync (no unsynced local changes).
+ * @returns {'no-remote'|'current'|'local-changes'|'pull'|'conflict'}
+ */
+export function decideSync({ remote, state, username, repo, localClean }) {
+  if (!remote) return 'no-remote';
+  const stateMatches = Boolean(state) && state.repo === repo && state.username === username;
+  if (stateMatches && state.baseCommit === remote.hash) return localClean ? 'current' : 'local-changes';
+  if (stateMatches && localClean) return 'pull';
+  return 'conflict';
+}
+
+async function fetchLatestBackup(username) {
+  const workDir = path.join(os.tmpdir(), `sync-check-${Date.now()}`);
+  try {
+    await fs.promises.mkdir(workDir, { recursive: true });
+    await assertBackupRepositoryAccess(envJson.BACKUP_TOKEN, envJson.BACKUP_REPO);
+    await new GitUtility(workDir).clone(buildAuthRepoUrl(), '.', { quiet: true });
+    return await latestBackupCommit(new GitUtility(workDir), username);
+  } finally {
+    await fs.promises.rm(workDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+/**
+ * Pull the remote backup into the filesystem when it is newer and this machine has no
+ * unsynced local changes. Never pushes and never overwrites local changes.
+ */
+export async function syncWithRemote({ onStep } = {}) {
+  const username = validateEnv();
+  const remote = await fetchLatestBackup(username);
+  const state = readSyncState();
+  const localClean = Boolean(state?.fingerprint)
+    && state.fingerprint === await fingerprintFilesystem(paths.filesystem);
+  const action = decideSync({ remote, state, username, repo: envJson.BACKUP_REPO, localClean });
+  if (action === 'pull') await restore({ onStep, quiet: true });
+  return { action, remote };
+}
+
+export function describeSyncResult(result) {
+  const from = result.remote?.host || result.remote?.author || 'another machine';
+  switch (result.action) {
+    case 'pull':
+      return `Pulled newer appliance backup from ${from}.`;
+    case 'local-changes':
+      return 'Local changes are not backed up yet. Run `knack backup` to publish them.';
+    case 'conflict':
+      return 'Appliance backup on GitHub is newer and this machine has local changes. ' +
+        'Run `knack backup --force` to keep this machine, or `knack restore` to replace local state.';
+    case 'current':
+      return 'Already in sync with the appliance backup.';
+    default:
+      return 'No appliance backup found on GitHub yet.';
+  }
+}
+
+const AUTO_SYNC_INTERVAL_MS = 10 * 60 * 1000;
+
+/**
+ * Startup hook: at most one remote check per AUTO_SYNC_INTERVAL_MS. Disable with KNACK_NO_AUTO_SYNC=1.
+ * Returns the sync result, or null when skipped.
+ */
+export async function autoSyncOnStartup() {
+  if (process.env.KNACK_NO_AUTO_SYNC === '1') return null;
+  if (!envJson.USERNAME || !envJson.BACKUP_REPO || !envJson.BACKUP_TOKEN || !envJson.BACKUP_ENC_KEY) return null;
+  const last = Date.parse(readSyncState()?.lastAutoCheckAt || '');
+  if (Number.isFinite(last) && Date.now() - last < AUTO_SYNC_INTERVAL_MS) return null;
+  updateSyncState({ lastAutoCheckAt: new Date().toISOString() });
+  return syncWithRemote();
 }
 
 /**

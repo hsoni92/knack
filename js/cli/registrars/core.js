@@ -3,8 +3,21 @@ import { execa } from 'execa';
 import simpleGit from 'simple-git';
 import { fonts, paths } from '../../common.js';
 import { runBackupCli, runRestoreCli } from '../../utils/cli-backup-ui.js';
+import { syncWithRemote, describeSyncResult } from '../../utils/backup-restore.js';
 
 export function register(program) {
+    program
+        .command('sync')
+        .description('Pull a newer appliance backup when this machine has no unsynced local changes')
+        .action(async () => {
+            try {
+                console.log(describeSyncResult(await syncWithRemote()));
+            } catch (err) {
+                console.error(err?.message || err);
+                process.exit(1);
+            }
+        });
+
     program
         .command('backup')
         .description('Archive filesystem, encrypt, and push to backup repo (same as filesystem backup)')

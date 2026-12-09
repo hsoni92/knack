@@ -10,6 +10,9 @@ import {
     extractCliErrorMessage,
 } from './cli/lib.js';
 
+/** Commands that manage backup/update state themselves; skip the automatic startup sync. */
+const AUTO_SYNC_SKIP_COMMANDS = new Set(['backup', 'restore', 'sync', 'update', 'onboard', 'uninstall', 'filesystem']);
+
 (async function setupCLI() {
     const program = new Command();
 
@@ -35,6 +38,18 @@ import {
         const loaded = await loadRegistrarForCommand(program, first);
         if (!loaded) {
             await loadAllRegistrars(program);
+        }
+    }
+
+    if (first && !AUTO_SYNC_SKIP_COMMANDS.has(first)) {
+        try {
+            const { autoSyncOnStartup, describeSyncResult } = await import('./utils/backup-restore.js');
+            const result = await autoSyncOnStartup();
+            if (result && (result.action === 'pull' || result.action === 'conflict')) {
+                console.error(describeSyncResult(result));
+            }
+        } catch {
+            // Offline or unconfigured: never block the requested command.
         }
     }
 

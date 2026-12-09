@@ -74,6 +74,7 @@ const REGISTRAR_LOADERS = {
 export const COMMAND_TO_REGISTRAR = {
     backup: 'core',
     restore: 'core',
+    sync: 'core',
     configure: 'core',
     version: 'core',
     update: 'core',
