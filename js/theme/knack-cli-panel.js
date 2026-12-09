@@ -3,6 +3,7 @@
  */
 import stripAnsi from 'strip-ansi';
 import { getTerminalBrand } from './knack-brand.js';
+import { renderListPanelInk } from '../ui/ListPanel.js';
 
 const INSET = '   ';
 const DEFAULT_MIN_INNER = 56;
@@ -468,6 +469,10 @@ export function formatCliListPanel(options) {
 }
 
 export function printCliListPanel(options) {
+  if (process.stdout.isTTY) {
+    renderListPanelInk(options);
+    return;
+  }
   process.stdout.write(formatCliListPanel(options));
 }
 
