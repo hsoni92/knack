@@ -4,58 +4,62 @@
 import { React, html, Box, Text, render } from './html.js';
 import { BrandHeader, Card } from './components.js';
 import { useKnackTheme, GLYPHS } from './theme.js';
+import { getTerminalBrand } from '../theme/knack-brand.js';
+import { buildPanelTableRows, isBlankRow } from '../theme/knack-cli-panel.js';
 
-function ListPanelView({ tag = 'knack', title, subtitle, data = [], emptyMessage = 'No items to show.' }) {
-  const theme = useKnackTheme();
-  const rows = (data || []).filter((r) => r && typeof r === 'object');
-  const headers = rows.length ? Object.keys(rows[0]) : [];
-  const countLine = subtitle || (rows.length ? `Showing ${rows.length} item${rows.length === 1 ? '' : 's'}` : undefined);
+function trimInset(line) {
+  return String(line ?? '').replace(/^\s{3}/, '');
+}
 
-  const widths = headers.map((h) => {
-    let max = h.length;
-    for (const r of rows) {
-      max = Math.max(max, String(r[h] ?? '').length);
-    }
-    return Math.min(max + 2, 36);
-  });
+export function ListPanelView({
+  tag = 'knack',
+  title,
+  subtitle,
+  data = [],
+  columns,
+  emptyMessage = 'No items to show.',
+  palette,
+  noColor,
+}) {
+  const theme = useKnackTheme({ palette, noColor });
+  const brand = getTerminalBrand({ palette, noColor });
+  const rows = (data || []).filter((r) => r && typeof r === 'object' && !isBlankRow(r));
+  const countLine =
+    subtitle || (rows.length ? `Showing ${rows.length} item${rows.length === 1 ? '' : 's'}` : undefined);
 
-  const pad = (val, w) => {
-    const s = String(val ?? '');
-    return s.length >= w ? `${s.slice(0, Math.max(1, w - 1))}…` : s + ' '.repeat(w - s.length);
-  };
+  if (rows.length === 0) {
+    return html`
+      <${Box} flexDirection="column" paddingX=${1}>
+        <${BrandHeader} tag=${tag} title=${title} subtitle=${countLine} theme=${theme} />
+        <${Card} theme=${theme}>
+          <${Text} color=${theme.dim}>${GLYPHS.dot} ${emptyMessage}<//>
+        <//>
+      <//>
+    `;
+  }
+
+  const table = buildPanelTableRows(rows, columns, brand);
 
   return html`
     <${Box} flexDirection="column" paddingX=${1}>
       <${BrandHeader} tag=${tag} title=${title} subtitle=${countLine} theme=${theme} />
       <${Card} theme=${theme}>
-        ${rows.length === 0
-          ? html`<${Text} color=${theme.dim}>${GLYPHS.dot} ${emptyMessage}<//>`
-          : html`
-              <${Box} flexDirection="column">
-                <${Box} flexDirection="row">
-                  ${headers.map((h, i) => html`<${Text} key=${h} color=${theme.dim} bold>${pad(h, widths[i])}<//>`)}
-                <//>
-                ${rows.map(
-                  (row, rIdx) => html`
-                    <${Box} key=${rIdx} flexDirection="row">
-                      ${headers.map(
-                        (h, cIdx) => html`
-                          <${Text} key=${h} color=${cIdx === 0 ? theme.accent : theme.text}>
-                            ${pad(row[h] ?? '—', widths[cIdx])}
-                          <//>
-                        `
-                      )}
-                    <//>
-                  `
-                )}
-              <//>
-            `}
+        <${Box} flexDirection="column">
+          ${table.colored.map(
+            (line, idx) => html`
+              <${Text} key=${idx}>${trimInset(line) || ' '}<//>
+            `
+          )}
+        <//>
       <//>
     <//>
   `;
 }
 
 export function renderListPanelInk(options) {
-  const inst = render(html`<${ListPanelView} ...${options} />`, { exitOnCtrlC: true });
+  const inst = render(html`<${ListPanelView} ...${options} />`, {
+    exitOnCtrlC: true,
+    patchConsole: false,
+  });
   inst.unmount();
 }

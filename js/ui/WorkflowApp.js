@@ -75,7 +75,7 @@ export function createInkWorkflowController(options = {}) {
     if (!instance) {
       instance = render(
         html`<${WorkflowApp} items=${items} active=${active} theme=${theme} />`,
-        { exitOnCtrlC: true }
+        { exitOnCtrlC: true, patchConsole: false }
       );
     }
   }

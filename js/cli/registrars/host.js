@@ -1,4 +1,6 @@
 import prettyjson from 'prettyjson';
+import { printCliListPanel } from '../../common.js';
+import { HOST_LIST_COLUMNS, hostTableRows } from '../list-format.js';
 import { promptSequenceAddHost, promptSequenceEditHost, promptSequenceDeleteHost, promptSequenceGetPortforwardCommand, promptSequenceGetLoginCommand, getConnectionDetails, HostManager } from '../../managers/hostManager.js';
 import HostTransferManager, { promptSequenceSendFile } from '../../managers/hostTransferManager.js';
 import { extractCliErrorMessage } from '../lib.js';
@@ -12,7 +14,13 @@ export function register(program) {
         .action(async () => {
             const manager = new HostManager();
             const result = await manager.getAllHosts();
-            console.log(prettyjson.render(result));
+            printCliListPanel({
+                tag: 'host',
+                title: 'Saved hosts',
+                data: hostTableRows(result),
+                columns: HOST_LIST_COLUMNS,
+                emptyMessage: 'No hosts yet. Run: knack host add',
+            });
         });
 
     hostCmd

@@ -3,8 +3,6 @@
  */
 import stripAnsi from 'strip-ansi';
 import { getTerminalBrand } from './knack-brand.js';
-import { renderListPanelInk } from '../ui/ListPanel.js';
-
 const INSET = '   ';
 const DEFAULT_MIN_INNER = 56;
 const DEFAULT_LABEL_W = 14;
@@ -25,7 +23,7 @@ function padVisible(value, width) {
   return `${str}${' '.repeat(pad)}`;
 }
 
-function isBlankRow(row) {
+export function isBlankRow(row) {
   if (!row || typeof row !== 'object') return false;
   return Object.values(row).every((v) => String(v ?? '').trim() === '');
 }
@@ -469,10 +467,8 @@ export function formatCliListPanel(options) {
 }
 
 export function printCliListPanel(options) {
-  if (process.stdout.isTTY) {
-    renderListPanelInk(options);
-    return;
-  }
+  // Fixed-width tables use the ANSI panel builder so columns stay aligned (Ink wraps
+  // pre-formatted rows inside bordered layouts). TTY and non-TTY share the same look.
   process.stdout.write(formatCliListPanel(options));
 }
 

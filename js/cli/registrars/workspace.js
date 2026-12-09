@@ -1,6 +1,13 @@
 import prettyjson from 'prettyjson';
 import chalk from 'chalk';
-import { tableRender, fonts } from '../../common.js';
+import { printCliListPanel, fonts } from '../../common.js';
+import {
+  WORKSPACE_LIST_COLUMNS,
+  WORKER_LIST_COLUMNS,
+  WORKER_REPO_LIST_COLUMNS,
+  workspaceTableRows,
+  workerTableRows,
+} from '../list-format.js';
 import {
   WorkspaceManager,
   promptSequenceInitWorkspace,
@@ -64,18 +71,12 @@ export function register(program) {
         const manager = new WorkspaceManager();
         if (opts.flat) {
           const rows = await manager.listForTable();
-          if (rows.length === 0) {
-            console.log('No workspaces yet. Run: knack workspace init <repo>');
-            return;
-          }
-          tableRender(rows, 'Workspaces', {
-            columns: [
-              { width: 18, alignment: 'left' },
-              { width: 22, alignment: 'left' },
-              { width: 14, alignment: 'left' },
-              { width: 8, alignment: 'right' },
-              { width: 6, alignment: 'left' },
-            ],
+          printCliListPanel({
+            tag: 'workspace',
+            title: 'Workspaces',
+            data: workspaceTableRows(rows),
+            columns: WORKSPACE_LIST_COLUMNS,
+            emptyMessage: 'No workspaces yet. Run: knack workspace init <repo>',
           });
           return;
         }
@@ -212,38 +213,25 @@ export function register(program) {
         const manager = new WorkspaceManager();
         if (!repo?.trim()) {
           const rows = await manager.listAllWorkersForTable();
-          if (rows.length === 0) {
-            console.log('No workers yet. Add one: knack workspace worker add <repo> <slug>');
-            return;
-          }
-          tableRender(rows, 'Workers (all workspaces)', {
-            columns: [
-              { width: 14, alignment: 'left' },
-              { width: 20, alignment: 'left' },
-              { width: 12, alignment: 'left' },
-              { width: 28, alignment: 'left' },
-              { width: 6, alignment: 'left' },
-              { width: 6, alignment: 'right' },
-              { width: 6, alignment: 'right' },
-            ],
+          printCliListPanel({
+            tag: 'workspace',
+            title: 'Workers',
+            subtitle: 'All workspaces',
+            data: workerTableRows(rows, { includeRepo: true }),
+            columns: WORKER_LIST_COLUMNS,
+            emptyMessage: 'No workers yet. Add one: knack workspace worker add <repo> <slug>',
           });
           return;
         }
 
         const rows = await manager.listWorkersForTable(repo);
-        if (rows.length === 0) {
-          console.log(`No workers. Add one: knack workspace worker add ${repo} <slug> --kind feature`);
-          return;
-        }
-        tableRender(rows, `Workers · ${repo}`, {
-          columns: [
-            { width: 20, alignment: 'left' },
-            { width: 12, alignment: 'left' },
-            { width: 28, alignment: 'left' },
-            { width: 6, alignment: 'left' },
-            { width: 6, alignment: 'right' },
-            { width: 6, alignment: 'right' },
-          ],
+        printCliListPanel({
+          tag: 'workspace',
+          title: 'Workers',
+          subtitle: repo,
+          data: workerTableRows(rows),
+          columns: WORKER_REPO_LIST_COLUMNS,
+          emptyMessage: `No workers. Add one: knack workspace worker add ${repo} <slug> --kind feature`,
         });
       } catch (err) {
         console.error(extractCliErrorMessage(err));

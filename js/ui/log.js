@@ -29,7 +29,7 @@ function LogLine({ tone = 'info', text, detail }) {
 }
 
 function renderOnce(element) {
-  const inst = render(element, { exitOnCtrlC: true });
+  const inst = render(element, { exitOnCtrlC: true, patchConsole: false });
   inst.unmount();
 }
 

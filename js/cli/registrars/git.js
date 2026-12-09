@@ -1,4 +1,11 @@
 import prettyjson from 'prettyjson';
+import { printCliListPanel } from '../../common.js';
+import {
+  GIT_CREDENTIAL_LIST_COLUMNS,
+  GIT_MAP_LIST_COLUMNS,
+  gitCredentialTableRows,
+  gitMapTableRows,
+} from '../list-format.js';
 import { promptSequenceAddCredential, getCredentialDetails, GitManager, GitMap, setOriginRemoteAuth, resolveGitMapAddInput, GIT_MAP_DEFAULT_BASE_BRANCH } from '../../managers/gitManager.js';
 
 export function register(program) {
@@ -10,7 +17,13 @@ export function register(program) {
         .action(async () => {
             const manager = new GitManager();
             const result = await manager.getAllCredentials();
-            console.log(prettyjson.render(result));
+            printCliListPanel({
+                tag: 'git',
+                title: 'Credentials',
+                data: gitCredentialTableRows(result),
+                columns: GIT_CREDENTIAL_LIST_COLUMNS,
+                emptyMessage: 'No git credentials yet. Run: knack git add',
+            });
         });
 
     gitCmd
@@ -55,7 +68,13 @@ export function register(program) {
         .action(async () => {
             const manager = new GitMap();
             const result = await manager.list();
-            console.log(prettyjson.render(result));
+            printCliListPanel({
+                tag: 'git',
+                title: 'Git map',
+                data: gitMapTableRows(result),
+                columns: GIT_MAP_LIST_COLUMNS,
+                emptyMessage: 'No git map entries yet. Run: knack git map-add',
+            });
         });
 
     gitCmd
