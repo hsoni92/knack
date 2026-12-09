@@ -5,8 +5,8 @@ import { StatusApp } from './StatusApp.js';
 import { DashboardApp } from './DashboardApp.js';
 import { WorkflowApp } from './WorkflowApp.js';
 import { useKnackTheme } from './theme.js';
-import { ListPanelView } from './ListPanel.js';
-import { workspaceTableRows, WORKSPACE_LIST_COLUMNS } from '../cli/list-format.js';
+import { CatalogView } from './CatalogView.js';
+import { workspaceTreeCatalog } from '../cli/catalog-views.js';
 
 describe('Ink UI components', () => {
   it('renders StatusApp with sync verdict and remote history', () => {
@@ -70,22 +70,30 @@ describe('Ink UI components', () => {
     expect(frame).toContain('Pushing to GitHub');
   });
 
-  it('renders ListPanel with aligned headers via shared table builder', () => {
+  it('renders CatalogView with nested workspace entries', () => {
+    const entries = workspaceTreeCatalog([
+      {
+        workspace: {
+          repo: 'knack',
+          mapDir: 'projects/knack',
+          branch: 'main',
+          workers: 0,
+          dirty: false,
+        },
+        workers: [],
+      },
+    ]);
     const { lastFrame } = render(
-      html`<${ListPanelView}
+      html`<${CatalogView}
         tag="workspace"
         title="Workspaces"
-        data=${workspaceTableRows([
-          { repo: 'knack', mapDir: 'projects/knack', branch: 'main', workers: 2, dirty: false },
-        ])}
-        columns=${WORKSPACE_LIST_COLUMNS}
+        entries=${entries}
         noColor=${true}
       />`
     );
     const frame = lastFrame();
     expect(frame).toContain('workspace');
-    expect(frame).toContain('Workspaces');
     expect(frame).toContain('knack');
-    expect(frame).toContain('Repo');
+    expect(frame).toContain('projects/knack');
   });
 });

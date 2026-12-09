@@ -1,13 +1,11 @@
 import prettyjson from 'prettyjson';
-import chalk from 'chalk';
-import { printCliListPanel, fonts } from '../../common.js';
+import { printKnackCatalog } from '../../common.js';
 import {
-  WORKSPACE_LIST_COLUMNS,
-  WORKER_LIST_COLUMNS,
-  WORKER_REPO_LIST_COLUMNS,
-  workspaceTableRows,
-  workerTableRows,
-} from '../list-format.js';
+  workspaceTreeCatalog,
+  workspaceFlatCatalog,
+  workersForRepoCatalog,
+  allWorkersCatalog,
+} from '../catalog-views.js';
 import {
   WorkspaceManager,
   promptSequenceInitWorkspace,
@@ -21,72 +19,41 @@ import {
 } from '../../managers/workspaceManager.js';
 import { extractCliErrorMessage } from '../lib.js';
 
-function printWorkspaceTree(groups) {
-  console.log(fonts.text('Workspaces', 'WHITE'));
-  for (const { workspace: ws, workers } of groups) {
-    const dirty = ws.dirty ? chalk.yellow(' *') : '';
-    const workerHint = workers.length
-      ? chalk.dim(` · ${workers.length} worker${workers.length === 1 ? '' : 's'}`)
-      : chalk.dim(' · no workers');
-    console.log(
-      `${chalk.bold(ws.repo)}  ${chalk.dim(ws.branch)}  ${chalk.dim(ws.mapDir)}${workerHint}${dirty}`
-    );
-    console.log(chalk.dim(`  main → workspace ${ws.repo}`));
-    for (const w of workers) {
-      const flags = [
-        w.dirty ? chalk.yellow('dirty') : null,
-        w.ahead ? chalk.green(`+${w.ahead}`) : null,
-        w.behind ? chalk.red(`-${w.behind}`) : null,
-      ]
-        .filter(Boolean)
-        .join(' ');
-      const suffix = flags ? chalk.dim(` (${flags})`) : '';
-      console.log(
-        `  ${chalk.dim('└')} ${w.slug}  ${chalk.dim(w.branch)}${suffix}  ${chalk.dim(`→ workspace ${ws.repo} ${w.slug}`)}`
-      );
-    }
-    if (workers.length === 0) {
-      console.log(
-        chalk.dim(`  └ add: knack workspace worker add ${ws.repo} <slug>`)
-      );
-    }
-    console.log('');
-  }
-  console.log(
-    chalk.dim(
-      'cd: workspace <repo>  ·  workspace <repo> <slug>  ·  worker <slug> (inside a workspace tree)'
-    )
-  );
-}
+const WORKSPACE_LIST_FOOTER =
+  'cd: workspace <repo>  ·  workspace <repo> <slug>  ·  worker <slug> (inside a workspace tree)';
 
 export function register(program) {
   const wsCmd = program.command('workspace').description('Git-map project workspaces and parallel workers');
 
   wsCmd
     .command('list')
-    .description('List workspaces and nested workers (default: tree). Use --flat for table only.')
-    .option('--flat', 'Table view without nested workers')
+    .description('List workspaces and nested workers (default). Use --flat for main clones only.')
+    .option('--flat', 'Main clones only (no nested workers)')
     .action(async (opts) => {
       try {
         const manager = new WorkspaceManager();
         if (opts.flat) {
           const rows = await manager.listForTable();
-          printCliListPanel({
+          printKnackCatalog({
             tag: 'workspace',
             title: 'Workspaces',
-            data: workspaceTableRows(rows),
-            columns: WORKSPACE_LIST_COLUMNS,
+            entries: workspaceFlatCatalog(rows),
             emptyMessage: 'No workspaces yet. Run: knack workspace init <repo>',
           });
           return;
         }
 
         const groups = await manager.listWithWorkers();
-        if (groups.length === 0) {
-          console.log('No workspaces yet. Run: knack workspace init <repo>');
-          return;
-        }
-        printWorkspaceTree(groups);
+        printKnackCatalog({
+          tag: 'workspace',
+          title: 'Workspaces',
+          subtitle: groups.length
+            ? `${groups.length} workspace${groups.length === 1 ? '' : 's'}`
+            : undefined,
+          entries: workspaceTreeCatalog(groups),
+          emptyMessage: 'No workspaces yet. Run: knack workspace init <repo>',
+          footer: groups.length ? WORKSPACE_LIST_FOOTER : undefined,
+        });
       } catch (err) {
         console.error(extractCliErrorMessage(err));
         process.exit(1);
@@ -213,24 +180,24 @@ export function register(program) {
         const manager = new WorkspaceManager();
         if (!repo?.trim()) {
           const rows = await manager.listAllWorkersForTable();
-          printCliListPanel({
+          printKnackCatalog({
             tag: 'workspace',
             title: 'Workers',
-            subtitle: 'All workspaces',
-            data: workerTableRows(rows, { includeRepo: true }),
-            columns: WORKER_LIST_COLUMNS,
+            subtitle: rows.length
+              ? `${rows.length} worker${rows.length === 1 ? '' : 's'} · all workspaces`
+              : 'All workspaces',
+            entries: allWorkersCatalog(rows),
             emptyMessage: 'No workers yet. Add one: knack workspace worker add <repo> <slug>',
           });
           return;
         }
 
         const rows = await manager.listWorkersForTable(repo);
-        printCliListPanel({
+        printKnackCatalog({
           tag: 'workspace',
           title: 'Workers',
           subtitle: repo,
-          data: workerTableRows(rows),
-          columns: WORKER_REPO_LIST_COLUMNS,
+          entries: workersForRepoCatalog(rows),
           emptyMessage: `No workers. Add one: knack workspace worker add ${repo} <slug> --kind feature`,
         });
       } catch (err) {

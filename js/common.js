@@ -272,6 +272,7 @@ const resolveColumnWidth = (columns, index, fallbackWidth) => {
  * Premium list panel (Knack brand). Prefer over tableRender for CLI list commands.
  */
 export { formatCliListPanel, formatCliPanel, printCliListPanel, printCliPanel } from './theme/knack-cli-panel.js';
+export { printKnackCatalog, formatCatalogOutput } from './ui/catalog.js';
 
 export const tableRender = (data = [], title = null, columnsLayout = null) => {
   if (!Array.isArray(data) || data.length === 0) {
