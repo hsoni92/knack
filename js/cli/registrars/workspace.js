@@ -129,13 +129,13 @@ export function register(program) {
 
   wsCmd
     .command('path')
-    .description('Print path to main clone for a workspace')
-    .argument('<repo>', 'Repo name')
-    .action(async (repo) => {
+    .description('Print path to main clone or worker directory (supports fuzzy matching)')
+    .argument('<target>', 'Workspace repo name, worker slug, or fuzzy query')
+    .action(async (target) => {
       try {
         const manager = new WorkspaceManager();
-        const mainPath = await manager.getMainPath(repo);
-        console.log(mainPath);
+        const resolvedPath = await manager.resolveNavigationTarget(target);
+        console.log(resolvedPath);
       } catch (err) {
         console.error(extractCliErrorMessage(err));
         process.exit(1);

@@ -403,6 +403,81 @@ export class WorkspaceManager {
     return mainPath;
   }
 
+  /**
+   * Resolve a workspace or worker directory from an exact or fuzzy input.
+   * Throws a clarifying error with "Did you mean: ..." when ambiguous.
+   */
+  async resolveNavigationTarget(input) {
+    const query = String(input ?? '').trim();
+    if (!query) {
+      throw new Error('Workspace or worker name is required.');
+    }
+
+    const groups = await this.listWithWorkers();
+    const candidates = [];
+    for (const { workspace, workers } of groups) {
+      candidates.push({
+        type: 'workspace',
+        label: workspace.repo,
+        matchKeys: [workspace.repo],
+        path: workspace.path,
+      });
+      for (const w of workers) {
+        candidates.push({
+          type: 'worker',
+          label: `${workspace.repo}/${w.slug}`,
+          matchKeys: [w.slug, `${workspace.repo}/${w.slug}`],
+          path: w.path,
+        });
+      }
+    }
+
+    if (candidates.length === 0) {
+      throw new Error('No workspaces found. Run: knack workspace init <repo>');
+    }
+
+    const q = query.toLowerCase();
+
+    // 1. Exact match (case-insensitive)
+    const exact = candidates.filter((c) => c.matchKeys.some((k) => k.toLowerCase() === q));
+    if (exact.length === 1) {
+      if (!(await fs.pathExists(exact[0].path))) {
+        throw new Error(`Target directory missing: ${exact[0].path}`);
+      }
+      return exact[0].path;
+    }
+    if (exact.length > 1) {
+      throw new Error(`Ambiguous target "${query}". Did you mean: ${exact.map((c) => c.label).join(', ')}?`);
+    }
+
+    // 2. Substring match, then subsequence fuzzy match
+    const isSubsequence = (needle, haystack) => {
+      let i = 0;
+      for (const ch of haystack) {
+        if (ch === needle[i]) i += 1;
+        if (i === needle.length) return true;
+      }
+      return false;
+    };
+
+    let matches = candidates.filter((c) => c.matchKeys.some((k) => k.toLowerCase().includes(q)));
+    if (matches.length === 0) {
+      matches = candidates.filter((c) => c.matchKeys.some((k) => isSubsequence(q, k.toLowerCase())));
+    }
+
+    if (matches.length === 1) {
+      if (!(await fs.pathExists(matches[0].path))) {
+        throw new Error(`Target directory missing: ${matches[0].path}`);
+      }
+      return matches[0].path;
+    }
+    if (matches.length > 1) {
+      throw new Error(`Multiple matches for "${query}". Did you mean: ${matches.map((c) => c.label).join(', ')}?`);
+    }
+
+    throw new Error(`No workspace or worker matching "${query}".`);
+  }
+
   async readWorkersIndex(mainPath) {
     const data = await readJson(workersMetaPath(mainPath), { workers: {} });
     return data.workers ?? {};

@@ -268,3 +268,43 @@ describe('WorkspaceManager (independent worker clones)', () => {
     }
   });
 });
+
+describe('resolveNavigationTarget', () => {
+  it('resolves unique workspace, worker, and fuzzy matches, and clarifies ambiguous ones', async () => {
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'knack-nav-'));
+    const knackPath = path.join(tmpDir, 'knack');
+    const workerAuthPath = path.join(tmpDir, 'knack-workers', 'oauth-fix');
+    const workerUiPath = path.join(tmpDir, 'knack-workers', 'ui-polish');
+    const otherPath = path.join(tmpDir, 'other-app');
+    await fs.ensureDir(knackPath);
+    await fs.ensureDir(workerAuthPath);
+    await fs.ensureDir(workerUiPath);
+    await fs.ensureDir(otherPath);
+
+    try {
+      const localManager = new WorkspaceManager();
+      vi.spyOn(localManager, 'listWithWorkers').mockResolvedValue([
+        {
+          workspace: { repo: 'knack', path: knackPath },
+          workers: [
+            { slug: 'oauth-fix', path: workerAuthPath },
+            { slug: 'ui-polish', path: workerUiPath },
+          ],
+        },
+        {
+          workspace: { repo: 'other-app', path: otherPath },
+          workers: [],
+        },
+      ]);
+
+      await expect(localManager.resolveNavigationTarget('knack')).resolves.toBe(knackPath);
+      await expect(localManager.resolveNavigationTarget('oauth-fix')).resolves.toBe(workerAuthPath);
+      await expect(localManager.resolveNavigationTarget('oau')).resolves.toBe(workerAuthPath);
+      await expect(localManager.resolveNavigationTarget('uip')).resolves.toBe(workerUiPath);
+      await expect(localManager.resolveNavigationTarget('k')).rejects.toThrow(/Did you mean:.*knack/);
+      await expect(localManager.resolveNavigationTarget('nonexistent')).rejects.toThrow(/No workspace or worker matching/);
+    } finally {
+      await fs.remove(tmpDir);
+    }
+  });
+});

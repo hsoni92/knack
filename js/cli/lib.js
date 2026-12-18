@@ -69,6 +69,7 @@ const REGISTRAR_LOADERS = {
     task: () => import('./registrars/task.js'),
     onboard: () => import('./registrars/onboard.js'),
     kit: () => import('./registrars/kit.js'),
+    buildkite: () => import('./registrars/buildkite.js'),
 };
 
 export const COMMAND_TO_REGISTRAR = {
@@ -97,6 +98,7 @@ export const COMMAND_TO_REGISTRAR = {
     onboard: 'onboard',
     kit: 'kit',
     dashboard: 'kit',
+    buildkite: 'buildkite',
 };
 
 export async function loadRegistrar(program, name) {
@@ -122,6 +124,7 @@ export async function loadAllRegistrars(program) {
 export const WORKSPACE_SUBCOMMANDS = new Set([
     'list',
     'init',
+    'remove',
     'status',
     'path',
     'worker',

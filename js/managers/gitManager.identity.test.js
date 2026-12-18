@@ -3,7 +3,7 @@ import fs from 'fs-extra';
 import path from 'path';
 import os from 'os';
 import simpleGit from 'simple-git';
-import { applyOriginRemoteCredential, identityFromGitCredential } from './gitManager.js';
+import { applyOriginRemoteCredential, composeRepoUrl, identityFromGitCredential } from './gitManager.js';
 
 describe('identityFromGitCredential', () => {
   it('maps credential username to local git author', () => {
@@ -57,5 +57,21 @@ describe('applyOriginRemoteCredential', () => {
 
     const remotes = await git.getRemotes(true);
     expect(remotes[0].refs.fetch).toBe(url);
+  });
+});
+
+describe('composeRepoUrl', () => {
+  it('composes GitHub URL from repo name and credential username', () => {
+    expect(composeRepoUrl('knack', 'hsoni92')).toBe('https://github.com/hsoni92/knack.git');
+    expect(composeRepoUrl('knack.git', 'hsoni92')).toBe('https://github.com/hsoni92/knack.git');
+  });
+
+  it('composes GitHub URL from owner/repo without overriding owner', () => {
+    expect(composeRepoUrl('org/knack', 'hsoni92')).toBe('https://github.com/org/knack.git');
+  });
+
+  it('preserves full HTTPS and SSH URLs', () => {
+    expect(composeRepoUrl('https://gitlab.com/org/repo.git', 'hsoni92')).toBe('https://gitlab.com/org/repo.git');
+    expect(composeRepoUrl('git@github.com:org/repo.git', 'hsoni92')).toBe('git@github.com:org/repo.git');
   });
 });

@@ -453,17 +453,59 @@ export async function setOriginRemoteAuth(credentialName, cwd = process.cwd()) {
   }
 }
 
-// CLI sequence to add a new credential
-const validateRepoUrl = (value) => {
+const validateRepoInput = (value) => {
   const trimmed = String(value ?? '').trim();
   if (!trimmed) {
-    return 'Repository URL cannot be empty.';
+    return 'Repository name or URL cannot be empty.';
   }
-  if (!/^https?:\/\//.test(trimmed) && !/^git@/.test(trimmed)) {
-    return 'Enter a valid repository URL (https://... or git@...).';
+  if (/^https?:\/\//.test(trimmed) || /^git@/.test(trimmed)) {
+    return true;
+  }
+  if (/\s/.test(trimmed)) {
+    return 'Repository name cannot contain spaces.';
+  }
+  const cleaned = trimmed.replace(/^\/+|\/+$/g, '');
+  if (!cleaned || cleaned.split('/').some((part) => !part)) {
+    return 'Enter a valid repository name (e.g. my-repo, org/my-repo, or https://...).';
   }
   return true;
 };
+
+/** Compose a full repository URL from a repo name, owner/repo, or full URL. */
+export function composeRepoUrl(repoInput, username) {
+  const trimmed = String(repoInput ?? '').trim();
+  if (!trimmed) {
+    throw new Error('Repository name or URL cannot be empty.');
+  }
+  if (/^https?:\/\//.test(trimmed) || /^git@/.test(trimmed)) {
+    return trimmed;
+  }
+  const cleaned = trimmed.replace(/^\/+|\/+$/g, '');
+  const withGit = cleaned.endsWith('.git') ? cleaned : `${cleaned}.git`;
+  if (withGit.includes('/')) {
+    return `https://github.com/${withGit}`;
+  }
+  if (!username) {
+    throw new Error('Git account username is required to compose repository URL.');
+  }
+  return `https://github.com/${username}/${withGit}`;
+}
+
+async function validateRepoAccess(credentialName, repoUrl) {
+  const spinner = ora(`Validating ${repoUrl}...`).start();
+  try {
+    const credDetails = await getCredentialDetails(credentialName, repoUrl, 'json');
+    if (!credDetails) {
+      throw new Error(`Credential not found: ${credentialName}`);
+    }
+    const authUrl = buildCloneAuthUrl(credDetails, repoUrl);
+    await validateAuthRemoteUrl(authUrl);
+    spinner.succeed(`Validated ${repoUrl}`);
+  } catch (err) {
+    spinner.fail(`Validation failed for ${repoUrl}`);
+    throw new Error(`Could not access ${repoUrl} with credential "${credentialName}": ${err.message}`);
+  }
+}
 
 /** Resolve git map add input from CLI flags and/or interactive prompts. */
 export async function resolveGitMapAddInput({
@@ -476,14 +518,26 @@ export async function resolveGitMapAddInput({
   let git_credential_ref = credential?.trim() || '';
   const defaultBase =
     String(base ?? GIT_MAP_DEFAULT_BASE_BRANCH).trim() || GIT_MAP_DEFAULT_BASE_BRANCH;
-  let repositories = normalizeGitMapRepositories(
-    (Array.isArray(repo) ? repo : []).map((r) => String(r).trim()).filter(Boolean)
-  );
-  if (repositories.length > 0) {
-    repositories = repositories.map((row) => ({
-      url: row.url,
-      base_branch: defaultBase,
-    }));
+
+  const credManager = new GitManager();
+  const credentials = await credManager.getAllCredentials();
+  if (credentials.length === 0) {
+    throw new Error('No Git credentials found. Add one first: knack git add');
+  }
+
+  if (!git_credential_ref) {
+    git_credential_ref = await select({
+      message: 'Select Git account:',
+      choices: credentials.map((cred) => ({
+        name: `${cred.name} (${cred.username})`,
+        value: cred.name
+      }))
+    });
+  }
+
+  const selectedCred = credentials.find((cred) => cred.name === git_credential_ref);
+  if (!selectedCred) {
+    throw new Error(`Git credential not found: ${git_credential_ref}`);
   }
 
   if (!directory) {
@@ -499,22 +553,17 @@ export async function resolveGitMapAddInput({
     directory = directory.trim();
   }
 
-  const credManager = new GitManager();
-  const credentials = await credManager.getAllCredentials();
-  if (credentials.length === 0) {
-    throw new Error('No Git credentials found. Add one first: knack git add');
-  }
-
-  if (!git_credential_ref) {
-    git_credential_ref = await select({
-      message: 'Git credential:',
-      choices: credentials.map((cred) => ({
-        name: `${cred.name} (${cred.username})`,
-        value: cred.name
-      }))
-    });
-  } else if (!credentials.some((cred) => cred.name === git_credential_ref)) {
-    throw new Error(`Git credential not found: ${git_credential_ref}`);
+  const rawRepos = (Array.isArray(repo) ? repo : []).map((r) => String(r).trim()).filter(Boolean);
+  let repositories = [];
+  if (rawRepos.length > 0) {
+    const composed = rawRepos.map((r) => composeRepoUrl(r, selectedCred.username));
+    for (const url of composed) {
+      await validateRepoAccess(git_credential_ref, url);
+    }
+    repositories = normalizeGitMapRepositories(composed).map((row) => ({
+      url: row.url,
+      base_branch: defaultBase,
+    }));
   }
 
   const promptBaseBranch = async () => {
@@ -527,29 +576,19 @@ export async function resolveGitMapAddInput({
   };
 
   if (repositories.length === 0) {
-    const firstUrl = await input({
-      message: 'Repository URL:',
-      validate: validateRepoUrl
-    });
-    repositories.push({
-      url: String(firstUrl).trim(),
-      base_branch: await promptBaseBranch(),
-    });
-
-    let addAnother = await confirm({
-      message: 'Add another repository?',
-      default: false
-    });
-    while (addAnother) {
-      const nextUrl = await input({
-        message: 'Repository URL:',
-        validate: validateRepoUrl
+    let addMore = true;
+    while (addMore) {
+      const repoInput = await input({
+        message: `Repository name or URL (e.g. my-repo -> github.com/${selectedCred.username}/my-repo):`,
+        validate: validateRepoInput
       });
+      const url = composeRepoUrl(repoInput, selectedCred.username);
+      await validateRepoAccess(git_credential_ref, url);
       repositories.push({
-        url: String(nextUrl).trim(),
+        url,
         base_branch: await promptBaseBranch(),
       });
-      addAnother = await confirm({
+      addMore = await confirm({
         message: 'Add another repository?',
         default: false
       });
