@@ -647,7 +647,7 @@ export async function resolveGitMapAddInput({
 
   if (repositories.length === 0) {
     const gitMap = new GitMap();
-    const existingEntries = await gitMap.getAll();
+    const existingEntries = await gitMap.list();
     const mappedUrls = new Set(
       existingEntries.flatMap((e) =>
         normalizeGitMapRepositories(e.repositories).map((r) => normalizeRepoUrlKey(r.url))
