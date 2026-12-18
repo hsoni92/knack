@@ -560,7 +560,9 @@ async function listProviderRepos(provider, username, token) {
       const httpsClone = r.links?.clone?.find((c) => c.name === 'https')?.href;
       return {
         name: r.full_name,
-        url: httpsClone || `https://bitbucket.org/${r.full_name}.git`,
+        url: httpsClone
+          ? stripAuthFromRemoteUrl(httpsClone)
+          : `https://bitbucket.org/${r.full_name}.git`,
       };
     });
   }
