@@ -541,16 +541,7 @@ export async function resolveGitMapAddInput({
   }
 
   if (!directory) {
-    directory = await input({
-      message: 'Directory under $HOME (e.g. Projects/work):',
-      validate: (value) => {
-        if (!value.trim()) {
-          return 'Directory cannot be empty.';
-        }
-        return true;
-      }
-    });
-    directory = directory.trim();
+    directory = `Projects/${selectedCred.name}`;
   }
 
   const rawRepos = (Array.isArray(repo) ? repo : []).map((r) => String(r).trim()).filter(Boolean);
