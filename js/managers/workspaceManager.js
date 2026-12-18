@@ -279,6 +279,7 @@ export class WorkspaceManager {
       rows.map(async (row) => ({
         repo: row.repoName,
         mapDir: row.directory,
+        mainPath: row.mainPath,
         branch: await this.getGitBranch(row.mainPath),
         workers: row.workers,
         dirty: await this.isDirty(row.mainPath),
@@ -420,7 +421,7 @@ export class WorkspaceManager {
         type: 'workspace',
         label: workspace.repo,
         matchKeys: [workspace.repo],
-        path: workspace.path,
+        path: workspace.mainPath || workspace.path,
       });
       for (const w of workers) {
         candidates.push({
