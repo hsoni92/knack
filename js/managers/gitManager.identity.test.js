@@ -3,7 +3,7 @@ import fs from 'fs-extra';
 import path from 'path';
 import os from 'os';
 import simpleGit from 'simple-git';
-import { applyOriginRemoteCredential, composeRepoUrl, identityFromGitCredential } from './gitManager.js';
+import { applyOriginRemoteCredential, composeRepoUrl, detectProviderFromToken, identityFromGitCredential } from './gitManager.js';
 
 describe('identityFromGitCredential', () => {
   it('maps credential username to local git author', () => {
@@ -73,5 +73,21 @@ describe('composeRepoUrl', () => {
   it('preserves full HTTPS and SSH URLs', () => {
     expect(composeRepoUrl('https://gitlab.com/org/repo.git', 'hsoni92')).toBe('https://gitlab.com/org/repo.git');
     expect(composeRepoUrl('git@github.com:org/repo.git', 'hsoni92')).toBe('git@github.com:org/repo.git');
+  });
+
+  it('composes URLs for gitlab and bitbucket providers', () => {
+    expect(composeRepoUrl('knack', 'hsoni92', 'gitlab')).toBe('https://gitlab.com/hsoni92/knack.git');
+    expect(composeRepoUrl('knack', 'hsoni1321992', 'bitbucket')).toBe('https://bitbucket.org/hsoni1321992/knack.git');
+  });
+});
+
+describe('detectProviderFromToken', () => {
+  it('detects github, gitlab, and bitbucket token prefixes', () => {
+    expect(detectProviderFromToken('ghp_abc123')).toBe('github');
+    expect(detectProviderFromToken('github_pat_abc123')).toBe('github');
+    expect(detectProviderFromToken('glpat-abc123')).toBe('gitlab');
+    expect(detectProviderFromToken('ATBBabc123')).toBe('bitbucket');
+    expect(detectProviderFromToken('ATCTT3xFfGF0abc')).toBe('bitbucket');
+    expect(detectProviderFromToken('unknown-token')).toBeNull();
   });
 });

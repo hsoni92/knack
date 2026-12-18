@@ -7,6 +7,7 @@ import { input, select, confirm } from '@inquirer/prompts';
 import prettyjson from 'prettyjson';
 import { knackSpinner as ora } from '../ui/spinner.js';
 import simpleGit from 'simple-git';
+import axios from 'axios';
 import LowDB from '../database/jsondb.js';
 import GitUtility from '../github.js';
 import { paths, readlineInstance, jsonDatabases } from '../common.js';
@@ -16,6 +17,38 @@ fs.ensureDirSync(paths.key_storage);
 fs.ensureDirSync(paths.jsondb);
 
 export const GIT_MAP_DEFAULT_BASE_BRANCH = 'main';
+
+export const GIT_PROVIDERS = ['github', 'gitlab', 'bitbucket'];
+
+export const PROVIDER_HOSTS = {
+  github: 'github.com',
+  gitlab: 'gitlab.com',
+  bitbucket: 'bitbucket.org',
+};
+
+/** Detect git provider (github, gitlab, bitbucket) from token prefix, or null if unknown. */
+export function detectProviderFromToken(token) {
+  const t = String(token ?? '').trim();
+  if (!t) return null;
+  if (/^(github_pat_|gh[pousr]_)/.test(t)) return 'github';
+  if (/^gl(pat|oas|prt|cbt|dt)-/.test(t)) return 'gitlab';
+  if (/^(ATBB|ATCTT)/.test(t)) return 'bitbucket';
+  return null;
+}
+
+async function resolveCredentialProvider(cred, credManager) {
+  if (cred.provider && GIT_PROVIDERS.includes(cred.provider)) {
+    return cred.provider;
+  }
+  const fullCred = await credManager.getCredentialById(cred.id);
+  let detected = detectProviderFromToken(fullCred?.token);
+  if (!detected) {
+    const lowerName = String(cred.name ?? '').toLowerCase();
+    detected = GIT_PROVIDERS.find((p) => lowerName.includes(p)) || 'github';
+  }
+  await credManager.updateCredential(cred.id, { provider: detected });
+  return detected;
+}
 
 /** Normalize legacy string URLs and `{ url, base_branch }` records from gitmap.json. */
 export function normalizeGitMapRepository(raw) {
@@ -52,12 +85,17 @@ class GitManager {
     this.db = new LowDB(dbFile);
   }
 
-  async addCredential({ name, username, token }) {
+  async addCredential({ name, username, token, provider }) {
+    const resolvedProvider =
+      (provider && GIT_PROVIDERS.includes(provider) ? provider : null) ||
+      detectProviderFromToken(token) ||
+      'github';
     const entry = {
       id: uuidv4(),
       name,
       username,
-      token
+      token,
+      provider: resolvedProvider,
     };
     await this.db.add(entry);
     return entry;
@@ -472,7 +510,7 @@ const validateRepoInput = (value) => {
 };
 
 /** Compose a full repository URL from a repo name, owner/repo, or full URL. */
-export function composeRepoUrl(repoInput, username) {
+export function composeRepoUrl(repoInput, username, provider = 'github') {
   const trimmed = String(repoInput ?? '').trim();
   if (!trimmed) {
     throw new Error('Repository name or URL cannot be empty.');
@@ -480,15 +518,53 @@ export function composeRepoUrl(repoInput, username) {
   if (/^https?:\/\//.test(trimmed) || /^git@/.test(trimmed)) {
     return trimmed;
   }
+  const host = PROVIDER_HOSTS[provider] || 'github.com';
   const cleaned = trimmed.replace(/^\/+|\/+$/g, '');
   const withGit = cleaned.endsWith('.git') ? cleaned : `${cleaned}.git`;
   if (withGit.includes('/')) {
-    return `https://github.com/${withGit}`;
+    return `https://${host}/${withGit}`;
   }
   if (!username) {
     throw new Error('Git account username is required to compose repository URL.');
   }
-  return `https://github.com/${username}/${withGit}`;
+  return `https://${host}/${username}/${withGit}`;
+}
+
+function normalizeRepoUrlKey(url) {
+  return String(url ?? '').trim().toLowerCase().replace(/\.git$/, '');
+}
+
+async function listProviderRepos(provider, username, token) {
+  const timeout = 8000;
+  if (provider === 'github') {
+    const res = await axios.get('https://api.github.com/user/repos?per_page=100&sort=updated', {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+      timeout,
+    });
+    return (res.data || []).map((r) => ({ name: r.full_name, url: r.clone_url }));
+  }
+  if (provider === 'gitlab') {
+    const res = await axios.get('https://gitlab.com/api/v4/projects?membership=true&per_page=100&order_by=updated_at', {
+      headers: { 'PRIVATE-TOKEN': token },
+      timeout,
+    });
+    return (res.data || []).map((r) => ({ name: r.path_with_namespace, url: r.http_url_to_repo }));
+  }
+  if (provider === 'bitbucket') {
+    const auth = Buffer.from(`${username}:${token}`).toString('base64');
+    const res = await axios.get('https://api.bitbucket.org/2.0/repositories?role=member&pagelen=100', {
+      headers: { Authorization: `Basic ${auth}` },
+      timeout,
+    });
+    return (res.data?.values || []).map((r) => {
+      const httpsClone = r.links?.clone?.find((c) => c.name === 'https')?.href;
+      return {
+        name: r.full_name,
+        url: httpsClone || `https://bitbucket.org/${r.full_name}.git`,
+      };
+    });
+  }
+  return [];
 }
 
 async function validateRepoAccess(credentialName, repoUrl) {
@@ -540,6 +616,9 @@ export async function resolveGitMapAddInput({
     throw new Error(`Git credential not found: ${git_credential_ref}`);
   }
 
+  const provider = await resolveCredentialProvider(selectedCred, credManager);
+  const host = PROVIDER_HOSTS[provider] || 'github.com';
+
   if (!directory) {
     directory = `Projects/${selectedCred.name}`;
   }
@@ -547,7 +626,7 @@ export async function resolveGitMapAddInput({
   const rawRepos = (Array.isArray(repo) ? repo : []).map((r) => String(r).trim()).filter(Boolean);
   let repositories = [];
   if (rawRepos.length > 0) {
-    const composed = rawRepos.map((r) => composeRepoUrl(r, selectedCred.username));
+    const composed = rawRepos.map((r) => composeRepoUrl(r, selectedCred.username, provider));
     for (const url of composed) {
       await validateRepoAccess(git_credential_ref, url);
     }
@@ -567,14 +646,60 @@ export async function resolveGitMapAddInput({
   };
 
   if (repositories.length === 0) {
+    const gitMap = new GitMap();
+    const existingEntries = await gitMap.getAll();
+    const mappedUrls = new Set(
+      existingEntries.flatMap((e) =>
+        normalizeGitMapRepositories(e.repositories).map((r) => normalizeRepoUrlKey(r.url))
+      )
+    );
+
+    let remoteRepos = [];
+    const fullCred = await credManager.getCredentialById(selectedCred.id);
+    if (fullCred?.token) {
+      const fetchSpinner = ora(`Fetching ${provider} repositories for ${selectedCred.username}...`).start();
+      try {
+        remoteRepos = await listProviderRepos(provider, selectedCred.username, fullCred.token);
+        fetchSpinner.succeed(`Loaded ${remoteRepos.length} repositories from ${provider}`);
+      } catch {
+        fetchSpinner.warn(`Could not list ${provider} repositories; falling back to manual input`);
+      }
+    }
+
     let addMore = true;
     while (addMore) {
-      const repoInput = await input({
-        message: `Repository name or URL (e.g. my-repo -> github.com/${selectedCred.username}/my-repo):`,
-        validate: validateRepoInput
-      });
-      const url = composeRepoUrl(repoInput, selectedCred.username);
+      let url = '';
+      if (remoteRepos.length > 0) {
+        const MANUAL_VALUE = '__manual__';
+        const selected = await select({
+          message: 'Select repository to map:',
+          choices: [
+            ...remoteRepos.map((r) => {
+              const isMapped = mappedUrls.has(normalizeRepoUrlKey(r.url));
+              return {
+                name: r.name,
+                value: r.url,
+                disabled: isMapped ? '(already mapped)' : false,
+              };
+            }),
+            { name: 'Enter repository name/URL manually...', value: MANUAL_VALUE },
+          ],
+        });
+        if (selected !== MANUAL_VALUE) {
+          url = selected;
+        }
+      }
+
+      if (!url) {
+        const repoInput = await input({
+          message: `Repository name or URL (e.g. my-repo -> ${host}/${selectedCred.username}/my-repo):`,
+          validate: validateRepoInput
+        });
+        url = composeRepoUrl(repoInput, selectedCred.username, provider);
+      }
+
       await validateRepoAccess(git_credential_ref, url);
+      mappedUrls.add(normalizeRepoUrlKey(url));
       repositories.push({
         url,
         base_branch: await promptBaseBranch(),
@@ -617,7 +742,20 @@ export async function promptSequenceAddCredential() {
       }
     }
 
-    await manager.addCredential({ name, username, token });
+    const detectedProvider = detectProviderFromToken(token);
+    const provider = await select({
+      message: detectedProvider
+        ? `Git platform (auto-detected: ${detectedProvider}):`
+        : 'Git platform:',
+      default: detectedProvider || 'github',
+      choices: [
+        { name: 'GitHub', value: 'github' },
+        { name: 'GitLab', value: 'gitlab' },
+        { name: 'Bitbucket', value: 'bitbucket' },
+      ],
+    });
+
+    await manager.addCredential({ name, username, token, provider });
     console.log('Credential added successfully.');
   } catch (error) {
     console.error('Error adding credential:', error.message);
