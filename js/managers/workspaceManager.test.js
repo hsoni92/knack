@@ -225,6 +225,9 @@ describe('WorkspaceManager (independent worker clones)', () => {
     expect(workerResolved?.repoName).toBe('demo');
     expect(workerResolved?.role).toBe('worker');
     expect(workerResolved?.slug).toBe('ctx-test');
+
+    const workerRows = await manager.listWorkersForTable('demo');
+    expect(workerRows.find((r) => r.slug === 'ctx-test')?.path).toBe(workPath);
   });
 
   it('remove drops .knack metadata and keeps the main clone by default', async () => {

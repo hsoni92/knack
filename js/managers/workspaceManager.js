@@ -506,6 +506,7 @@ export class WorkspaceManager {
         return {
           slug: w.slug,
           kind: w.kind,
+          path: diskPath,
           branch: await this.getGitBranch(diskPath),
           dirty: await this.isDirty(diskPath),
           ahead: await this.getAheadBehind(diskPath).then((x) => x.ahead),
