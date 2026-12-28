@@ -268,7 +268,7 @@ export async function getConnectionDetails(name, format = 'json', options = {}) 
   result = first(result);
   if (format === 'command-ssh') {
     const filePath = writeHostKeyAndGetPath(result);
-    return `ssh -i ${filePath} ${result.username}@${result.host}`;
+    return `ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -i ${filePath} ${result.username}@${result.host}`;
   }
   if (format === 'command-portforward') {
     const profileName = options.profileName;
