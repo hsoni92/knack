@@ -3,7 +3,7 @@ import path from 'path';
 import os from 'os';
 import { v4 as uuidv4 } from 'uuid';
 import { first, omit } from 'lodash-es';
-import { input, select, confirm } from '@inquirer/prompts';
+import { input, select, search, confirm } from '@inquirer/prompts';
 import prettyjson from 'prettyjson';
 import { knackSpinner as ora } from '../ui/spinner.js';
 import simpleGit from 'simple-git';
@@ -673,19 +673,25 @@ export async function resolveGitMapAddInput({
       let url = '';
       if (remoteRepos.length > 0) {
         const MANUAL_VALUE = '__manual__';
-        const selected = await select({
+        const selected = await search({
           message: 'Select repository to map:',
-          choices: [
-            ...remoteRepos.map((r) => {
-              const isMapped = mappedUrls.has(normalizeRepoUrlKey(r.url));
-              return {
-                name: r.name,
-                value: r.url,
-                disabled: isMapped ? '(already mapped)' : false,
-              };
-            }),
-            { name: 'Enter repository name/URL manually...', value: MANUAL_VALUE },
-          ],
+          source: async (term = '') => {
+            const query = term.trim().toLowerCase();
+            const matches = remoteRepos
+              .filter((r) => !query || r.name.toLowerCase().includes(query))
+              .map((r) => {
+                const isMapped = mappedUrls.has(normalizeRepoUrlKey(r.url));
+                return {
+                  name: r.name,
+                  value: r.url,
+                  disabled: isMapped ? '(already mapped)' : false,
+                };
+              });
+            return [
+              ...matches,
+              { name: 'Enter repository name/URL manually...', value: MANUAL_VALUE },
+            ];
+          },
         });
         if (selected !== MANUAL_VALUE) {
           url = selected;
