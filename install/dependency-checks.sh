@@ -51,15 +51,40 @@ _knack_ensure_nvm() {
   _knack_load_nvm
 }
 
+# nvm treats `prefix` / `globalconfig` in ~/.npmrc as fatal; strip them before install/use.
+_knack_sanitize_npmrc_for_nvm() {
+  local npmrc="${HOME}/.npmrc"
+  [ -f "$npmrc" ] || return 0
+  grep -qE '^(prefix|globalconfig) *=' "$npmrc" 2>/dev/null || return 0
+  local tmp
+  tmp="$(mktemp)"
+  if grep -vE '^(prefix|globalconfig) *=' "$npmrc" >"$tmp"; then
+    mv "$tmp" "$npmrc"
+    echo "knack: removed npm prefix/globalconfig from ~/.npmrc (needed for nvm-managed Node)." >&2
+  else
+    rm -f "$tmp"
+  fi
+}
+
+_knack_nvm_prepare() {
+  _knack_load_nvm || return 1
+  _knack_sanitize_npmrc_for_nvm
+}
+
+# nvm use with --delete-prefix so any remaining npmrc prefix/globalconfig does not block activation.
+_knack_nvm_use() {
+  nvm use --delete-prefix --silent "$@" 2>/dev/null
+}
+
 # Prefer nvm-managed Node ${REQUIRED_NODE_MAJOR} on PATH (install/update checks + knack shell).
 _knack_activate_node() {
-  if ! _knack_load_nvm; then
+  if ! _knack_nvm_prepare; then
     return 1
   fi
-  if nvm use "$REQUIRED_NODE_MAJOR" --silent 2>/dev/null; then
+  if _knack_nvm_use "$REQUIRED_NODE_MAJOR"; then
     return 0
   fi
-  if nvm use default --silent 2>/dev/null; then
+  if _knack_nvm_use default; then
     local major
     major=$(_knack_node_major)
     [[ -n "$major" && "$major" -ge "$REQUIRED_NODE_MAJOR" ]]
@@ -76,9 +101,11 @@ _knack_ensure_node() {
     return 0
   fi
 
-  if _knack_ensure_nvm; then
+  if _knack_ensure_nvm && _knack_sanitize_npmrc_for_nvm; then
     echo "Installing Node.js ${REQUIRED_NODE_MAJOR} via nvm..."
-    nvm install "$REQUIRED_NODE_MAJOR" && nvm alias default "$REQUIRED_NODE_MAJOR" && nvm use "$REQUIRED_NODE_MAJOR"
+    nvm install "$REQUIRED_NODE_MAJOR" \
+      && nvm alias default "$REQUIRED_NODE_MAJOR" \
+      && _knack_nvm_use "$REQUIRED_NODE_MAJOR"
     return $?
   fi
 
