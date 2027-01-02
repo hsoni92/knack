@@ -37,14 +37,46 @@ _knack_load_nvm() {
   return 1
 }
 
+# Install nvm when missing (Node 24+ is installed/managed via nvm afterward).
+_knack_ensure_nvm() {
+  if _knack_load_nvm; then
+    return 0
+  fi
+  if ! command -v curl &>/dev/null; then
+    return 1
+  fi
+  echo "Installing nvm (https://github.com/nvm-sh/nvm)..."
+  export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+  bash -c "$(curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh)"
+  _knack_load_nvm
+}
+
+# Prefer nvm-managed Node ${REQUIRED_NODE_MAJOR} on PATH (install/update checks + knack shell).
+_knack_activate_node() {
+  if ! _knack_load_nvm; then
+    return 1
+  fi
+  if nvm use "$REQUIRED_NODE_MAJOR" --silent 2>/dev/null; then
+    return 0
+  fi
+  if nvm use default --silent 2>/dev/null; then
+    local major
+    major=$(_knack_node_major)
+    [[ -n "$major" && "$major" -ge "$REQUIRED_NODE_MAJOR" ]]
+    return $?
+  fi
+  return 1
+}
+
 _knack_ensure_node() {
   local major
   major=$(_knack_node_major)
   if [[ -n "$major" && "$major" -ge "$REQUIRED_NODE_MAJOR" ]]; then
+    _knack_activate_node || true
     return 0
   fi
 
-  if _knack_load_nvm; then
+  if _knack_ensure_nvm; then
     echo "Installing Node.js ${REQUIRED_NODE_MAJOR} via nvm..."
     nvm install "$REQUIRED_NODE_MAJOR" && nvm alias default "$REQUIRED_NODE_MAJOR" && nvm use "$REQUIRED_NODE_MAJOR"
     return $?
@@ -220,11 +252,14 @@ ensure_system_dependencies() {
     fi
   fi
 
+  export PATH="$HOME/.local/bin:$HOME/bin:${PATH:-}"
+  _knack_activate_node || true
   hash -r 2>/dev/null || true
 }
 
 # Function to list missing dependencies
 function check-dependencies() {
+  _knack_activate_node || true
   local missing=()
   local cmds=( "${COMMON_CMDS[@]}" )
 
@@ -234,6 +269,7 @@ function check-dependencies() {
   cmds+=( "${NPM_CMDS[@]}" )
 
   for cmd in "${cmds[@]}"; do
+    [[ "$cmd" == "node" ]] && continue
     if ! command -v "$cmd" &> /dev/null; then
       missing+=("$cmd")
     fi
@@ -248,6 +284,8 @@ function check-dependencies() {
     if [[ -z "$NODE_MAJOR" || "$NODE_MAJOR" -lt 24 ]]; then
       missing+=("Node.js (version 24+ required)")
     fi
+  else
+    missing+=("Node.js (version 24+ required)")
   fi
 
   if [ ${#missing[@]} -gt 0 ]; then
@@ -262,6 +300,7 @@ function check-dependencies() {
 
 # Boolean function: returns 0 if all installed, 1 if any missing
 function dependencies-missing() {
+  _knack_activate_node || true
   local cmds=( "${COMMON_CMDS[@]}" )
   if [ "$IS_MAC_OS" = true ]; then
     cmds+=( "${MAC_CMDS[@]}" )
@@ -278,11 +317,12 @@ function dependencies-missing() {
     return 1
   fi
 
-  if command -v node &> /dev/null; then
-    NODE_MAJOR=$(node -v 2>/dev/null | sed -n 's/^v\([0-9]*\).*/\1/p')
-    if [[ -z "$NODE_MAJOR" || "$NODE_MAJOR" -lt 24 ]]; then
-      return 1   # Node version too old
-    fi
+  if ! command -v node &> /dev/null; then
+    return 1
+  fi
+  NODE_MAJOR=$(node -v 2>/dev/null | sed -n 's/^v\([0-9]*\).*/\1/p')
+  if [[ -z "$NODE_MAJOR" || "$NODE_MAJOR" -lt 24 ]]; then
+    return 1   # Node version too old
   fi
 
   return 0  # All installed

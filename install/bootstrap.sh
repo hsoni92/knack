@@ -24,11 +24,6 @@ if ! command -v git >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! command -v node >/dev/null 2>&1; then
-  echo "knack-install: Node.js is required." >&2
-  exit 1
-fi
-
 if [ -d "$INSTALL_DIR/.git" ] && [ "${KNACK_INSTALL_FORCE:-}" != "1" ]; then
   echo "knack-install: $INSTALL_DIR already exists. Set KNACK_INSTALL_FORCE=1 to replace." >&2
   exit 1
@@ -42,6 +37,21 @@ if [ -d "$INSTALL_DIR" ]; then
 fi
 mv "$TMP_DIR/knack" "$INSTALL_DIR"
 export RC_DIR="$INSTALL_DIR"
+
+# shellcheck source=dependency-checks.sh
+. "$INSTALL_DIR/install/dependency-checks.sh"
+echo "Ensuring system dependencies (nvm, Node ${REQUIRED_NODE_MAJOR:-24}, go-task, …)…"
+ensure_system_dependencies
+_knack_activate_node 2>/dev/null || true
+if ! command -v node >/dev/null 2>&1; then
+  echo "knack-install: Node.js ${REQUIRED_NODE_MAJOR:-24}+ is required (nvm install failed or unavailable)." >&2
+  exit 1
+fi
+node_major="$(node -v 2>/dev/null | sed -n 's/^v\([0-9]*\).*/\1/p')"
+if [[ -z "$node_major" || "$node_major" -lt "${REQUIRED_NODE_MAJOR:-24}" ]]; then
+  echo "knack-install: Node.js ${REQUIRED_NODE_MAJOR:-24}+ is required (found: $(node -v 2>/dev/null || echo none))." >&2
+  exit 1
+fi
 
 # shellcheck source=pnpm-ensure.sh
 . "$INSTALL_DIR/install/pnpm-ensure.sh"
@@ -73,8 +83,13 @@ else
     echo '      source "$RC_DIR/shell/loader.sh"'
     echo '    fi'
     echo '  else'
+    echo '    if [ -f "$RC_DIR/install/dependency-checks.sh" ]; then'
+    echo '      # shellcheck source=/dev/null'
+    echo '      . "$RC_DIR/install/dependency-checks.sh"'
+    echo '      _knack_activate_node 2>/dev/null || true'
+    echo '    fi'
     echo '    if ! command -v node >/dev/null 2>&1; then'
-    echo '      echo "knack: node not found in PATH" >&2'
+    echo '      echo "knack: node not found in PATH (run: knack update)" >&2'
     echo '      return 1'
     echo '    fi'
     echo '    node "$RC_DIR/js/cli-middleware.js" "$@"'

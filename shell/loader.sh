@@ -14,6 +14,7 @@
 #      source "$RC_DIR/shell/loader.sh"
 #    fi
 #  else
+#    [ -f "$RC_DIR/install/dependency-checks.sh" ] && . "$RC_DIR/install/dependency-checks.sh" && _knack_activate_node 2>/dev/null || true
 #    command -v node >/dev/null 2>&1 || { echo "knack: node not found" >&2; return 1; }
 #    node "$RC_DIR/js/cli-middleware.js" "$@"
 #  fi
@@ -32,6 +33,11 @@ IS_CBASH_SOURCED=false
 # Source for fetching constants
 source $RC_DIR/shell/constants.sh
 
+if [ -f "$RC_DIR/install/dependency-checks.sh" ]; then
+  # shellcheck source=/dev/null
+  . "$RC_DIR/install/dependency-checks.sh"
+  _knack_activate_node 2>/dev/null || _knack_ensure_node 2>/dev/null || true
+fi
 
 if [ ! -f "$CONFIG_ENV" ]; then
   if command -v node &>/dev/null; then
@@ -51,7 +57,7 @@ if [ ! -f "$CONFIG_ENV" ]; then
     echo "  knack onboard"
     return 1 2>/dev/null
   else
-    echo "Node.js is not installed. Please install and continue setup."
+    echo "Node.js ${REQUIRED_NODE_MAJOR:-24}+ is not available. Run: knack update  (or source install/dependency-checks.sh && ensure_system_dependencies)"
   fi
 fi
 

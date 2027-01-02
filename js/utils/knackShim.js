@@ -18,6 +18,11 @@ export async function ensureKnackShim({ quiet = false } = {}) {
   await fs.ensureDir(binDir);
   const content = `#!/bin/bash
 RC_DIR="\${RC_DIR:-${paths.base}}"
+if [ -f "$RC_DIR/install/dependency-checks.sh" ]; then
+  # shellcheck source=/dev/null
+  . "$RC_DIR/install/dependency-checks.sh"
+  _knack_activate_node 2>/dev/null || true
+fi
 exec node "$RC_DIR/js/cli-middleware.js" "$@"
 `;
   await fs.writeFile(shimPath, content, { mode: 0o755 });
